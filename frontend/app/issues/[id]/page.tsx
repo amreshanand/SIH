@@ -27,7 +27,8 @@ export default function IssueDetailPage({ params }: { params: Promise<{ id: stri
   const [assigning, setAssigning] = useState(false);
   const [reviewBusy, setReviewBusy] = useState(false);
   const [reviewNotes, setReviewNotes] = useState("");
-  const [overrideLabel, setOverrideLabel] = useState("Damaged Road Issues");
+  const [overrideLabel, setOverrideLabel] = useState("DAMAGED_ROAD");
+  const [reviewFeedback, setReviewFeedback] = useState<string | null>(null);
 
   const loadData = useCallback(() => {
     Promise.all([
@@ -40,6 +41,11 @@ export default function IssueDetailPage({ params }: { params: Promise<{ id: stri
           setError("Issue record not found.");
         } else {
           setIssue(issueData);
+          if (issueData.classification?.taxonomy?.includes("v4")) {
+            setOverrideLabel("DAMAGED_ROAD");
+          } else {
+            setOverrideLabel("Damaged Road Issues");
+          }
         }
         setVerifications(verifData);
         setAuthorities(authData);
@@ -85,21 +91,25 @@ export default function IssueDetailPage({ params }: { params: Promise<{ id: stri
 
   const handleClassificationReview = async (
     status: HumanReviewStatus,
-    reviewedLabel?: string | null
+    reviewedLabel?: string | null,
+    decision?: string
   ) => {
     if (!issue) return;
     setReviewBusy(true);
+    setReviewFeedback(null);
     try {
       const updated = await api.reviewIssueClassification(issue.id, {
         human_review_status: status,
         reviewed_label: reviewedLabel ?? null,
         notes: reviewNotes.trim() || null,
+        reviewer_decision: decision || status,
       });
       setIssue(updated);
       setReviewNotes("");
+      setReviewFeedback(`Saved review: ${updated.classification?.human_review_status}${updated.classification?.reviewed_label ? ` (${updated.classification.reviewed_label})` : ""}`);
     } catch (e) {
       console.error(e);
-      alert("Failed to record classification review. Operator login required.");
+      setReviewFeedback("Failed to record classification review. Operator login required.");
     } finally {
       setReviewBusy(false);
     }
@@ -392,14 +402,20 @@ export default function IssueDetailPage({ params }: { params: Promise<{ id: stri
               Auxiliary Image Classification Evidence
             </span>
             <Badge
-              text={issue.classification ? `${issue.classification.model_version} (${issue.classification.taxonomy})` : "4-Class V2 Not Attached"}
+              text={issue.classification ? `${issue.classification.model_version} (${issue.classification.taxonomy})` : "Image Classifier Not Attached"}
               variant="info"
             />
-            {issue.classification && (issue.classification.model_version.startsWith("v3") || issue.classification.deployment_status === "EXPERIMENTAL") && (
-              <Badge text="EXPERIMENTAL V3 — NOT PRODUCTION APPROVED" variant="warning" />
+            {issue.classification && (issue.classification.deployment_status === "EXPERIMENTAL" || issue.classification.model_version.startsWith("v3")) && (
+              <Badge
+                text={`${issue.classification.model_version.startsWith("v4") ? "EXPERIMENTAL V4" : "EXPERIMENTAL V3"} — NOT PRODUCTION APPROVED`}
+                variant="warning"
+              />
             )}
-            {issue.classification && !issue.classification.model_version.startsWith("v3") && issue.classification.deployment_status !== "EXPERIMENTAL" && (
-              <Badge text="V2 Production Baseline" variant="success" />
+            {issue.classification && issue.classification.deployment_status !== "EXPERIMENTAL" && !issue.classification.model_version.startsWith("v3") && (
+              <Badge
+                text={issue.classification.model_version.startsWith("v4") ? "V4 Production Certified" : "V2 Production Baseline"}
+                variant="success"
+              />
             )}
           </div>
           <div className="flex items-center gap-2">
@@ -446,11 +462,26 @@ export default function IssueDetailPage({ params }: { params: Promise<{ id: stri
                   </div>
                 </div>
                 <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
-                  <div className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">YOLO Compatibility</div>
-                  <div className="font-mono text-slate-800 mt-1">
+                  <div className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">ROI & Source Context</div>
+                  <div className="font-mono text-slate-800 mt-1 text-[11px]">
+                    Mode: {issue.classification.inference_mode || "FULL_FRAME"}
+                  </div>
+                  <div className="text-[11px] text-slate-600 mt-0.5 font-mono">
+                    {issue.classification.roi_bbox
+                      ? `ROI: [${issue.classification.roi_bbox.join(", ")}]`
+                      : "Full-frame / No bbox"}
+                  </div>
+                  {issue.classification.source_video_id && (
+                    <div className="text-[10px] text-slate-500 mt-0.5 font-mono">
+                      Src: {issue.classification.source_video_id}
+                      {issue.classification.frame_index != null ? ` #${issue.classification.frame_index}` : ""}
+                    </div>
+                  )}
+                  <div className="text-[10px] text-slate-500 mt-0.5 font-mono">
+                    YOLO compat:{" "}
                     {issue.classification.compatible_yolo_classes.length > 0
                       ? issue.classification.compatible_yolo_classes.join(", ")
-                      : "None (Separate Track)"}
+                      : "None"}
                   </div>
                 </div>
                 <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
@@ -460,7 +491,10 @@ export default function IssueDetailPage({ params }: { params: Promise<{ id: stri
                     <div className="text-[11px] text-blue-700 mt-0.5">Label: {issue.classification.reviewed_label}</div>
                   )}
                   {issue.classification.reviewed_by && (
-                    <div className="text-[10px] text-slate-500 mt-0.5">By {issue.classification.reviewed_by}</div>
+                    <div className="text-[10px] text-slate-500 mt-0.5">
+                      By {issue.classification.reviewed_by}
+                      {issue.classification.original_model_version ? ` · Orig: ${issue.classification.original_model_version}` : ""}
+                    </div>
                   )}
                 </div>
               </div>
@@ -479,7 +513,7 @@ export default function IssueDetailPage({ params }: { params: Promise<{ id: stri
               {issue.classification.predictions && issue.classification.predictions.length > 0 && (
                 <div className="space-y-1.5">
                   <div className="text-[10px] uppercase tracking-wider text-slate-500 font-bold">
-                    4-Class Probability Distribution
+                    {issue.classification.taxonomy.includes("v4") ? "5-Class V4" : "4-Class"} Probability Distribution ({issue.classification.model_architecture})
                   </div>
                   {issue.classification.predictions.map((p) => (
                     <div key={p.class_name} className="flex items-center gap-3 text-xs">
@@ -518,35 +552,70 @@ export default function IssueDetailPage({ params }: { params: Promise<{ id: stri
                     onChange={(e) => setOverrideLabel(e.target.value)}
                     className="bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900"
                   >
-                    <option value="Pothole Issues">Pothole Issues</option>
-                    <option value="Damaged Road Issues">Damaged Road Issues</option>
-                    <option value="Broken Road Sign Issues">Broken Road Sign Issues</option>
-                    <option value="Illegal Parking Issues">Illegal Parking Issues</option>
-                    <option value="OUT_OF_SCOPE">OUT_OF_SCOPE</option>
+                    {issue.classification.taxonomy.includes("v4") ? (
+                      <>
+                        <option value="POTHOLE">POTHOLE</option>
+                        <option value="DAMAGED_ROAD">DAMAGED_ROAD</option>
+                        <option value="BROKEN_ROAD_SIGN">BROKEN_ROAD_SIGN</option>
+                        <option value="ILLEGAL_PARKING">ILLEGAL_PARKING</option>
+                        <option value="CLEAN_ROAD">CLEAN_ROAD (Normal Road / False Defect)</option>
+                        <option value="UNKNOWN">UNKNOWN</option>
+                        <option value="OUT_OF_SCOPE">OUT_OF_SCOPE</option>
+                      </>
+                    ) : (
+                      <>
+                        <option value="Pothole Issues">Pothole Issues</option>
+                        <option value="Damaged Road Issues">Damaged Road Issues</option>
+                        <option value="Broken Road Sign Issues">Broken Road Sign Issues</option>
+                        <option value="Illegal Parking Issues">Illegal Parking Issues</option>
+                        <option value="OUT_OF_SCOPE">OUT_OF_SCOPE</option>
+                      </>
+                    )}
                   </select>
                 </div>
                 <button
                   disabled={reviewBusy}
-                  onClick={() => handleClassificationReview("CONFIRMED", issue.classification?.predicted_class)}
+                  onClick={() => handleClassificationReview("CONFIRMED", issue.classification?.predicted_class, "CONFIRMED")}
                   className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
                 >
                   Confirm Class
                 </button>
                 <button
                   disabled={reviewBusy}
-                  onClick={() => handleClassificationReview("OVERRIDDEN", overrideLabel)}
+                  onClick={() => handleClassificationReview("OVERRIDDEN", overrideLabel, "OVERRIDDEN")}
                   className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
                 >
                   Override
                 </button>
                 <button
                   disabled={reviewBusy}
-                  onClick={() => handleClassificationReview("REJECTED", "OUT_OF_SCOPE")}
-                  className="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
+                  onClick={() => handleClassificationReview("REJECTED", "UNKNOWN", "MARK_UNKNOWN")}
+                  className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
                 >
-                  Reject
+                  Mark Unknown / OOS
                 </button>
               </div>
+              {reviewFeedback && (
+                <div className="text-xs px-3 py-1.5 rounded bg-slate-100 border border-slate-300 text-slate-800 font-mono">
+                  {reviewFeedback}
+                </div>
+              )}
+              {issue.classification.review_history && issue.classification.review_history.length > 0 && (
+                <div className="pt-2 border-t border-slate-200 space-y-1">
+                  <div className="text-[10px] uppercase tracking-wider text-slate-500 font-bold">
+                    Classification Review History ({issue.classification.review_history.length})
+                  </div>
+                  {issue.classification.review_history.map((rh, i) => (
+                    <div key={i} className="text-[11px] font-mono text-slate-700 bg-slate-50 px-2.5 py-1 rounded border border-slate-200 flex justify-between">
+                      <span>
+                        {rh.human_review_status} {rh.reviewed_label ? `→ ${rh.reviewed_label}` : ""} ({rh.reviewed_by || "operator"})
+                        {rh.notes ? ` · "${rh.notes}"` : ""}
+                      </span>
+                      <span className="text-slate-500">{new Date(rh.reviewed_at).toLocaleString()}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </div>

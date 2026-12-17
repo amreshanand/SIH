@@ -1,0 +1,97 @@
+{
+  "selected_experiment": "v4_exp2_mobilenet_v3_large_roi",
+  "selected_architecture": "mobilenet_v3_large",
+  "final_artifact": "models/classification/v4/artifacts/road_issue_classifier_v4.pt",
+  "experiments": [
+    {
+      "experiment": "v4_exp1_mobilenet_v3_small_roi",
+      "architecture": "mobilenet_v3_small",
+      "use_roi": true,
+      "total_params": 1522981,
+      "checkpoint_path": "models/classification/v4/checkpoints/v4_exp1_mobilenet_v3_small_roi.pt",
+      "size_mb": 5.93,
+      "best_epoch": 3,
+      "best_val_macro_f1": 0.8255,
+      "best_val_clean_road_fp_rate": 0.0667,
+      "calibration": {
+        "temperature": 0.95,
+        "val_nll_calibrated": 0.46368,
+        "conf_threshold": 0.65,
+        "margin_threshold": 0.08
+      },
+      "device_used": "mps"
+    },
+    {
+      "experiment": "v4_exp2_mobilenet_v3_large_roi",
+      "architecture": "mobilenet_v3_large",
+      "use_roi": true,
+      "total_params": 4208437,
+      "checkpoint_path": "models/classification/v4/checkpoints/v4_exp2_mobilenet_v3_large_roi.pt",
+      "size_mb": 16.25,
+      "best_epoch": 15,
+      "best_val_macro_f1": 0.8864,
+      "best_val_clean_road_fp_rate": 0.0222,
+      "calibration": {
+        "temperature": 0.8,
+        "val_nll_calibrated": 0.31449,
+        "conf_threshold": 0.65,
+        "margin_threshold": 0.08
+      },
+      "device_used": "mps"
+    },
+    {
+      "experiment": "v4_exp3_efficientnet_b0_roi",
+      "architecture": "efficientnet_b0",
+      "use_roi": true,
+      "total_params": 4013953,
+      "checkpoint_path": "models/classification/v4/checkpoints/v4_exp3_efficientnet_b0_roi.pt",
+      "size_mb": 15.59,
+      "best_epoch": 12,
+      "best_val_macro_f1": 0.8809,
+      "best_val_clean_road_fp_rate": 0.0,
+      "calibration": {
+        "temperature": 1.0,
+        "val_nll_calibrated": 0.42855,
+        "conf_threshold": 0.55,
+        "margin_threshold": 0.2
+      },
+      "device_used": "mps"
+    },
+    {
+      "experiment": "v4_exp4_resnet18_roi",
+      "architecture": "resnet18",
+      "use_roi": true,
+      "total_params": 11179077,
+      "checkpoint_path": "models/classification/v4/checkpoints/v4_exp4_resnet18_roi.pt",
+      "size_mb": 42.72,
+      "best_epoch": 9,
+      "best_val_macro_f1": 0.8642,
+      "best_val_clean_road_fp_rate": 0.0148,
+      "calibration": {
+        "temperature": 0.9,
+        "val_nll_calibrated": 0.40558,
+        "conf_threshold": 0.4,
+        "margin_threshold": 0.15
+      },
+      "device_used": "mps"
+    },
+    {
+      "experiment": "v4_exp5_mobilenet_v3_small_fullframe",
+      "architecture": "mobilenet_v3_small",
+      "use_roi": false,
+      "total_params": 1522981,
+      "checkpoint_path": "models/classification/v4/checkpoints/v4_exp5_mobilenet_v3_small_fullframe.pt",
+      "size_mb": 5.94,
+      "best_epoch": 1,
+      "best_val_macro_f1": 0.7361,
+      "best_val_clean_road_fp_rate": 0.2667,
+      "calibration": {
+        "temperature": 1.25,
+        "val_nll_calibrated": 0.82963,
+        "conf_threshold": 0.45,
+        "margin_threshold": 0.15
+      },
+      "device_used": "mps"
+    }
+  ]
+}

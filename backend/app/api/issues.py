@@ -10,7 +10,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.app.api.deps import require_auth, require_authority
 from backend.app.database.session import get_db
 from backend.app.models import Issue, IssueResolution, User
-from backend.app.schemas.classification import ClassificationEvidence, ClassificationReviewRequest
+from backend.app.schemas.classification import (
+    ClassificationEvidence,
+    ClassificationReviewRequest,
+    resolve_compatible_yolo_classes,
+)
 from backend.app.schemas.issue import (
     IssueAssignmentCreate,
     IssueAssignmentResponse,
@@ -388,17 +392,47 @@ async def review_issue_classification(
 
     old_clf = dict(issue.classification_json)
     new_clf = dict(old_clf)
+    now_iso = datetime.now(timezone.utc).isoformat()
+    if not new_clf.get("original_model_version") and new_clf.get("model_version"):
+        new_clf["original_model_version"] = new_clf["model_version"]
+
     new_clf["human_review_status"] = payload.human_review_status
+    new_clf["reviewer_decision"] = payload.reviewer_decision or payload.human_review_status
     if payload.reviewed_label is not None:
         new_clf["reviewed_label"] = payload.reviewed_label
+        compat_classes, compat_note = resolve_compatible_yolo_classes(payload.reviewed_label)
+        new_clf["compatible_yolo_classes"] = compat_classes
+        new_clf["compatibility_note"] = compat_note
+        if payload.reviewed_label in ("OUT_OF_SCOPE", "UNKNOWN"):
+            new_clf["out_of_scope"] = True
+            new_clf["out_of_scope_reason"] = payload.notes or "Marked unknown / out of scope during human review"
+        elif payload.human_review_status in ("CONFIRMED", "OVERRIDDEN"):
+            new_clf["out_of_scope"] = False
+    elif payload.human_review_status == "REJECTED":
+        new_clf["out_of_scope"] = True
+        new_clf["out_of_scope_reason"] = payload.notes or "Rejected during human review"
+
     new_clf["reviewed_by"] = user.username
-    new_clf["reviewed_at"] = datetime.now(timezone.utc).isoformat()
+    new_clf["reviewed_at"] = now_iso
     if payload.notes is not None:
         new_clf["review_notes"] = payload.notes
+
+    history = list(new_clf.get("review_history") or [])
+    history.append({
+        "human_review_status": payload.human_review_status,
+        "reviewer_decision": new_clf["reviewer_decision"],
+        "reviewed_label": new_clf.get("reviewed_label"),
+        "reviewed_by": user.username,
+        "reviewed_at": now_iso,
+        "notes": payload.notes,
+        "model_version": new_clf.get("model_version"),
+    })
+    new_clf["review_history"] = history
 
     # Validate updated payload against ClassificationEvidence schema
     ClassificationEvidence.model_validate(new_clf)
     issue.classification_json = new_clf
+    issue.classifier_model_version = new_clf.get("model_version") or issue.classifier_model_version
     issue.updated_at = datetime.now(timezone.utc)
 
     await log_action(

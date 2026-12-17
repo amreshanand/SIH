@@ -26,6 +26,18 @@ def capability_status() -> dict:
     defect_weights = _model_present(settings.road_damage_model_path)
     classifier_weights = _model_present(settings.classifier_v2_model_path)
     classifier_v3_weights = _model_present(settings.classifier_v3_exp_model_path)
+    classifier_v4_weights = _model_present(settings.classifier_v4_model_path)
+    v4_status_path = Path(str(settings.project_root)) / "models/classification/v4/artifacts/v4_model_status.json"
+    v4_deploy_status = "EXPERIMENTAL"
+    v4_ver = "v4.0.0"
+    if v4_status_path.exists():
+        try:
+            import json
+            v4_data = json.loads(v4_status_path.read_text(encoding="utf-8"))
+            v4_deploy_status = str(v4_data.get("deployment_status", "EXPERIMENTAL"))
+            v4_ver = str(v4_data.get("model_version", "v4.0.0"))
+        except Exception:
+            pass
 
     def vehicle_status():
         if not settings.yolo_model_path:
@@ -88,6 +100,18 @@ def capability_status() -> dict:
             "model_version": "v3.0.0-experimental",
             "taxonomy": "4_class_domain_generalized_v3",
             "deployment_status": "EXPERIMENTAL",
+        },
+        "image_classification_v4": {
+            "mode": ("REAL" if v4_deploy_status == "PRODUCTION" else "EXPERIMENTAL") if classifier_v4_weights else "UNAVAILABLE",
+            "detail": (
+                f"5-class ROI V4 classifier ({settings.classifier_v4_model_path})"
+                if classifier_v4_weights
+                else f"weights not found: {settings.classifier_v4_model_path}"
+            ),
+            "live": classifier_v4_weights,
+            "model_version": v4_ver,
+            "taxonomy": "5_class_domain_generalized_v4",
+            "deployment_status": v4_deploy_status if classifier_v4_weights else "PENDING_REVIEW",
         },
         "tracking": {
             "mode": "REAL",

@@ -48,6 +48,7 @@ class Settings(BaseSettings):
     road_damage_model_path: str = "models/road_damage.pt"
     classifier_v2_model_path: str = "models/classification/artifacts/v2/road_issue_classifier_v2.pt"
     classifier_v3_exp_model_path: str = "models/classification/v3/artifacts/road_issue_classifier_v3_exp.pt"
+    classifier_v4_model_path: str = "models/classification/v4/artifacts/road_issue_classifier_v4.pt"
     ocr_provider: str = "off"         # paddle | easyocr | off
     ocr_enabled: bool = False
     video_source: str = "phone"       # phone | webcam | file | youtube

@@ -58,6 +58,7 @@ class Event(BaseModel, TimestampMixin):
     evidence_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     metadata_json: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     classification_json: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    classifier_model_version: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
     source: Mapped[str] = mapped_column(String(20), default="EDGE_AI", nullable=False)
     status: Mapped[str] = mapped_column(
         String(20), default=EventStatus.ACTIVE.value, nullable=False

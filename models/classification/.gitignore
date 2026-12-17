@@ -6,6 +6,9 @@ artifacts/*.pt
 artifacts/**/*.pt
 v3/artifacts/*.pt
 v3/artifacts/**/*.pt
+v4/checkpoints/
+v4/artifacts/*.pt
+v4/artifacts/**/*.pt
 __pycache__/
 *.pyc
 .DS_Store

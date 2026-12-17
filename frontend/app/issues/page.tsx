@@ -73,11 +73,20 @@ export default function IssuesPage() {
   });
 
   useEffect(() => {
-    loadIssues().finally(() => setLoading(false));
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active) return;
+      void loadIssues().finally(() => {
+        if (active) setLoading(false);
+      });
+    });
     const interval = setInterval(() => {
-      loadIssues();
+      void loadIssues();
     }, 8000);
-    return () => clearInterval(interval);
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
   }, [loadIssues]);
 
   const refresh = () => {
@@ -95,7 +104,7 @@ export default function IssuesPage() {
       const params = new URLSearchParams(window.location.search);
       const chunk = params.get("chunk");
       if (chunk) {
-        setSelectedChunk(chunk);
+        queueMicrotask(() => setSelectedChunk(chunk));
       }
     }
   }, []);
@@ -363,8 +372,9 @@ export default function IssuesPage() {
                   setDispatchMsg(`✅ ${res.message} (Work Order: ${res.work_order_id})`);
                   loadIssues();
                   setTimeout(() => setDispatchMsg(null), 6000);
-                } catch (e: any) {
-                  alert(`Dispatch failed: ${e?.message || e}`);
+                } catch (e: unknown) {
+                  const msg = e instanceof Error ? e.message : String(e);
+                  alert(`Dispatch failed: ${msg}`);
                 } finally {
                   setDispatchingChunk(false);
                 }
@@ -438,6 +448,19 @@ export default function IssuesPage() {
                     {issue.consensus_level && (
                       <span className="text-[10px] px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 border border-purple-200 font-mono font-semibold">
                         {issue.consensus_level}
+                      </span>
+                    )}
+                    {issue.classification && (
+                      <span
+                        className={`text-[10px] px-2 py-0.5 rounded-md border font-mono font-semibold ${
+                          issue.classification.out_of_scope
+                            ? "bg-amber-50 text-amber-800 border-amber-200"
+                            : issue.classification.predicted_class === "CLEAN_ROAD"
+                            ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                            : "bg-slate-100 text-slate-700 border-slate-300"
+                        }`}
+                      >
+                        {issue.classification.model_version}: {issue.classification.out_of_scope ? "UNKNOWN/OOS" : issue.classification.predicted_class}
                       </span>
                     )}
                     {issue.chunk_id && (

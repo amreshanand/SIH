@@ -33,8 +33,20 @@ export interface ClassificationPrediction {
   probability: number;
 }
 
+export interface ClassificationReviewHistoryEntry {
+  human_review_status: HumanReviewStatus;
+  reviewer_decision?: string | null;
+  reviewed_label?: string | null;
+  reviewed_by?: string | null;
+  reviewed_at: string;
+  notes?: string | null;
+  model_version?: string | null;
+}
+
 export interface ClassificationEvidence {
+  model_name?: string | null;
   model_version: string;
+  original_model_version?: string | null;
   model_architecture: string;
   taxonomy: string;
   predicted_class: string;
@@ -50,6 +62,13 @@ export interface ClassificationEvidence {
   reviewed_by?: string | null;
   reviewed_at?: string | null;
   review_notes?: string | null;
+  reviewer_decision?: string | null;
+  review_history?: ClassificationReviewHistoryEntry[];
+  inference_mode?: string | null;
+  roi_bbox?: number[] | null;
+  yolo_detection?: Record<string, unknown> | null;
+  source_video_id?: string | null;
+  frame_index?: number | null;
   compatible_yolo_classes: string[];
   compatibility_note?: string | null;
   inference_time_ms?: number | null;
@@ -63,9 +82,32 @@ export interface ClassificationSummary {
   total_classified_issues: number;
   out_of_scope_count: number;
   experimental_v3_count?: number;
+  experimental_v4_count?: number;
   by_predicted_class: Record<string, number>;
   by_human_review_status: Record<string, number>;
   by_model_version?: Record<string, number>;
+  by_deployment_status?: Record<string, number>;
+  by_inference_mode?: Record<string, number>;
+  by_video_source?: Record<string, number>;
+  clean_road_vs_defect?: {
+    CLEAN_ROAD: number;
+    DEFECT: number;
+    OUT_OF_SCOPE_OR_UNKNOWN: number;
+  };
+  confidence_buckets?: Record<string, number>;
+  human_review_outcomes?: Record<string, number>;
+  false_positive_summary?: {
+    reviewed_total: number;
+    overridden_or_rejected: number;
+    estimated_false_positive_rate: number | null;
+  };
+  time_trends?: Array<{
+    date: string;
+    total: number;
+    defects: number;
+    clean_road: number;
+    out_of_scope: number;
+  }>;
 }
 
 export interface Event {

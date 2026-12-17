@@ -1,0 +1,1281 @@
+{
+  "evaluated_at": "2026-12-17T20:25:22.373796+00:00",
+  "test_count": 378,
+  "winner": {
+    "checkpoint": "v4_exp2_mobilenet_v3_large_roi.pt",
+    "architecture": "mobilenet_v3_large",
+    "eval_input_mode": "ROI",
+    "size_mb": 16.25,
+    "cpu_latency_ms": 6.32,
+    "mps_latency_ms": 1.85,
+    "temperature": 0.8,
+    "conf_threshold": 0.65,
+    "margin_threshold": 0.08,
+    "accuracy": 0.8942,
+    "macro_f1": 0.8695,
+    "weighted_f1": 0.8852,
+    "ece": 0.0434,
+    "brier_score": 0.147,
+    "oos_coverage": 0.9233,
+    "selective_accuracy": 0.937,
+    "clean_road_fp_rate_raw": 0.0821,
+    "clean_road_fp_rate_gated": 0.0299,
+    "speed_breaker_fp_rate_raw": 0.0222,
+    "speed_breaker_fp_rate_gated": 0.0,
+    "per_class": {
+      "POTHOLE": {
+        "precision": 0.9247,
+        "recall": 0.9926,
+        "f1": 0.9574,
+        "support": 136
+      },
+      "DAMAGED_ROAD": {
+        "precision": 0.8438,
+        "recall": 0.4909,
+        "f1": 0.6207,
+        "support": 55
+      },
+      "BROKEN_ROAD_SIGN": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 32
+      },
+      "ILLEGAL_PARKING": {
+        "precision": 0.7778,
+        "recall": 1.0,
+        "f1": 0.875,
+        "support": 21
+      },
+      "CLEAN_ROAD": {
+        "precision": 0.8723,
+        "recall": 0.9179,
+        "f1": 0.8945,
+        "support": 134
+      }
+    },
+    "confusion_matrix": [
+      [
+        135,
+        0,
+        0,
+        0,
+        1
+      ],
+      [
+        11,
+        27,
+        0,
+        0,
+        17
+      ],
+      [
+        0,
+        0,
+        32,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        21,
+        0
+      ],
+      [
+        0,
+        5,
+        0,
+        6,
+        123
+      ]
+    ],
+    "calibration_bins": [
+      {
+        "bin": "0.3-0.4",
+        "count": 3,
+        "acc": 0.0,
+        "conf": 0.3695
+      },
+      {
+        "bin": "0.4-0.5",
+        "count": 10,
+        "acc": 0.5,
+        "conf": 0.4536
+      },
+      {
+        "bin": "0.5-0.6",
+        "count": 12,
+        "acc": 0.4167,
+        "conf": 0.5455
+      },
+      {
+        "bin": "0.6-0.7",
+        "count": 11,
+        "acc": 0.3636,
+        "conf": 0.6565
+      },
+      {
+        "bin": "0.7-0.8",
+        "count": 10,
+        "acc": 0.6,
+        "conf": 0.7419
+      },
+      {
+        "bin": "0.8-0.9",
+        "count": 19,
+        "acc": 0.5263,
+        "conf": 0.8584
+      },
+      {
+        "bin": "0.9-1.0",
+        "count": 313,
+        "acc": 0.984,
+        "conf": 0.9766
+      }
+    ],
+    "by_source": {
+      "Mendeley-tp95cdvgm8": {
+        "count": 36,
+        "accuracy": 1.0
+      },
+      "RDD2022-China_MotorBike": {
+        "count": 44,
+        "accuracy": 1.0
+      },
+      "RoadDefects-ISeg": {
+        "count": 204,
+        "accuracy": 0.8284
+      },
+      "Wikimedia-DamagedSigns": {
+        "count": 32,
+        "accuracy": 1.0
+      },
+      "Wikimedia-IllegalParking": {
+        "count": 21,
+        "accuracy": 1.0
+      },
+      "Wikimedia-Mumbai-Video": {
+        "count": 6,
+        "accuracy": 0.1667
+      },
+      "Zenodo-IndianRuralDashcam2025": {
+        "count": 35,
+        "accuracy": 1.0
+      }
+    },
+    "by_lighting": {
+      "daylight": {
+        "count": 376,
+        "accuracy": 0.8936
+      },
+      "low_light_dusk": {
+        "count": 2,
+        "accuracy": 1.0
+      }
+    }
+  },
+  "roi_vs_fullframe_winner_eval": {
+    "checkpoint": "v4_exp2_mobilenet_v3_large_roi.pt",
+    "architecture": "mobilenet_v3_large",
+    "eval_input_mode": "FULL_FRAME",
+    "size_mb": 16.25,
+    "cpu_latency_ms": 6.24,
+    "mps_latency_ms": 1.84,
+    "temperature": 0.8,
+    "conf_threshold": 0.65,
+    "margin_threshold": 0.08,
+    "accuracy": 0.7249,
+    "macro_f1": 0.6795,
+    "weighted_f1": 0.7203,
+    "ece": 0.1067,
+    "brier_score": 0.4243,
+    "oos_coverage": 0.7963,
+    "selective_accuracy": 0.8073,
+    "clean_road_fp_rate_raw": 0.1119,
+    "clean_road_fp_rate_gated": 0.0448,
+    "speed_breaker_fp_rate_raw": 0.1333,
+    "speed_breaker_fp_rate_gated": 0.0889,
+    "per_class": {
+      "POTHOLE": {
+        "precision": 0.8942,
+        "recall": 0.6838,
+        "f1": 0.775,
+        "support": 136
+      },
+      "DAMAGED_ROAD": {
+        "precision": 0.3137,
+        "recall": 0.2909,
+        "f1": 0.3019,
+        "support": 55
+      },
+      "BROKEN_ROAD_SIGN": {
+        "precision": 0.6667,
+        "recall": 1.0,
+        "f1": 0.8,
+        "support": 32
+      },
+      "ILLEGAL_PARKING": {
+        "precision": 0.7368,
+        "recall": 0.6667,
+        "f1": 0.7,
+        "support": 21
+      },
+      "CLEAN_ROAD": {
+        "precision": 0.7628,
+        "recall": 0.8881,
+        "f1": 0.8207,
+        "support": 134
+      }
+    },
+    "confusion_matrix": [
+      [
+        93,
+        27,
+        5,
+        2,
+        9
+      ],
+      [
+        11,
+        16,
+        1,
+        0,
+        27
+      ],
+      [
+        0,
+        0,
+        32,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        6,
+        14,
+        1
+      ],
+      [
+        0,
+        8,
+        4,
+        3,
+        119
+      ]
+    ],
+    "calibration_bins": [
+      {
+        "bin": "0.2-0.3",
+        "count": 1,
+        "acc": 0.0,
+        "conf": 0.2908
+      },
+      {
+        "bin": "0.3-0.4",
+        "count": 10,
+        "acc": 0.4,
+        "conf": 0.3641
+      },
+      {
+        "bin": "0.4-0.5",
+        "count": 21,
+        "acc": 0.1905,
+        "conf": 0.4506
+      },
+      {
+        "bin": "0.5-0.6",
+        "count": 28,
+        "acc": 0.6071,
+        "conf": 0.5463
+      },
+      {
+        "bin": "0.6-0.7",
+        "count": 32,
+        "acc": 0.4688,
+        "conf": 0.648
+      },
+      {
+        "bin": "0.7-0.8",
+        "count": 35,
+        "acc": 0.7143,
+        "conf": 0.7442
+      },
+      {
+        "bin": "0.8-0.9",
+        "count": 60,
+        "acc": 0.65,
+        "conf": 0.8551
+      },
+      {
+        "bin": "0.9-1.0",
+        "count": 191,
+        "acc": 0.8901,
+        "conf": 0.9603
+      }
+    ],
+    "by_source": {
+      "Mendeley-tp95cdvgm8": {
+        "count": 36,
+        "accuracy": 1.0
+      },
+      "RDD2022-China_MotorBike": {
+        "count": 44,
+        "accuracy": 0.0909
+      },
+      "RoadDefects-ISeg": {
+        "count": 204,
+        "accuracy": 0.7255
+      },
+      "Wikimedia-DamagedSigns": {
+        "count": 32,
+        "accuracy": 1.0
+      },
+      "Wikimedia-IllegalParking": {
+        "count": 21,
+        "accuracy": 0.6667
+      },
+      "Wikimedia-Mumbai-Video": {
+        "count": 6,
+        "accuracy": 1.0
+      },
+      "Zenodo-IndianRuralDashcam2025": {
+        "count": 35,
+        "accuracy": 0.9714
+      }
+    },
+    "by_lighting": {
+      "daylight": {
+        "count": 376,
+        "accuracy": 0.7234
+      },
+      "low_light_dusk": {
+        "count": 2,
+        "accuracy": 1.0
+      }
+    }
+  },
+  "all_v4_models": [
+    {
+      "checkpoint": "v4_exp1_mobilenet_v3_small_roi.pt",
+      "architecture": "mobilenet_v3_small",
+      "eval_input_mode": "ROI",
+      "size_mb": 5.93,
+      "cpu_latency_ms": 2.48,
+      "mps_latency_ms": 1.46,
+      "temperature": 0.95,
+      "conf_threshold": 0.65,
+      "margin_threshold": 0.08,
+      "accuracy": 0.8757,
+      "macro_f1": 0.8695,
+      "weighted_f1": 0.8765,
+      "ece": 0.0421,
+      "brier_score": 0.1825,
+      "oos_coverage": 0.8228,
+      "selective_accuracy": 0.9421,
+      "clean_road_fp_rate_raw": 0.1194,
+      "clean_road_fp_rate_gated": 0.0672,
+      "speed_breaker_fp_rate_raw": 0.0444,
+      "speed_breaker_fp_rate_gated": 0.0,
+      "per_class": {
+        "POTHOLE": {
+          "precision": 0.9248,
+          "recall": 0.9044,
+          "f1": 0.9145,
+          "support": 136
+        },
+        "DAMAGED_ROAD": {
+          "precision": 0.6491,
+          "recall": 0.6727,
+          "f1": 0.6607,
+          "support": 55
+        },
+        "BROKEN_ROAD_SIGN": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 32
+        },
+        "ILLEGAL_PARKING": {
+          "precision": 0.7778,
+          "recall": 1.0,
+          "f1": 0.875,
+          "support": 21
+        },
+        "CLEAN_ROAD": {
+          "precision": 0.9147,
+          "recall": 0.8806,
+          "f1": 0.8973,
+          "support": 134
+        }
+      },
+      "confusion_matrix": [
+        [
+          123,
+          11,
+          0,
+          0,
+          2
+        ],
+        [
+          9,
+          37,
+          0,
+          0,
+          9
+        ],
+        [
+          0,
+          0,
+          32,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          21,
+          0
+        ],
+        [
+          1,
+          9,
+          0,
+          6,
+          118
+        ]
+      ],
+      "calibration_bins": [
+        {
+          "bin": "0.2-0.3",
+          "count": 1,
+          "acc": 1.0,
+          "conf": 0.2929
+        },
+        {
+          "bin": "0.3-0.4",
+          "count": 7,
+          "acc": 0.2857,
+          "conf": 0.3624
+        },
+        {
+          "bin": "0.4-0.5",
+          "count": 18,
+          "acc": 0.6111,
+          "conf": 0.4635
+        },
+        {
+          "bin": "0.5-0.6",
+          "count": 25,
+          "acc": 0.64,
+          "conf": 0.5442
+        },
+        {
+          "bin": "0.6-0.7",
+          "count": 32,
+          "acc": 0.5938,
+          "conf": 0.6492
+        },
+        {
+          "bin": "0.7-0.8",
+          "count": 25,
+          "acc": 0.8,
+          "conf": 0.7573
+        },
+        {
+          "bin": "0.8-0.9",
+          "count": 64,
+          "acc": 0.9062,
+          "conf": 0.8583
+        },
+        {
+          "bin": "0.9-1.0",
+          "count": 206,
+          "acc": 0.9903,
+          "conf": 0.9723
+        }
+      ],
+      "by_source": {
+        "Mendeley-tp95cdvgm8": {
+          "count": 36,
+          "accuracy": 1.0
+        },
+        "RDD2022-China_MotorBike": {
+          "count": 44,
+          "accuracy": 0.8409
+        },
+        "RoadDefects-ISeg": {
+          "count": 204,
+          "accuracy": 0.8333
+        },
+        "Wikimedia-DamagedSigns": {
+          "count": 32,
+          "accuracy": 1.0
+        },
+        "Wikimedia-IllegalParking": {
+          "count": 21,
+          "accuracy": 1.0
+        },
+        "Wikimedia-Mumbai-Video": {
+          "count": 6,
+          "accuracy": 0.0
+        },
+        "Zenodo-IndianRuralDashcam2025": {
+          "count": 35,
+          "accuracy": 1.0
+        }
+      },
+      "by_lighting": {
+        "daylight": {
+          "count": 376,
+          "accuracy": 0.875
+        },
+        "low_light_dusk": {
+          "count": 2,
+          "accuracy": 1.0
+        }
+      }
+    },
+    {
+      "checkpoint": "v4_exp2_mobilenet_v3_large_roi.pt",
+      "architecture": "mobilenet_v3_large",
+      "eval_input_mode": "ROI",
+      "size_mb": 16.25,
+      "cpu_latency_ms": 6.32,
+      "mps_latency_ms": 1.85,
+      "temperature": 0.8,
+      "conf_threshold": 0.65,
+      "margin_threshold": 0.08,
+      "accuracy": 0.8942,
+      "macro_f1": 0.8695,
+      "weighted_f1": 0.8852,
+      "ece": 0.0434,
+      "brier_score": 0.147,
+      "oos_coverage": 0.9233,
+      "selective_accuracy": 0.937,
+      "clean_road_fp_rate_raw": 0.0821,
+      "clean_road_fp_rate_gated": 0.0299,
+      "speed_breaker_fp_rate_raw": 0.0222,
+      "speed_breaker_fp_rate_gated": 0.0,
+      "per_class": {
+        "POTHOLE": {
+          "precision": 0.9247,
+          "recall": 0.9926,
+          "f1": 0.9574,
+          "support": 136
+        },
+        "DAMAGED_ROAD": {
+          "precision": 0.8438,
+          "recall": 0.4909,
+          "f1": 0.6207,
+          "support": 55
+        },
+        "BROKEN_ROAD_SIGN": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 32
+        },
+        "ILLEGAL_PARKING": {
+          "precision": 0.7778,
+          "recall": 1.0,
+          "f1": 0.875,
+          "support": 21
+        },
+        "CLEAN_ROAD": {
+          "precision": 0.8723,
+          "recall": 0.9179,
+          "f1": 0.8945,
+          "support": 134
+        }
+      },
+      "confusion_matrix": [
+        [
+          135,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          11,
+          27,
+          0,
+          0,
+          17
+        ],
+        [
+          0,
+          0,
+          32,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          21,
+          0
+        ],
+        [
+          0,
+          5,
+          0,
+          6,
+          123
+        ]
+      ],
+      "calibration_bins": [
+        {
+          "bin": "0.3-0.4",
+          "count": 3,
+          "acc": 0.0,
+          "conf": 0.3695
+        },
+        {
+          "bin": "0.4-0.5",
+          "count": 10,
+          "acc": 0.5,
+          "conf": 0.4536
+        },
+        {
+          "bin": "0.5-0.6",
+          "count": 12,
+          "acc": 0.4167,
+          "conf": 0.5455
+        },
+        {
+          "bin": "0.6-0.7",
+          "count": 11,
+          "acc": 0.3636,
+          "conf": 0.6565
+        },
+        {
+          "bin": "0.7-0.8",
+          "count": 10,
+          "acc": 0.6,
+          "conf": 0.7419
+        },
+        {
+          "bin": "0.8-0.9",
+          "count": 19,
+          "acc": 0.5263,
+          "conf": 0.8584
+        },
+        {
+          "bin": "0.9-1.0",
+          "count": 313,
+          "acc": 0.984,
+          "conf": 0.9766
+        }
+      ],
+      "by_source": {
+        "Mendeley-tp95cdvgm8": {
+          "count": 36,
+          "accuracy": 1.0
+        },
+        "RDD2022-China_MotorBike": {
+          "count": 44,
+          "accuracy": 1.0
+        },
+        "RoadDefects-ISeg": {
+          "count": 204,
+          "accuracy": 0.8284
+        },
+        "Wikimedia-DamagedSigns": {
+          "count": 32,
+          "accuracy": 1.0
+        },
+        "Wikimedia-IllegalParking": {
+          "count": 21,
+          "accuracy": 1.0
+        },
+        "Wikimedia-Mumbai-Video": {
+          "count": 6,
+          "accuracy": 0.1667
+        },
+        "Zenodo-IndianRuralDashcam2025": {
+          "count": 35,
+          "accuracy": 1.0
+        }
+      },
+      "by_lighting": {
+        "daylight": {
+          "count": 376,
+          "accuracy": 0.8936
+        },
+        "low_light_dusk": {
+          "count": 2,
+          "accuracy": 1.0
+        }
+      }
+    },
+    {
+      "checkpoint": "v4_exp3_efficientnet_b0_roi.pt",
+      "architecture": "efficientnet_b0",
+      "eval_input_mode": "ROI",
+      "size_mb": 15.59,
+      "cpu_latency_ms": 11.35,
+      "mps_latency_ms": 2.43,
+      "temperature": 1.0,
+      "conf_threshold": 0.55,
+      "margin_threshold": 0.2,
+      "accuracy": 0.8968,
+      "macro_f1": 0.8682,
+      "weighted_f1": 0.8805,
+      "ece": 0.0202,
+      "brier_score": 0.166,
+      "oos_coverage": 0.9577,
+      "selective_accuracy": 0.9116,
+      "clean_road_fp_rate_raw": 0.0075,
+      "clean_road_fp_rate_gated": 0.0075,
+      "speed_breaker_fp_rate_raw": 0.0,
+      "speed_breaker_fp_rate_gated": 0.0,
+      "per_class": {
+        "POTHOLE": {
+          "precision": 0.9366,
+          "recall": 0.9779,
+          "f1": 0.9568,
+          "support": 136
+        },
+        "DAMAGED_ROAD": {
+          "precision": 0.9545,
+          "recall": 0.3818,
+          "f1": 0.5455,
+          "support": 55
+        },
+        "BROKEN_ROAD_SIGN": {
+          "precision": 0.9143,
+          "recall": 1.0,
+          "f1": 0.9552,
+          "support": 32
+        },
+        "ILLEGAL_PARKING": {
+          "precision": 1.0,
+          "recall": 0.9524,
+          "f1": 0.9756,
+          "support": 21
+        },
+        "CLEAN_ROAD": {
+          "precision": 0.8365,
+          "recall": 0.9925,
+          "f1": 0.9078,
+          "support": 134
+        }
+      },
+      "confusion_matrix": [
+        [
+          133,
+          0,
+          2,
+          0,
+          1
+        ],
+        [
+          9,
+          21,
+          1,
+          0,
+          24
+        ],
+        [
+          0,
+          0,
+          32,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          20,
+          1
+        ],
+        [
+          0,
+          1,
+          0,
+          0,
+          133
+        ]
+      ],
+      "calibration_bins": [
+        {
+          "bin": "0.3-0.4",
+          "count": 7,
+          "acc": 0.7143,
+          "conf": 0.3546
+        },
+        {
+          "bin": "0.4-0.5",
+          "count": 4,
+          "acc": 0.5,
+          "conf": 0.4429
+        },
+        {
+          "bin": "0.5-0.6",
+          "count": 10,
+          "acc": 0.4,
+          "conf": 0.5518
+        },
+        {
+          "bin": "0.6-0.7",
+          "count": 15,
+          "acc": 0.5333,
+          "conf": 0.6442
+        },
+        {
+          "bin": "0.7-0.8",
+          "count": 12,
+          "acc": 0.6667,
+          "conf": 0.7558
+        },
+        {
+          "bin": "0.8-0.9",
+          "count": 43,
+          "acc": 0.8605,
+          "conf": 0.8606
+        },
+        {
+          "bin": "0.9-1.0",
+          "count": 287,
+          "acc": 0.9582,
+          "conf": 0.9603
+        }
+      ],
+      "by_source": {
+        "Mendeley-tp95cdvgm8": {
+          "count": 36,
+          "accuracy": 0.9444
+        },
+        "RDD2022-China_MotorBike": {
+          "count": 44,
+          "accuracy": 1.0
+        },
+        "RoadDefects-ISeg": {
+          "count": 204,
+          "accuracy": 0.8235
+        },
+        "Wikimedia-DamagedSigns": {
+          "count": 32,
+          "accuracy": 1.0
+        },
+        "Wikimedia-IllegalParking": {
+          "count": 21,
+          "accuracy": 0.9524
+        },
+        "Wikimedia-Mumbai-Video": {
+          "count": 6,
+          "accuracy": 1.0
+        },
+        "Zenodo-IndianRuralDashcam2025": {
+          "count": 35,
+          "accuracy": 1.0
+        }
+      },
+      "by_lighting": {
+        "daylight": {
+          "count": 376,
+          "accuracy": 0.8963
+        },
+        "low_light_dusk": {
+          "count": 2,
+          "accuracy": 1.0
+        }
+      }
+    },
+    {
+      "checkpoint": "v4_exp4_resnet18_roi.pt",
+      "architecture": "resnet18",
+      "eval_input_mode": "ROI",
+      "size_mb": 42.72,
+      "cpu_latency_ms": 9.46,
+      "mps_latency_ms": 2.45,
+      "temperature": 0.9,
+      "conf_threshold": 0.4,
+      "margin_threshold": 0.15,
+      "accuracy": 0.8783,
+      "macro_f1": 0.8634,
+      "weighted_f1": 0.8684,
+      "ece": 0.0427,
+      "brier_score": 0.1775,
+      "oos_coverage": 0.9656,
+      "selective_accuracy": 0.8932,
+      "clean_road_fp_rate_raw": 0.0821,
+      "clean_road_fp_rate_gated": 0.0672,
+      "speed_breaker_fp_rate_raw": 0.1111,
+      "speed_breaker_fp_rate_gated": 0.0667,
+      "per_class": {
+        "POTHOLE": {
+          "precision": 0.8742,
+          "recall": 0.9706,
+          "f1": 0.9199,
+          "support": 136
+        },
+        "DAMAGED_ROAD": {
+          "precision": 0.7353,
+          "recall": 0.4545,
+          "f1": 0.5618,
+          "support": 55
+        },
+        "BROKEN_ROAD_SIGN": {
+          "precision": 0.9143,
+          "recall": 1.0,
+          "f1": 0.9552,
+          "support": 32
+        },
+        "ILLEGAL_PARKING": {
+          "precision": 1.0,
+          "recall": 0.9524,
+          "f1": 0.9756,
+          "support": 21
+        },
+        "CLEAN_ROAD": {
+          "precision": 0.8913,
+          "recall": 0.9179,
+          "f1": 0.9044,
+          "support": 134
+        }
+      },
+      "confusion_matrix": [
+        [
+          132,
+          0,
+          2,
+          0,
+          2
+        ],
+        [
+          17,
+          25,
+          0,
+          0,
+          13
+        ],
+        [
+          0,
+          0,
+          32,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          20,
+          0
+        ],
+        [
+          2,
+          9,
+          0,
+          0,
+          123
+        ]
+      ],
+      "calibration_bins": [
+        {
+          "bin": "0.3-0.4",
+          "count": 2,
+          "acc": 0.0,
+          "conf": 0.3705
+        },
+        {
+          "bin": "0.4-0.5",
+          "count": 8,
+          "acc": 0.375,
+          "conf": 0.4488
+        },
+        {
+          "bin": "0.5-0.6",
+          "count": 25,
+          "acc": 0.68,
+          "conf": 0.5587
+        },
+        {
+          "bin": "0.6-0.7",
+          "count": 14,
+          "acc": 0.3571,
+          "conf": 0.6453
+        },
+        {
+          "bin": "0.7-0.8",
+          "count": 24,
+          "acc": 0.6667,
+          "conf": 0.7539
+        },
+        {
+          "bin": "0.8-0.9",
+          "count": 32,
+          "acc": 0.7188,
+          "conf": 0.8606
+        },
+        {
+          "bin": "0.9-1.0",
+          "count": 273,
+          "acc": 0.9817,
+          "conf": 0.9777
+        }
+      ],
+      "by_source": {
+        "Mendeley-tp95cdvgm8": {
+          "count": 36,
+          "accuracy": 0.9444
+        },
+        "RDD2022-China_MotorBike": {
+          "count": 44,
+          "accuracy": 1.0
+        },
+        "RoadDefects-ISeg": {
+          "count": 204,
+          "accuracy": 0.7892
+        },
+        "Wikimedia-DamagedSigns": {
+          "count": 32,
+          "accuracy": 1.0
+        },
+        "Wikimedia-IllegalParking": {
+          "count": 21,
+          "accuracy": 0.9524
+        },
+        "Wikimedia-Mumbai-Video": {
+          "count": 6,
+          "accuracy": 1.0
+        },
+        "Zenodo-IndianRuralDashcam2025": {
+          "count": 35,
+          "accuracy": 1.0
+        }
+      },
+      "by_lighting": {
+        "daylight": {
+          "count": 376,
+          "accuracy": 0.8777
+        },
+        "low_light_dusk": {
+          "count": 2,
+          "accuracy": 1.0
+        }
+      }
+    },
+    {
+      "checkpoint": "v4_exp5_mobilenet_v3_small_fullframe.pt",
+      "architecture": "mobilenet_v3_small",
+      "eval_input_mode": "FULL_FRAME",
+      "size_mb": 5.94,
+      "cpu_latency_ms": 4.0,
+      "mps_latency_ms": 1.52,
+      "temperature": 1.25,
+      "conf_threshold": 0.45,
+      "margin_threshold": 0.15,
+      "accuracy": 0.6984,
+      "macro_f1": 0.6989,
+      "weighted_f1": 0.7193,
+      "ece": 0.1017,
+      "brier_score": 0.4212,
+      "oos_coverage": 0.7804,
+      "selective_accuracy": 0.7932,
+      "clean_road_fp_rate_raw": 0.3731,
+      "clean_road_fp_rate_gated": 0.1791,
+      "speed_breaker_fp_rate_raw": 0.6222,
+      "speed_breaker_fp_rate_gated": 0.3111,
+      "per_class": {
+        "POTHOLE": {
+          "precision": 0.8067,
+          "recall": 0.7059,
+          "f1": 0.7529,
+          "support": 136
+        },
+        "DAMAGED_ROAD": {
+          "precision": 0.3511,
+          "recall": 0.6,
+          "f1": 0.443,
+          "support": 55
+        },
+        "BROKEN_ROAD_SIGN": {
+          "precision": 0.8857,
+          "recall": 0.9688,
+          "f1": 0.9254,
+          "support": 32
+        },
+        "ILLEGAL_PARKING": {
+          "precision": 0.4444,
+          "recall": 0.9524,
+          "f1": 0.6061,
+          "support": 21
+        },
+        "CLEAN_ROAD": {
+          "precision": 0.9882,
+          "recall": 0.6269,
+          "f1": 0.7671,
+          "support": 134
+        }
+      },
+      "confusion_matrix": [
+        [
+          96,
+          34,
+          0,
+          5,
+          1
+        ],
+        [
+          22,
+          33,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          31,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          20,
+          0
+        ],
+        [
+          1,
+          26,
+          3,
+          20,
+          84
+        ]
+      ],
+      "calibration_bins": [
+        {
+          "bin": "0.2-0.3",
+          "count": 2,
+          "acc": 0.0,
+          "conf": 0.2724
+        },
+        {
+          "bin": "0.3-0.4",
+          "count": 22,
+          "acc": 0.4091,
+          "conf": 0.3654
+        },
+        {
+          "bin": "0.4-0.5",
+          "count": 62,
+          "acc": 0.3548,
+          "conf": 0.4464
+        },
+        {
+          "bin": "0.5-0.6",
+          "count": 71,
+          "acc": 0.7042,
+          "conf": 0.5504
+        },
+        {
+          "bin": "0.6-0.7",
+          "count": 69,
+          "acc": 0.7971,
+          "conf": 0.6438
+        },
+        {
+          "bin": "0.7-0.8",
+          "count": 45,
+          "acc": 0.8222,
+          "conf": 0.748
+        },
+        {
+          "bin": "0.8-0.9",
+          "count": 54,
+          "acc": 0.7407,
+          "conf": 0.8511
+        },
+        {
+          "bin": "0.9-1.0",
+          "count": 53,
+          "acc": 0.9623,
+          "conf": 0.9539
+        }
+      ],
+      "by_source": {
+        "Mendeley-tp95cdvgm8": {
+          "count": 36,
+          "accuracy": 1.0
+        },
+        "RDD2022-China_MotorBike": {
+          "count": 44,
+          "accuracy": 0.2727
+        },
+        "RoadDefects-ISeg": {
+          "count": 204,
+          "accuracy": 0.652
+        },
+        "Wikimedia-DamagedSigns": {
+          "count": 32,
+          "accuracy": 0.9688
+        },
+        "Wikimedia-IllegalParking": {
+          "count": 21,
+          "accuracy": 0.9524
+        },
+        "Wikimedia-Mumbai-Video": {
+          "count": 6,
+          "accuracy": 0.0
+        },
+        "Zenodo-IndianRuralDashcam2025": {
+          "count": 35,
+          "accuracy": 0.9143
+        }
+      },
+      "by_lighting": {
+        "daylight": {
+          "count": 376,
+          "accuracy": 0.6968
+        },
+        "low_light_dusk": {
+          "count": 2,
+          "accuracy": 1.0
+        }
+      }
+    }
+  ],
+  "v2_comparison": {
+    "model": "V2 Frozen",
+    "available": true,
+    "note": "Evaluated on comparable 4-defect subset + CLEAN_ROAD false-alarm rate (V2/V3 lack CLEAN_ROAD class, so any non-OOS prediction on CLEAN_ROAD is a false defect alert).",
+    "four_defect_subset_count": 244,
+    "four_defect_accuracy": 0.5779,
+    "four_defect_macro_f1": 0.5445,
+    "clean_road_count": 134,
+    "clean_road_fp_rate": 0.8433,
+    "speed_breaker_count": 45,
+    "speed_breaker_fp_rate": 0.8889
+  },
+  "v3_comparison": {
+    "model": "V3 Experimental",
+    "available": true,
+    "note": "Evaluated on comparable 4-defect subset + CLEAN_ROAD false-alarm rate (V2/V3 lack CLEAN_ROAD class, so any non-OOS prediction on CLEAN_ROAD is a false defect alert).",
+    "four_defect_subset_count": 244,
+    "four_defect_accuracy": 0.7131,
+    "four_defect_macro_f1": 0.6043,
+    "clean_road_count": 134,
+    "clean_road_fp_rate": 0.8134,
+    "speed_breaker_count": 45,
+    "speed_breaker_fp_rate": 0.8889
+  },
+  "deployment_gates": {
+    "macro_f1_ge_0_78": true,
+    "min_class_recall_ge_0_65": false,
+    "clean_road_fp_le_0_12": true,
+    "speed_breaker_fp_le_0_15": true,
+    "cpu_latency_le_50ms": true
+  },
+  "deployment_decision": "EXPERIMENTAL"
+}

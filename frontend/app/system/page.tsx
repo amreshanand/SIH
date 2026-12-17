@@ -44,11 +44,22 @@ interface ModelInfo {
   available: boolean;
   size_bytes: number;
   note?: string;
+  model_version?: string;
+  architecture?: string;
+  taxonomy?: string;
+  deployment_status?: string;
+  classes?: string[];
+  last_evaluated_at?: string | null;
+  inference_latency_cpu_ms?: number | null;
+  inference_latency_mps_ms?: number | null;
 }
 
 interface ModelsResponse {
   vehicle_model: ModelInfo;
   road_damage_model: ModelInfo;
+  issue_classifier_v2?: ModelInfo;
+  issue_classifier_v3_experimental?: ModelInfo;
+  issue_classifier_v4?: ModelInfo;
 }
 
 export default function SystemPage() {
@@ -246,6 +257,47 @@ export default function SystemPage() {
                 Notice: {models.road_damage_model.note}
               </div>
             )}
+
+            {/* Auxiliary Image Classifiers: Active Production vs Experimental */}
+            <div className="pt-2 border-t border-slate-200 space-y-2.5">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                Auxiliary Road-Issue Classifiers (Separate from 9-Class YOLO)
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                {[models.issue_classifier_v2, models.issue_classifier_v3_experimental, models.issue_classifier_v4]
+                  .filter((m): m is ModelInfo => Boolean(m))
+                  .map((clf) => {
+                    const isProd = clf.deployment_status === "PRODUCTION" || clf.deployment_status === "PRODUCTION_BASELINE";
+                    return (
+                      <div key={clf.model_version || clf.name} className="p-3 rounded bg-slate-50 border border-slate-200 space-y-1.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <span className="text-xs font-bold text-slate-900">{clf.name}</span>
+                          <Badge
+                            text={clf.deployment_status || clf.status}
+                            variant={!clf.available ? "critical" : isProd ? "success" : "warning"}
+                          />
+                        </div>
+                        <div className="text-[11px] font-mono text-slate-700">
+                          Version: {clf.model_version || "—"} {clf.architecture ? `· ${clf.architecture}` : ""}
+                        </div>
+                        <div className="text-[11px] font-mono text-slate-500">
+                          Taxonomy: {clf.taxonomy || "—"} ({clf.classes?.length ?? 0} classes)
+                        </div>
+                        <div className="text-[11px] text-slate-500 font-mono">
+                          Size: {clf.available ? `${(clf.size_bytes / (1024 * 1024)).toFixed(2)} MB` : "Not mounted"}
+                          {clf.inference_latency_cpu_ms != null ? ` · CPU ${clf.inference_latency_cpu_ms.toFixed(1)} ms` : ""}
+                        </div>
+                        {clf.last_evaluated_at && (
+                          <div className="text-[10px] text-slate-500 font-mono">
+                            Last Eval: {new Date(clf.last_evaluated_at).toLocaleString()}
+                          </div>
+                        )}
+                        {clf.note && <div className="text-[11px] text-slate-600">{clf.note}</div>}
+                      </div>
+                    );
+                  })}
+              </div>
+            </div>
           </div>
         </Card>
       )}

@@ -109,6 +109,11 @@ async def create_event(
         evidence_url=payload.evidence_url,
         metadata_json=merged_meta,
         classification_json=classification_data,
+        classifier_model_version=(
+            str(classification_data.get("model_version"))
+            if isinstance(classification_data, dict) and classification_data.get("model_version")
+            else None
+        ),
         source=payload.source,
         ward=ward,
         gps_accuracy=gps_accuracy,

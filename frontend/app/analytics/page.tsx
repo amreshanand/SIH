@@ -623,67 +623,174 @@ export default function AnalyticsPage() {
         </div>
       </Card>
 
-      {/* Auxiliary 4-Class Image Classification V2 Summary (Distinct from 9-Class YOLO Detection) */}
+      {/* Auxiliary Image Classification Summary (Distinct from 9-Class YOLO Detection) */}
       <Card>
         <CardHeader>
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-700">
-              Auxiliary Image Classification Summary ({classificationSummary?.model_version || "v2.0.0"})
+              Auxiliary Image Classification Analytics (V2 / V3 / V4)
             </span>
-            <Badge text="4-Class Clean Taxonomy" variant="info" />
+            <Badge text="Versioned Multi-Class Taxonomy" variant="info" />
           </div>
           <Badge text="Separate from 9-Class YOLO" variant="default" />
         </CardHeader>
-        <div className="p-4 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-          <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
-            <div className="text-[10px] uppercase font-bold tracking-wider text-slate-500">Classified Issues & OOS Gate</div>
-            <div className="text-lg font-bold font-mono text-slate-900">
-              {classificationSummary?.total_classified_issues ?? 0} issues
-            </div>
-            <div className="text-[11px] text-amber-700 font-medium">
-              Out-of-Scope Flagged: {classificationSummary?.out_of_scope_count ?? 0}
-            </div>
-            {(classificationSummary?.experimental_v3_count ?? 0) > 0 && (
-              <div className="text-[11px] text-purple-700 font-semibold">
-                Experimental V3 Records (Not Prod Approved): {classificationSummary?.experimental_v3_count}
+        <div className="p-4 space-y-5 text-xs">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1.5">
+              <div className="text-[10px] uppercase font-bold tracking-wider text-slate-500">Classified Issues & Clean-Road Split</div>
+              <div className="text-lg font-bold font-mono text-slate-900">
+                {classificationSummary?.total_classified_issues ?? 0} issues
               </div>
-            )}
-            {classificationSummary?.by_model_version && Object.keys(classificationSummary.by_model_version).length > 0 && (
-              <div className="pt-1 border-t border-slate-200 space-y-0.5 text-[11px] text-slate-600">
-                {Object.entries(classificationSummary.by_model_version).map(([ver, cnt]) => (
-                  <div key={ver} className="flex justify-between">
-                    <span className="font-mono">{ver}</span>
+              {classificationSummary?.clean_road_vs_defect && (
+                <div className="grid grid-cols-3 gap-1 pt-1 text-[11px] font-mono">
+                  <div className="bg-white p-1.5 rounded border border-slate-200">
+                    <div className="text-[9px] text-slate-500">DEFECT</div>
+                    <div className="font-bold text-slate-900">{classificationSummary.clean_road_vs_defect.DEFECT}</div>
+                  </div>
+                  <div className="bg-white p-1.5 rounded border border-slate-200">
+                    <div className="text-[9px] text-emerald-700">CLEAN_ROAD</div>
+                    <div className="font-bold text-emerald-700">{classificationSummary.clean_road_vs_defect.CLEAN_ROAD}</div>
+                  </div>
+                  <div className="bg-white p-1.5 rounded border border-slate-200">
+                    <div className="text-[9px] text-amber-700">UNKNOWN/OOS</div>
+                    <div className="font-bold text-amber-700">{classificationSummary.clean_road_vs_defect.OUT_OF_SCOPE_OR_UNKNOWN}</div>
+                  </div>
+                </div>
+              )}
+              {(classificationSummary?.experimental_v3_count ?? 0) > 0 && (
+                <div className="text-[11px] text-amber-700 font-medium">
+                  Experimental V3 Records: {classificationSummary?.experimental_v3_count}
+                </div>
+              )}
+              {(classificationSummary?.experimental_v4_count ?? 0) > 0 && (
+                <div className="text-[11px] text-blue-700 font-medium">
+                  Experimental V4 Records: {classificationSummary?.experimental_v4_count}
+                </div>
+              )}
+              {classificationSummary?.by_model_version && Object.keys(classificationSummary.by_model_version).length > 0 && (
+                <div className="pt-1 border-t border-slate-200 space-y-0.5 text-[11px] text-slate-600">
+                  {Object.entries(classificationSummary.by_model_version).map(([ver, cnt]) => (
+                    <div key={ver} className="flex justify-between">
+                      <span className="font-mono">{ver}</span>
+                      <span className="font-mono font-semibold">{cnt}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+              <div className="text-[10px] uppercase font-bold tracking-wider text-slate-500">Predicted Classes & Inference Mode</div>
+              {classificationSummary && Object.keys(classificationSummary.by_predicted_class).length > 0 ? (
+                Object.entries(classificationSummary.by_predicted_class).map(([cls, cnt]) => (
+                  <div key={cls} className="flex justify-between text-slate-700">
+                    <span>{cls}</span>
                     <span className="font-mono font-semibold">{cnt}</span>
                   </div>
-                ))}
+                ))
+              ) : (
+                <div className="text-slate-400 font-mono">No classification records attached yet.</div>
+              )}
+              {classificationSummary?.by_inference_mode && Object.keys(classificationSummary.by_inference_mode).length > 0 && (
+                <div className="pt-1.5 mt-1.5 border-t border-slate-200 space-y-0.5 text-[11px] text-slate-600">
+                  <div className="text-[9px] uppercase font-bold text-slate-400">Inference Modes</div>
+                  {Object.entries(classificationSummary.by_inference_mode).map(([mode, cnt]) => (
+                    <div key={mode} className="flex justify-between">
+                      <span className="font-mono">{mode}</span>
+                      <span className="font-mono font-semibold">{cnt}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+              <div className="text-[10px] uppercase font-bold tracking-wider text-slate-500">Human Review & False-Positive Rate</div>
+              {classificationSummary && Object.keys(classificationSummary.by_human_review_status).length > 0 ? (
+                Object.entries(classificationSummary.by_human_review_status).map(([st, cnt]) => (
+                  <div key={st} className="flex justify-between text-slate-700">
+                    <span>{st}</span>
+                    <span className="font-mono font-semibold">{cnt}</span>
+                  </div>
+                ))
+              ) : (
+                <div className="text-slate-400 font-mono">No review records yet.</div>
+              )}
+              {classificationSummary?.false_positive_summary && (
+                <div className="pt-1.5 mt-1.5 border-t border-slate-200 text-[11px] text-slate-700 font-mono">
+                  {classificationSummary.false_positive_summary.reviewed_total > 0 ? (
+                    <span>
+                      Reviewed FP/Override Rate:{" "}
+                      {((classificationSummary.false_positive_summary.estimated_false_positive_rate ?? 0) * 100).toFixed(1)}% (
+                      {classificationSummary.false_positive_summary.overridden_or_rejected}/
+                      {classificationSummary.false_positive_summary.reviewed_total})
+                    </span>
+                  ) : (
+                    <span className="text-slate-400">No reviewed ground-truth denominator yet.</span>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+              <div className="text-[10px] uppercase font-bold tracking-wider text-slate-500 mb-2">Prediction Confidence Distribution</div>
+              {classificationSummary?.confidence_buckets &&
+              Object.values(classificationSummary.confidence_buckets).some((v) => v > 0) ? (
+                <div className="h-44">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart
+                      data={Object.entries(classificationSummary.confidence_buckets).map(([bucket, count]) => ({ bucket, count }))}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                      <XAxis dataKey="bucket" tick={{ fontSize: 10 }} />
+                      <YAxis allowDecimals={false} tick={{ fontSize: 10 }} />
+                      <Tooltip />
+                      <Bar dataKey="count" fill="#2563eb" radius={[4, 4, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              ) : (
+                <div className="h-44 flex items-center justify-center text-slate-400 font-mono">
+                  No prediction confidence samples recorded yet.
+                </div>
+              )}
+            </div>
+
+            <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+              <div className="text-[10px] uppercase font-bold tracking-wider text-slate-500 mb-2">
+                Classification Volume Over Time & Video Sources
               </div>
-            )}
-          </div>
-          <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
-            <div className="text-[10px] uppercase font-bold tracking-wider text-slate-500">Predicted Classes</div>
-            {classificationSummary && Object.keys(classificationSummary.by_predicted_class).length > 0 ? (
-              Object.entries(classificationSummary.by_predicted_class).map(([cls, cnt]) => (
-                <div key={cls} className="flex justify-between text-slate-700">
-                  <span>{cls}</span>
-                  <span className="font-mono font-semibold">{cnt}</span>
+              {classificationSummary?.time_trends && classificationSummary.time_trends.length > 0 ? (
+                <div className="h-44">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={classificationSummary.time_trends}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                      <XAxis dataKey="date" tick={{ fontSize: 10 }} />
+                      <YAxis allowDecimals={false} tick={{ fontSize: 10 }} />
+                      <Tooltip />
+                      <Line type="monotone" dataKey="defects" stroke="#2563eb" strokeWidth={2} name="Defects" />
+                      <Line type="monotone" dataKey="clean_road" stroke="#059669" strokeWidth={2} name="Clean Road" />
+                      <Line type="monotone" dataKey="out_of_scope" stroke="#d97706" strokeWidth={2} name="Unknown/OOS" />
+                    </LineChart>
+                  </ResponsiveContainer>
                 </div>
-              ))
-            ) : (
-              <div className="text-slate-400 font-mono">No V2 classification records attached yet.</div>
-            )}
-          </div>
-          <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
-            <div className="text-[10px] uppercase font-bold tracking-wider text-slate-500">Human Verification Status</div>
-            {classificationSummary && Object.keys(classificationSummary.by_human_review_status).length > 0 ? (
-              Object.entries(classificationSummary.by_human_review_status).map(([st, cnt]) => (
-                <div key={st} className="flex justify-between text-slate-700">
-                  <span>{st}</span>
-                  <span className="font-mono font-semibold">{cnt}</span>
+              ) : (
+                <div className="h-44 flex items-center justify-center text-slate-400 font-mono">
+                  No time-series classification events recorded yet.
                 </div>
-              ))
-            ) : (
-              <div className="text-slate-400 font-mono">No review records yet.</div>
-            )}
+              )}
+              {classificationSummary?.by_video_source && Object.keys(classificationSummary.by_video_source).length > 0 && (
+                <div className="pt-2 border-t border-slate-200 mt-2 flex flex-wrap gap-2 text-[11px] font-mono text-slate-600">
+                  {Object.entries(classificationSummary.by_video_source).map(([src, cnt]) => (
+                    <span key={src} className="px-2 py-0.5 rounded bg-white border border-slate-200">
+                      {src}: {cnt}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </Card>

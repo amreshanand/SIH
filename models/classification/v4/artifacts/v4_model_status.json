@@ -1,0 +1,23 @@
+{
+  "model_version": "v4.0.0",
+  "architecture": "mobilenet_v3_large",
+  "taxonomy": "5_class_domain_generalized_v4",
+  "deployment_status": "EXPERIMENTAL",
+  "last_evaluated_at": "2026-12-17T20:25:22.373796+00:00",
+  "inference_latency_cpu_ms": 6.32,
+  "inference_latency_mps_ms": 1.85,
+  "evaluation_summary": {
+    "test_count": 378,
+    "accuracy": 0.8942,
+    "macro_f1": 0.8695,
+    "clean_road_fp_rate": 0.0821,
+    "speed_breaker_fp_rate": 0.0222,
+    "gates": {
+      "macro_f1_ge_0_78": true,
+      "min_class_recall_ge_0_65": false,
+      "clean_road_fp_le_0_12": true,
+      "speed_breaker_fp_le_0_15": true,
+      "cpu_latency_le_50ms": true
+    }
+  }
+}

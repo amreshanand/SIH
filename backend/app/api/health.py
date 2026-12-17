@@ -59,16 +59,40 @@ def _resolve_model_path(raw_path: str) -> Path:
     return REPO_ROOT / p
 
 
+def _load_v4_status_metadata() -> dict:
+    import json
+    status_file = _resolve_model_path("models/classification/v4/artifacts/v4_model_status.json")
+    default = {
+        "model_version": "v4.0.0",
+        "architecture": "mobilenet_v3_small",
+        "deployment_status": "EXPERIMENTAL",
+        "last_evaluated_at": None,
+        "inference_latency_cpu_ms": None,
+        "inference_latency_mps_ms": None,
+        "evaluation_summary": None,
+    }
+    if status_file.exists():
+        try:
+            data = json.loads(status_file.read_text(encoding="utf-8"))
+            default.update(data)
+        except Exception:
+            pass
+    return default
+
+
 @router.get("/api/system/models")
 async def system_models() -> dict:
     yolo_path = _resolve_model_path(settings.yolo_model_path)
     road_damage_path = _resolve_model_path(settings.road_damage_model_path)
     classifier_path = _resolve_model_path(settings.classifier_v2_model_path)
     classifier_v3_path = _resolve_model_path(settings.classifier_v3_exp_model_path)
+    classifier_v4_path = _resolve_model_path(settings.classifier_v4_model_path)
+    v4_meta = _load_v4_status_metadata()
     yolo_exists = yolo_path.exists()
     road_damage_exists = road_damage_path.exists()
     classifier_exists = classifier_path.exists()
     classifier_v3_exists = classifier_v3_path.exists()
+    classifier_v4_exists = classifier_v4_path.exists()
     return {
         "vehicle_model": {
             "name": "YOLOv8 Nano (COCO)",
@@ -123,6 +147,37 @@ async def system_models() -> dict:
                 else "Experimental V3 artifact not yet exported."
             ),
         },
+        "issue_classifier_v4": {
+            "name": "Road-Issue 5-Class ROI Classifier (V4)",
+            "model_version": v4_meta["model_version"],
+            "architecture": v4_meta["architecture"],
+            "taxonomy": "5_class_domain_generalized_v4",
+            "deployment_status": v4_meta["deployment_status"] if classifier_v4_exists else "PENDING_REVIEW",
+            "classes": [
+                "POTHOLE",
+                "DAMAGED_ROAD",
+                "BROKEN_ROAD_SIGN",
+                "ILLEGAL_PARKING",
+                "CLEAN_ROAD",
+            ],
+            "path": settings.classifier_v4_model_path,
+            "status": (
+                "ready"
+                if classifier_v4_exists and v4_meta["deployment_status"] == "PRODUCTION"
+                else ("experimental" if classifier_v4_exists else "missing")
+            ),
+            "available": classifier_v4_exists,
+            "size_bytes": classifier_v4_path.stat().st_size if classifier_v4_exists else 0,
+            "last_evaluated_at": v4_meta.get("last_evaluated_at"),
+            "inference_latency_cpu_ms": v4_meta.get("inference_latency_cpu_ms"),
+            "inference_latency_mps_ms": v4_meta.get("inference_latency_mps_ms"),
+            "evaluation_summary": v4_meta.get("evaluation_summary"),
+            "note": (
+                f"V4 5-class ROI classifier ({v4_meta['deployment_status']}) trained on fresh multi-source data with CLEAN_ROAD negatives."
+                if classifier_v4_exists
+                else "V4 artifact not yet exported."
+            ),
+        },
     }
 
 
@@ -155,6 +210,7 @@ async def system_health(db: AsyncSession = Depends(get_db)) -> dict:
     road_damage_model_available = _resolve_model_path(settings.road_damage_model_path).exists()
     classifier_v2_available = _resolve_model_path(settings.classifier_v2_model_path).exists()
     classifier_v3_available = _resolve_model_path(settings.classifier_v3_exp_model_path).exists()
+    classifier_v4_available = _resolve_model_path(settings.classifier_v4_model_path).exists()
     any_model = vehicle_model_available or road_damage_model_available
     gps_simulated = str(settings.gps_mode).lower() == "simulated"
 
@@ -180,6 +236,7 @@ async def system_health(db: AsyncSession = Depends(get_db)) -> dict:
             "road_damage_model": road_damage_model_available,
             "issue_classifier_v2": classifier_v2_available,
             "issue_classifier_v3_experimental": classifier_v3_available,
+            "issue_classifier_v4": classifier_v4_available,
         },
         "operational_state": operational_state,
         "ai_state": "LIVE" if any_model else "UNAVAILABLE",

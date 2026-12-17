@@ -167,6 +167,23 @@ export const api = {
         size_bytes: number;
         note: string;
       };
+      issue_classifier_v4?: {
+        name: string;
+        model_version: string;
+        architecture: string;
+        taxonomy: string;
+        deployment_status: string;
+        classes?: string[];
+        path: string;
+        status: string;
+        available: boolean;
+        size_bytes: number;
+        last_evaluated_at?: string | null;
+        inference_latency_cpu_ms?: number | null;
+        inference_latency_mps_ms?: number | null;
+        evaluation_summary?: Record<string, unknown> | null;
+        note: string;
+      };
     }>("/api/system/models", { auth: false }),
 
   getSpatialStatus: () =>
@@ -203,6 +220,7 @@ export const api = {
       human_review_status: import("../types").HumanReviewStatus;
       reviewed_label?: string | null;
       notes?: string | null;
+      reviewer_decision?: string | null;
     }
   ) =>
     fetchAPI<import("../types").Issue>(`/api/issues/${id}/classification-review`, {

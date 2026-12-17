@@ -165,10 +165,14 @@ async def create_or_merge_issue(
                 existing_meta["corridor_name"] = c_meta["corridor_name"]
             issue.metadata_json = existing_meta
             if getattr(event, "classification_json", None) is not None:
-                # Preserve existing human review if already adjudicated; otherwise attach latest V2 classification
+                # Preserve existing human review if already adjudicated; otherwise attach latest classification
                 cur_clf = dict(issue.classification_json or {})
                 if cur_clf.get("human_review_status") not in ("CONFIRMED", "OVERRIDDEN", "REJECTED"):
-                    issue.classification_json = event.classification_json
+                    new_clf_data = dict(event.classification_json)
+                    if "original_model_version" not in new_clf_data and new_clf_data.get("model_version"):
+                        new_clf_data["original_model_version"] = new_clf_data["model_version"]
+                    issue.classification_json = new_clf_data
+                    issue.classifier_model_version = new_clf_data.get("model_version")
 
             link = IssueEvent(issue_id=issue.id, event_id=event.id)
             db.add(link)
@@ -238,6 +242,12 @@ async def create_or_merge_issue(
         affected_road=chunk_meta.get("chunk_name"),
         ward=getattr(event, "ward", None) or chunk_meta.get("ward"),
         classification_json=getattr(event, "classification_json", None),
+        classifier_model_version=(
+            str(event.classification_json.get("model_version"))
+            if isinstance(getattr(event, "classification_json", None), dict)
+            and event.classification_json.get("model_version")
+            else None
+        ),
         metadata_json={
             "evidence_urls": evidence_urls,
             "track_id": track_id,

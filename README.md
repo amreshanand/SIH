@@ -158,6 +158,26 @@ Multiple buses detecting the same issue are automatically merged into a single i
 - **WebSocket real-time updates** — dashboard receives live alerts
 - **Privacy-first** — video processed at edge, only metadata sent to server
 
+## Image Classification Lifecycle (Separate from 9-Class YOLO)
+
+UrbanSense AI runs an auxiliary image-level classifier alongside—but decoupled from—its primary 9-class YOLOv8 road-damage detector and ByteTrack tracker:
+
+| Model Version | Taxonomy | Architecture | Deployment Status | Primary Role |
+| :--- | :--- | :--- | :--- | :--- |
+| **`v2.0.0`** | 4 classes (pothole, damaged road, broken sign, illegal parking) | `mobilenet_v3_large` | **`PRODUCTION_BASELINE`** | Active calibrated production classifier |
+| **`v3.0.0-experimental`** | 4 classes (multi-domain Kaggle + RAD) | `mobilenet_v3_small` | `EXPERIMENTAL` | Shadow domain-generalization baseline |
+| **`v4.0.0`** | 5 classes (`POTHOLE`, `DAMAGED_ROAD`, `BROKEN_ROAD_SIGN`, `ILLEGAL_PARKING`, **`CLEAN_ROAD`**) + `OUT_OF_SCOPE`/`UNKNOWN` | `mobilenet_v3_large` (ROI) | **`EXPERIMENTAL`** *(clean-road FP `8.21%`, speed-breaker FP `2.22%`, `Macro-F1 0.8695`; held experimental because `DAMAGED_ROAD` recall `49.09%` < `65%` gate)* | YOLO ROI pipeline (`edge/inference/roi_extractor.py` + `edge/inference/issue_classifier_v4.py`) |
+
+Reproducible V4 pipeline commands (`models/classification/.venv`):
+
+```bash
+python -m models.classification.v4.source_v4_data
+python -m models.classification.v4.extract_frames_v4
+python -m models.classification.v4.build_v4_dataset
+python -m models.classification.v4.train_v4
+python -m models.classification.v4.evaluate_v4
+```
+
 ## Tech Stack
 
 | Component | Technology |

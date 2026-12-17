@@ -43,6 +43,7 @@ class Issue(BaseModel, TimestampMixin):
     )
     metadata_json: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     classification_json: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    classifier_model_version: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
     ward: Mapped[str | None] = mapped_column(String(100), nullable=True, index=True)
     consensus_level: Mapped[str | None] = mapped_column(String(30), default="DETECTED", nullable=True, index=True)
     fused_confidence_score: Mapped[float | None] = mapped_column(Float, default=0.0, nullable=True)
