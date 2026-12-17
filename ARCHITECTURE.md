@@ -581,3 +581,19 @@ Key `.env` variables:
 ---
 
 *Document generated from codebase analysis. Last updated: August 2026.*
+
+
+---
+
+## Auxiliary 4-Class Image Classifier (V2) & Compatibility Layer
+
+UrbanSense AI keeps **9-class YOLOv8 object detection** (`edge/detection/`) and **4-class image-level classification (`v2.0.0`)** strictly decoupled so auxiliary image-level evidence enriches human triage without mutating YOLO defect tickets or silently coercing incompatible classes.
+
+- **Edge Adapter:** [edge/inference/issue_classifier.py](file:///Users/amresh/Desktop/SIH/edge/inference/issue_classifier.py) (`EdgeIssueClassifierAdapter`) wraps [models/classification/src/inference.py](file:///Users/amresh/Desktop/SIH/models/classification/src/inference.py) (`RoadIssueClassifier`) using `v2_mobilenetv3_large` (`temperature = 0.5861`, confidence gate `0.55`, margin gate `0.15`).
+- **4-Class Clean Taxonomy (`4_class_clean_v2`):** `Broken Road Sign Issues`, `Damaged Road Issues`, `Illegal Parking Issues`, `Pothole Issues` + `OUT_OF_SCOPE`.
+- **Compatibility Boundary ([backend/app/schemas/classification.py](file:///Users/amresh/Desktop/SIH/backend/app/schemas/classification.py)):**
+  - `Pothole Issues` → advisory YOLO match `["pothole"]`
+  - `Damaged Road Issues` → advisory YOLO match `["longitudinal_crack", "transverse_crack", "alligator_crack", "edge_break", "rutting", "surface_wear", "patch_failure"]`
+  - `Broken Road Sign Issues`, `Illegal Parking Issues`, `OUT_OF_SCOPE` → `[]` (no silent coercion into pavement-defect classes; routed to human review).
+- **Database & API:** Nullable `JSONB` `classification_json` columns on `events` and `issues` (Alembic revision `8a9b0c1d2e3f`), human review endpoint `POST /api/issues/{issue_id}/classification-review` (`require_authority`), analytics summary `GET /api/analytics/classification-summary`, and model readiness metadata in `GET /api/system/models` (`issue_classifier_v2`).
+- **Frontend UI:** Synchronized in [frontend/types/index.ts](file:///Users/amresh/Desktop/SIH/frontend/types/index.ts), [frontend/lib/api.ts](file:///Users/amresh/Desktop/SIH/frontend/lib/api.ts), `/issues/[id]` (Classification Evidence & Human Review panel), `/verification`, and `/analytics` (distinguishing Object Detection, Image Classification, Human Verification, and Out-of-Scope states).

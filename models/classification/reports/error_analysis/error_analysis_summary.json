@@ -1,0 +1,267 @@
+{
+  "overall": {
+    "top1_accuracy": 0.8493,
+    "macro_precision": 0.72225,
+    "macro_recall": 0.72264,
+    "macro_f1": 0.71507,
+    "weighted_f1": 0.86047
+  },
+  "class_error_stats": {
+    "Broken Road Sign Issues": {
+      "support": 269,
+      "tp": 268,
+      "fp": 1,
+      "fn": 1,
+      "tn": 659,
+      "fpr": 0.0015,
+      "fnr": 0.0037,
+      "precision": 0.9963,
+      "recall": 0.9963,
+      "f1_score": 0.9963
+    },
+    "Damaged Road Issues": {
+      "support": 106,
+      "tp": 56,
+      "fp": 26,
+      "fn": 50,
+      "tn": 797,
+      "fpr": 0.0316,
+      "fnr": 0.4717,
+      "precision": 0.6829,
+      "recall": 0.5283,
+      "f1_score": 0.5957
+    },
+    "Illegal Parking Issues": {
+      "support": 18,
+      "tp": 18,
+      "fp": 1,
+      "fn": 0,
+      "tn": 910,
+      "fpr": 0.0011,
+      "fnr": 0.0,
+      "precision": 0.9474,
+      "recall": 1.0,
+      "f1_score": 0.973
+    },
+    "Mixed Issues": {
+      "support": 27,
+      "tp": 6,
+      "fp": 58,
+      "fn": 21,
+      "tn": 844,
+      "fpr": 0.0643,
+      "fnr": 0.7778,
+      "precision": 0.0938,
+      "recall": 0.2222,
+      "f1_score": 0.1319
+    },
+    "Pothole Issues": {
+      "support": 509,
+      "tp": 441,
+      "fp": 54,
+      "fn": 68,
+      "tn": 366,
+      "fpr": 0.1286,
+      "fnr": 0.1336,
+      "precision": 0.8909,
+      "recall": 0.8664,
+      "f1_score": 0.8785
+    }
+  },
+  "weakest_classes_by_f1": [
+    {
+      "class": "Mixed Issues",
+      "f1_score": 0.1319,
+      "precision": 0.0938,
+      "recall": 0.2222,
+      "fp": 58,
+      "fn": 21
+    },
+    {
+      "class": "Damaged Road Issues",
+      "f1_score": 0.5957,
+      "precision": 0.6829,
+      "recall": 0.5283,
+      "fp": 26,
+      "fn": 50
+    },
+    {
+      "class": "Pothole Issues",
+      "f1_score": 0.8785,
+      "precision": 0.8909,
+      "recall": 0.8664,
+      "fp": 54,
+      "fn": 68
+    }
+  ],
+  "confusion_pairs": [
+    {
+      "true_class": "Pothole Issues",
+      "predicted_class": "Mixed Issues",
+      "count": 42,
+      "pct_of_all_errors": 30.0,
+      "pct_of_true_class": 8.25
+    },
+    {
+      "true_class": "Damaged Road Issues",
+      "predicted_class": "Pothole Issues",
+      "count": 34,
+      "pct_of_all_errors": 24.29,
+      "pct_of_true_class": 32.08
+    },
+    {
+      "true_class": "Pothole Issues",
+      "predicted_class": "Damaged Road Issues",
+      "count": 26,
+      "pct_of_all_errors": 18.57,
+      "pct_of_true_class": 5.11
+    },
+    {
+      "true_class": "Mixed Issues",
+      "predicted_class": "Pothole Issues",
+      "count": 20,
+      "pct_of_all_errors": 14.29,
+      "pct_of_true_class": 74.07
+    },
+    {
+      "true_class": "Damaged Road Issues",
+      "predicted_class": "Mixed Issues",
+      "count": 16,
+      "pct_of_all_errors": 11.43,
+      "pct_of_true_class": 15.09
+    },
+    {
+      "true_class": "Broken Road Sign Issues",
+      "predicted_class": "Illegal Parking Issues",
+      "count": 1,
+      "pct_of_all_errors": 0.71,
+      "pct_of_true_class": 0.37
+    },
+    {
+      "true_class": "Mixed Issues",
+      "predicted_class": "Broken Road Sign Issues",
+      "count": 1,
+      "pct_of_all_errors": 0.71,
+      "pct_of_true_class": 3.7
+    }
+  ],
+  "group_level_summary": {
+    "Broken Road Sign Issues": {
+      "total_test_groups": 99,
+      "groups_100pct_correct": 98,
+      "groups_partially_wrong": 1,
+      "groups_0pct_correct": 0,
+      "mean_group_accuracy": 0.9966
+    },
+    "Damaged Road Issues": {
+      "total_test_groups": 16,
+      "groups_100pct_correct": 8,
+      "groups_partially_wrong": 1,
+      "groups_0pct_correct": 7,
+      "mean_group_accuracy": 0.5417
+    },
+    "Illegal Parking Issues": {
+      "total_test_groups": 5,
+      "groups_100pct_correct": 5,
+      "groups_partially_wrong": 0,
+      "groups_0pct_correct": 0,
+      "mean_group_accuracy": 1.0
+    },
+    "Mixed Issues": {
+      "total_test_groups": 5,
+      "groups_100pct_correct": 0,
+      "groups_partially_wrong": 3,
+      "groups_0pct_correct": 2,
+      "mean_group_accuracy": 0.2476
+    },
+    "Pothole Issues": {
+      "total_test_groups": 85,
+      "groups_100pct_correct": 58,
+      "groups_partially_wrong": 22,
+      "groups_0pct_correct": 5,
+      "mean_group_accuracy": 0.8552
+    }
+  },
+  "confidence_calibration": {
+    "correct_mean_conf": 0.8721,
+    "correct_median_conf": 0.9325,
+    "error_mean_conf": 0.7122,
+    "error_median_conf": 0.7186,
+    "correct_mean_margin": 0.7986,
+    "error_mean_margin": 0.5249,
+    "high_conf_errors_ge_70pct": 74,
+    "high_conf_errors_ge_80pct": 50,
+    "errors_where_true_was_top2": 101,
+    "total_errors": 140
+  },
+  "cross_class_close_pairs_count": 0,
+  "cross_class_close_pairs": [],
+  "architecture_comparison": [
+    {
+      "experiment_name": "exp_a_mobilenetv3_large_standard",
+      "architecture": "mobilenet_v3_large",
+      "balancing_mode": "standard",
+      "best_epoch": 6,
+      "epochs_run": 11,
+      "val_accuracy": 0.90781,
+      "val_macro_f1": 0.74422,
+      "val_weighted_f1": 0.90557,
+      "val_macro_recall": 0.71459,
+      "per_class_recall": [
+        1.0,
+        0.7642,
+        0.8,
+        0.0667,
+        0.9421
+      ],
+      "checkpoint_size_mb": 16.25,
+      "total_params": 4208437,
+      "latency_mps_ms": 1.82,
+      "latency_cpu_ms": 4.23
+    },
+    {
+      "experiment_name": "exp_b_mobilenetv3_large_balanced",
+      "architecture": "mobilenet_v3_large",
+      "balancing_mode": "balanced",
+      "best_epoch": 1,
+      "epochs_run": 8,
+      "val_accuracy": 0.86443,
+      "val_macro_f1": 0.76924,
+      "val_weighted_f1": 0.88036,
+      "val_macro_recall": 0.78574,
+      "per_class_recall": [
+        0.9889,
+        0.7642,
+        0.8667,
+        0.4667,
+        0.8423
+      ],
+      "checkpoint_size_mb": 16.25,
+      "total_params": 4208437,
+      "latency_mps_ms": 1.81,
+      "latency_cpu_ms": 4.19
+    },
+    {
+      "experiment_name": "exp_c_mobilenetv3_small_balanced",
+      "architecture": "mobilenet_v3_small",
+      "balancing_mode": "balanced",
+      "best_epoch": 5,
+      "epochs_run": 10,
+      "val_accuracy": 0.89262,
+      "val_macro_f1": 0.73957,
+      "val_weighted_f1": 0.89635,
+      "val_macro_recall": 0.73564,
+      "per_class_recall": [
+        1.0,
+        0.8113,
+        0.8667,
+        0.1,
+        0.9002
+      ],
+      "checkpoint_size_mb": 5.93,
+      "total_params": 1522981,
+      "latency_mps_ms": 1.47,
+      "latency_cpu_ms": 2.41
+    }
+  ]
+}

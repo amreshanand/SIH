@@ -1,0 +1,21 @@
+{
+  "model_version": "v2.0.0",
+  "classes": [
+    "Broken Road Sign Issues",
+    "Damaged Road Issues",
+    "Illegal Parking Issues",
+    "Pothole Issues"
+  ],
+  "class_to_idx": {
+    "Broken Road Sign Issues": 0,
+    "Damaged Road Issues": 1,
+    "Illegal Parking Issues": 2,
+    "Pothole Issues": 3
+  },
+  "idx_to_class": {
+    "0": "Broken Road Sign Issues",
+    "1": "Damaged Road Issues",
+    "2": "Illegal Parking Issues",
+    "3": "Pothole Issues"
+  }
+}

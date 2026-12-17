@@ -57,6 +57,7 @@ class Event(BaseModel, TimestampMixin):
     longitude: Mapped[float] = mapped_column(Float, nullable=False)
     evidence_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     metadata_json: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    classification_json: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     source: Mapped[str] = mapped_column(String(20), default="EDGE_AI", nullable=False)
     status: Mapped[str] = mapped_column(
         String(20), default=EventStatus.ACTIVE.value, nullable=False
@@ -72,5 +73,13 @@ class Event(BaseModel, TimestampMixin):
 
     bus: Mapped["Bus"] = relationship("Bus", back_populates="events")
     camera: Mapped["Camera | None"] = relationship("Camera")
+
+    @property
+    def classification(self) -> dict | None:
+        if self.classification_json is not None:
+            return self.classification_json
+        if self.metadata_json and "classification" in self.metadata_json:
+            return self.metadata_json.get("classification")
+        return None
 
     __table_args__ = {"schema": None}

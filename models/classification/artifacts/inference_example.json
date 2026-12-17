@@ -1,0 +1,56 @@
+[
+  {
+    "image": "models/classification/data/processed/test/Pothole Issues/112_jpg.rf.0cc7b17e332440f36a4bc115beaae686.jpg",
+    "valid": true,
+    "error": null,
+    "predicted_class": "Pothole Issues",
+    "confidence": 0.864709,
+    "confidence_pct": 86.47,
+    "probabilities": {
+      "Broken Road Sign Issues": 0.012116,
+      "Damaged Road Issues": 0.100837,
+      "Illegal Parking Issues": 0.010291,
+      "Mixed Issues": 0.012047,
+      "Pothole Issues": 0.864709
+    },
+    "inference_time_ms": 260.67,
+    "device": "mps",
+    "architecture": "mobilenet_v3_large"
+  },
+  {
+    "image": "models/classification/data/processed/test/Broken Road Sign Issues/45495337-5d4c-41f5-a63e-1db7764cb962-large16x9_I40Grafitti_jpg.rf.14c17828f1b3a61426c36a363875625e.jpg",
+    "valid": true,
+    "error": null,
+    "predicted_class": "Broken Road Sign Issues",
+    "confidence": 0.941738,
+    "confidence_pct": 94.17,
+    "probabilities": {
+      "Broken Road Sign Issues": 0.941738,
+      "Damaged Road Issues": 0.017309,
+      "Illegal Parking Issues": 0.018186,
+      "Mixed Issues": 0.017076,
+      "Pothole Issues": 0.005691
+    },
+    "inference_time_ms": 260.67,
+    "device": "mps",
+    "architecture": "mobilenet_v3_large"
+  },
+  {
+    "image": "models/classification/data/processed/test/Illegal Parking Issues/2012-12-08_12_05_07_jpg.rf.005ce929fbf562735304fd7de1572f20.jpg",
+    "valid": true,
+    "error": null,
+    "predicted_class": "Illegal Parking Issues",
+    "confidence": 0.994392,
+    "confidence_pct": 99.44,
+    "probabilities": {
+      "Broken Road Sign Issues": 0.000416,
+      "Damaged Road Issues": 0.000875,
+      "Illegal Parking Issues": 0.994392,
+      "Mixed Issues": 0.003677,
+      "Pothole Issues": 0.00064
+    },
+    "inference_time_ms": 260.67,
+    "device": "mps",
+    "architecture": "mobilenet_v3_large"
+  }
+]

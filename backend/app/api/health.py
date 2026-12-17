@@ -53,6 +53,7 @@ async def system_models() -> dict:
     import os
     yolo_exists = os.path.exists(settings.yolo_model_path)
     road_damage_exists = os.path.exists(settings.road_damage_model_path)
+    classifier_exists = os.path.exists(settings.classifier_v2_model_path)
     return {
         "vehicle_model": {
             "name": "YOLOv8 Nano (COCO)",
@@ -68,6 +69,22 @@ async def system_models() -> dict:
             "available": road_damage_exists,
             "size_bytes": os.path.getsize(settings.road_damage_model_path) if road_damage_exists else 0,
             "note": "Road damage AI inference is available." if road_damage_exists else "Model weights not found. Real AI road-damage inference is UNAVAILABLE.",
+        },
+        "issue_classifier_v2": {
+            "name": "Road-Issue 4-Class Image Classifier (V2)",
+            "model_version": "v2.0.0",
+            "taxonomy": "4_class_clean_v2",
+            "classes": [
+                "Broken Road Sign Issues",
+                "Damaged Road Issues",
+                "Illegal Parking Issues",
+                "Pothole Issues",
+            ],
+            "path": settings.classifier_v2_model_path,
+            "status": "ready" if classifier_exists else "missing",
+            "available": classifier_exists,
+            "size_bytes": os.path.getsize(settings.classifier_v2_model_path) if classifier_exists else 0,
+            "note": "Auxiliary 4-class image-level classifier active (separate from 9-class YOLO detector)." if classifier_exists else "Classifier V2 artifact not found.",
         },
     }
 
@@ -99,6 +116,7 @@ async def system_health(db: AsyncSession = Depends(get_db)) -> dict:
 
     vehicle_model_available = os.path.exists(settings.yolo_model_path)
     road_damage_model_available = os.path.exists(settings.road_damage_model_path)
+    classifier_v2_available = os.path.exists(settings.classifier_v2_model_path)
     any_model = vehicle_model_available or road_damage_model_available
     gps_simulated = str(settings.gps_mode).lower() == "simulated"
 
@@ -122,6 +140,7 @@ async def system_health(db: AsyncSession = Depends(get_db)) -> dict:
         "models": {
             "vehicle_model": vehicle_model_available,
             "road_damage_model": road_damage_model_available,
+            "issue_classifier_v2": classifier_v2_available,
         },
         "operational_state": operational_state,
         "ai_state": "LIVE" if any_model else "UNAVAILABLE",

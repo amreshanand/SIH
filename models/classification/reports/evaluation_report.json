@@ -1,0 +1,110 @@
+{
+  "selected_experiment": "exp_b_mobilenetv3_large_balanced",
+  "architecture": "mobilenet_v3_large",
+  "best_epoch": 1,
+  "device_evaluated": "mps",
+  "test_samples": 929,
+  "test_metrics": {
+    "top1_accuracy": 0.8493,
+    "macro_precision": 0.72225,
+    "macro_recall": 0.72264,
+    "macro_f1": 0.71507,
+    "weighted_f1": 0.86047
+  },
+  "per_class_metrics": {
+    "Broken Road Sign Issues": {
+      "precision": 0.9963,
+      "recall": 0.9963,
+      "f1_score": 0.9963,
+      "support": 269
+    },
+    "Damaged Road Issues": {
+      "precision": 0.6829,
+      "recall": 0.5283,
+      "f1_score": 0.5957,
+      "support": 106
+    },
+    "Illegal Parking Issues": {
+      "precision": 0.9474,
+      "recall": 1.0,
+      "f1_score": 0.973,
+      "support": 18
+    },
+    "Mixed Issues": {
+      "precision": 0.0938,
+      "recall": 0.2222,
+      "f1_score": 0.1319,
+      "support": 27
+    },
+    "Pothole Issues": {
+      "precision": 0.8909,
+      "recall": 0.8664,
+      "f1_score": 0.8785,
+      "support": 509
+    }
+  },
+  "confusion_matrix": [
+    [
+      268,
+      0,
+      1,
+      0,
+      0
+    ],
+    [
+      0,
+      56,
+      0,
+      16,
+      34
+    ],
+    [
+      0,
+      0,
+      18,
+      0,
+      0
+    ],
+    [
+      1,
+      0,
+      0,
+      6,
+      20
+    ],
+    [
+      0,
+      26,
+      0,
+      42,
+      441
+    ]
+  ],
+  "classification_report_text": "                         precision    recall  f1-score   support\n\nBroken Road Sign Issues     0.9963    0.9963    0.9963       269\n    Damaged Road Issues     0.6829    0.5283    0.5957       106\n Illegal Parking Issues     0.9474    1.0000    0.9730        18\n           Mixed Issues     0.0938    0.2222    0.1319        27\n         Pothole Issues     0.8909    0.8664    0.8785       509\n\n               accuracy                         0.8493       929\n              macro avg     0.7222    0.7226    0.7151       929\n           weighted avg     0.8756    0.8493    0.8605       929\n",
+  "val_metrics_at_selection": {
+    "loss": 0.49109,
+    "accuracy": 0.86443,
+    "macro_f1": 0.76924,
+    "weighted_f1": 0.88036,
+    "macro_precision": 0.78104,
+    "macro_recall": 0.78574,
+    "per_class_recall": [
+      0.9889,
+      0.7642,
+      0.8667,
+      0.4667,
+      0.8423
+    ],
+    "per_class_f1": [
+      0.9944,
+      0.7902,
+      0.9286,
+      0.2593,
+      0.8737
+    ]
+  },
+  "inference_latency_ms": {
+    "mps": 1.81,
+    "cpu": 4.19
+  }
+}

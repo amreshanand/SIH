@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback, use } from "react";
 import { api, getEvidenceImageUrl } from "@/lib/api";
-import { Issue, Verification } from "@/types";
+import { Issue, Verification, HumanReviewStatus } from "@/types";
 import { Card, CardHeader, Badge } from "@/components/ui/Card";
 import Link from "next/link";
 
@@ -25,6 +25,9 @@ export default function IssueDetailPage({ params }: { params: Promise<{ id: stri
   const [error, setError] = useState<string | null>(null);
   const [updating, setUpdating] = useState(false);
   const [assigning, setAssigning] = useState(false);
+  const [reviewBusy, setReviewBusy] = useState(false);
+  const [reviewNotes, setReviewNotes] = useState("");
+  const [overrideLabel, setOverrideLabel] = useState("Damaged Road Issues");
 
   const loadData = useCallback(() => {
     Promise.all([
@@ -77,6 +80,28 @@ export default function IssueDetailPage({ params }: { params: Promise<{ id: stri
       alert("Failed to assign issue.");
     } finally {
       setAssigning(false);
+    }
+  };
+
+  const handleClassificationReview = async (
+    status: HumanReviewStatus,
+    reviewedLabel?: string | null
+  ) => {
+    if (!issue) return;
+    setReviewBusy(true);
+    try {
+      const updated = await api.reviewIssueClassification(issue.id, {
+        human_review_status: status,
+        reviewed_label: reviewedLabel ?? null,
+        notes: reviewNotes.trim() || null,
+      });
+      setIssue(updated);
+      setReviewNotes("");
+    } catch (e) {
+      console.error(e);
+      alert("Failed to record classification review. Operator login required.");
+    } finally {
+      setReviewBusy(false);
     }
   };
 
@@ -358,6 +383,168 @@ export default function IssueDetailPage({ params }: { params: Promise<{ id: stri
           </div>
         </div>
       )}
+
+      {/* Auxiliary Image Classification Evidence & Human Verification Panel */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-xs font-semibold uppercase tracking-wider text-slate-700">
+              Auxiliary Image Classification Evidence
+            </span>
+            <Badge
+              text={issue.classification ? `${issue.classification.model_version} (${issue.classification.taxonomy})` : "4-Class V2 Not Attached"}
+              variant="info"
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <Badge text={`YOLO Detection: ${issue.issue_type.replace(/_/g, " ")}`} variant="default" />
+            {issue.classification && (
+              <Badge
+                text={issue.classification.out_of_scope ? "OUT OF SCOPE" : `Human Review: ${issue.classification.human_review_status}`}
+                variant={
+                  issue.classification.out_of_scope
+                    ? "warning"
+                    : issue.classification.human_review_status === "CONFIRMED" || issue.classification.human_review_status === "AUTO_CONFIRMED"
+                    ? "success"
+                    : "reopened"
+                }
+              />
+            )}
+          </div>
+        </CardHeader>
+        <div className="p-4 space-y-4">
+          {!issue.classification ? (
+            <div className="text-xs text-slate-500">
+              Primary object detection recorded <span className="font-mono font-semibold text-slate-700">{issue.issue_type}</span> via the 9-class YOLO pipeline. No 4-class image-level classifier payload was attached to this issue yet.
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
+                <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+                  <div className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">Image Classification</div>
+                  <div className="font-bold text-slate-900 mt-1">
+                    {issue.classification.out_of_scope ? "OUT OF SCOPE" : issue.classification.predicted_class}
+                  </div>
+                  {issue.classification.out_of_scope && issue.classification.raw_top_class && (
+                    <div className="text-[11px] text-amber-700 mt-0.5">Raw top: {issue.classification.raw_top_class}</div>
+                  )}
+                </div>
+                <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+                  <div className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">Calibrated Confidence</div>
+                  <div className="font-mono font-bold text-slate-900 mt-1">
+                    {(issue.classification.confidence * 100).toFixed(1)}%
+                  </div>
+                  <div className="text-[11px] text-slate-500 mt-0.5">
+                    Margin: {issue.classification.margin != null ? `${(issue.classification.margin * 100).toFixed(1)}%` : "—"}
+                    {issue.classification.temperature != null ? ` · T=${issue.classification.temperature}` : ""}
+                  </div>
+                </div>
+                <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+                  <div className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">YOLO Compatibility</div>
+                  <div className="font-mono text-slate-800 mt-1">
+                    {issue.classification.compatible_yolo_classes.length > 0
+                      ? issue.classification.compatible_yolo_classes.join(", ")
+                      : "None (Separate Track)"}
+                  </div>
+                </div>
+                <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+                  <div className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">Human Verification</div>
+                  <div className="font-bold text-slate-900 mt-1">{issue.classification.human_review_status}</div>
+                  {issue.classification.reviewed_label && (
+                    <div className="text-[11px] text-blue-700 mt-0.5">Label: {issue.classification.reviewed_label}</div>
+                  )}
+                  {issue.classification.reviewed_by && (
+                    <div className="text-[10px] text-slate-500 mt-0.5">By {issue.classification.reviewed_by}</div>
+                  )}
+                </div>
+              </div>
+
+              {(issue.classification.out_of_scope_reason || issue.classification.compatibility_note) && (
+                <div className={`text-xs px-3 py-2 rounded-lg border ${issue.classification.out_of_scope ? "bg-amber-50 border-amber-200 text-amber-800" : "bg-slate-50 border-slate-200 text-slate-700"}`}>
+                  {issue.classification.out_of_scope && issue.classification.out_of_scope_reason && (
+                    <div><strong>Out-of-Scope Gate:</strong> {issue.classification.out_of_scope_reason}</div>
+                  )}
+                  {issue.classification.compatibility_note && (
+                    <div><strong>Taxonomy Note:</strong> {issue.classification.compatibility_note}</div>
+                  )}
+                </div>
+              )}
+
+              {issue.classification.predictions && issue.classification.predictions.length > 0 && (
+                <div className="space-y-1.5">
+                  <div className="text-[10px] uppercase tracking-wider text-slate-500 font-bold">
+                    4-Class Probability Distribution
+                  </div>
+                  {issue.classification.predictions.map((p) => (
+                    <div key={p.class_name} className="flex items-center gap-3 text-xs">
+                      <span className="w-44 truncate text-slate-700 font-medium">{p.class_name}</span>
+                      <div className="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-blue-600 rounded-full"
+                          style={{ width: `${Math.min(100, Math.max(0, p.probability * 100))}%` }}
+                        />
+                      </div>
+                      <span className="w-12 text-right font-mono text-slate-700">{(p.probability * 100).toFixed(1)}%</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className="pt-3 border-t border-slate-200 flex flex-wrap items-end gap-2">
+                <div className="flex-1 min-w-[200px]">
+                  <label className="block text-[10px] uppercase font-bold tracking-wider text-slate-500 mb-1">
+                    Review Notes (optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={reviewNotes}
+                    onChange={(e) => setReviewNotes(e.target.value)}
+                    placeholder="e.g., Confirmed grayscale road damage, not pothole"
+                    className="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] uppercase font-bold tracking-wider text-slate-500 mb-1">
+                    Override Label
+                  </label>
+                  <select
+                    value={overrideLabel}
+                    onChange={(e) => setOverrideLabel(e.target.value)}
+                    className="bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900"
+                  >
+                    <option value="Pothole Issues">Pothole Issues</option>
+                    <option value="Damaged Road Issues">Damaged Road Issues</option>
+                    <option value="Broken Road Sign Issues">Broken Road Sign Issues</option>
+                    <option value="Illegal Parking Issues">Illegal Parking Issues</option>
+                    <option value="OUT_OF_SCOPE">OUT_OF_SCOPE</option>
+                  </select>
+                </div>
+                <button
+                  disabled={reviewBusy}
+                  onClick={() => handleClassificationReview("CONFIRMED", issue.classification?.predicted_class)}
+                  className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
+                >
+                  Confirm Class
+                </button>
+                <button
+                  disabled={reviewBusy}
+                  onClick={() => handleClassificationReview("OVERRIDDEN", overrideLabel)}
+                  className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
+                >
+                  Override
+                </button>
+                <button
+                  disabled={reviewBusy}
+                  onClick={() => handleClassificationReview("REJECTED", "OUT_OF_SCOPE")}
+                  className="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
+                >
+                  Reject
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </Card>
 
       {/* Verification History */}
       <Card>

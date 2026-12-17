@@ -91,6 +91,11 @@ async def create_event(
     consecutive_frames = payload.consecutive_frames if payload.consecutive_frames is not None else merged_meta.get("consecutive_frames")
     fused_score = payload.fused_score if payload.fused_score is not None else merged_meta.get("fused_score")
     road_overlap_ratio = payload.road_overlap_ratio if payload.road_overlap_ratio is not None else merged_meta.get("road_overlap_ratio")
+    classification_data = (
+        payload.classification.model_dump(mode="json")
+        if payload.classification is not None
+        else merged_meta.get("classification")
+    )
 
     event = Event(
         event_id=payload.event_id,
@@ -103,6 +108,7 @@ async def create_event(
         longitude=payload.longitude,
         evidence_url=payload.evidence_url,
         metadata_json=merged_meta,
+        classification_json=classification_data,
         source=payload.source,
         ward=ward,
         gps_accuracy=gps_accuracy,
@@ -172,6 +178,7 @@ async def create_event(
         "bus_id": str(event.bus_id),
         "source": event.source,
         "timestamp": event.created_at.isoformat(),
+        **({"classification": classification_data} if classification_data is not None else {}),
     })
 
     try:

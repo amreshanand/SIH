@@ -21,6 +21,49 @@ export interface BusLocation {
 }
 
 
+export type HumanReviewStatus =
+  | "AUTO_CONFIRMED"
+  | "PENDING_REVIEW"
+  | "CONFIRMED"
+  | "OVERRIDDEN"
+  | "REJECTED";
+
+export interface ClassificationPrediction {
+  class_name: string;
+  probability: number;
+}
+
+export interface ClassificationEvidence {
+  model_version: string;
+  model_architecture: string;
+  taxonomy: string;
+  predicted_class: string;
+  raw_top_class?: string | null;
+  confidence: number;
+  margin?: number | null;
+  temperature?: number | null;
+  predictions: ClassificationPrediction[];
+  out_of_scope: boolean;
+  out_of_scope_reason?: string | null;
+  human_review_status: HumanReviewStatus;
+  reviewed_label?: string | null;
+  reviewed_by?: string | null;
+  reviewed_at?: string | null;
+  review_notes?: string | null;
+  compatible_yolo_classes: string[];
+  compatibility_note?: string | null;
+  inference_time_ms?: number | null;
+}
+
+export interface ClassificationSummary {
+  model_version: string;
+  taxonomy: string;
+  total_classified_issues: number;
+  out_of_scope_count: number;
+  by_predicted_class: Record<string, number>;
+  by_human_review_status: Record<string, number>;
+}
+
 export interface Event {
   id: string;
   event_id: string;
@@ -33,6 +76,7 @@ export interface Event {
   longitude: number;
   evidence_url: string | null;
   metadata_json: Record<string, unknown> | null;
+  classification?: ClassificationEvidence | null;
   source: string;
   status: string;
   created_at: string;
@@ -58,6 +102,7 @@ export interface Issue {
   distinct_buses_observed?: string[];
   fused_confidence_score?: number;
   metadata_json: Record<string, unknown> | null;
+  classification?: ClassificationEvidence | null;
   evidence_urls?: string[];
   chunk_id?: string;
   chunk_name?: string;
@@ -254,7 +299,7 @@ export interface SystemHealth {
   timestamp: number;
   database: { status: string; latency_ms: number };
   postgis?: { status: string };
-  models?: { vehicle_model: boolean; road_damage_model: boolean };
+  models?: { vehicle_model: boolean; road_damage_model: boolean; issue_classifier_v2?: boolean };
   operational_state?: string;
   ai_mode: string;
   gps_mode: string;

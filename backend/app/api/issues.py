@@ -7,9 +7,10 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.app.api.deps import require_auth
+from backend.app.api.deps import require_auth, require_authority
 from backend.app.database.session import get_db
 from backend.app.models import Issue, IssueResolution, User
+from backend.app.schemas.classification import ClassificationEvidence, ClassificationReviewRequest
 from backend.app.schemas.issue import (
     IssueAssignmentCreate,
     IssueAssignmentResponse,
@@ -365,3 +366,73 @@ async def assign_issue(
         "authority_id": str(payload.authority_id),
     })
     return assignment
+
+
+@router.post("/{issue_id}/classification-review", response_model=IssueResponse)
+async def review_issue_classification(
+    issue_id: str,
+    payload: ClassificationReviewRequest,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_authority),
+) -> Issue:
+    """Record operator human review of an issue's auxiliary 4-class V2 image classification."""
+    issue = await _resolve_issue(db, issue_id)
+    if not issue:
+        raise HTTPException(status_code=404, detail=f"Issue {issue_id} not found")
+
+    if not issue.classification_json:
+        raise HTTPException(
+            status_code=400,
+            detail="Issue has no auxiliary image classification evidence to review.",
+        )
+
+    old_clf = dict(issue.classification_json)
+    new_clf = dict(old_clf)
+    new_clf["human_review_status"] = payload.human_review_status
+    if payload.reviewed_label is not None:
+        new_clf["reviewed_label"] = payload.reviewed_label
+    new_clf["reviewed_by"] = user.username
+    new_clf["reviewed_at"] = datetime.now(timezone.utc).isoformat()
+    if payload.notes is not None:
+        new_clf["review_notes"] = payload.notes
+
+    # Validate updated payload against ClassificationEvidence schema
+    ClassificationEvidence.model_validate(new_clf)
+    issue.classification_json = new_clf
+    issue.updated_at = datetime.now(timezone.utc)
+
+    await log_action(
+        user_id=user.id,
+        action="CLASSIFICATION_REVIEWED",
+        entity_type="ISSUE",
+        entity_id=issue.issue_id,
+        old_value={
+            "human_review_status": old_clf.get("human_review_status"),
+            "reviewed_label": old_clf.get("reviewed_label"),
+        },
+        new_value={
+            "human_review_status": new_clf.get("human_review_status"),
+            "reviewed_label": new_clf.get("reviewed_label"),
+            "reviewed_by": user.username,
+        },
+        metadata={"notes": payload.notes} if payload.notes else None,
+        db=db,
+    )
+    db.add(IssueResolution(
+        issue_id=issue.id,
+        action="CLASSIFICATION_REVIEWED",
+        from_status=old_clf.get("human_review_status"),
+        to_status=new_clf.get("human_review_status"),
+        authority_id=user.id,
+        notes=payload.notes,
+    ))
+    await db.commit()
+    await db.refresh(issue)
+
+    await ws_manager.broadcast("events", {
+        "type": "issue_updated",
+        "issue_id": issue.issue_id,
+        "status": issue.status,
+        "classification": new_clf,
+    })
+    return issue

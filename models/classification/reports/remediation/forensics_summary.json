@@ -1,0 +1,102 @@
+{
+  "total_images": 6113,
+  "total_unique_groups": 1422,
+  "mixed_color_groups_count": 16,
+  "cross_class_hash_matches_dist_le_6": [],
+  "human_review_rows": 2703,
+  "human_review_unique_groups": 861,
+  "class_forensics": {
+    "Broken Road Sign Issues": {
+      "total_images": 1793,
+      "unique_groups": 694,
+      "copy_multiplier": 2.58,
+      "grayscale_images_pct": 0.4,
+      "grayscale_groups_pct": 0.4,
+      "mean_saturation": 0.312,
+      "mean_luma": 118.0,
+      "rotated_border_images": 220,
+      "rotated_border_pct": 12.3,
+      "underexposed_images": 78,
+      "overexposed_images": 72,
+      "low_contrast_images": 22,
+      "origin_breakdown": {
+        "screenshot": 3,
+        "web_or_other": 107,
+        "numbered_roboflow_crop": 13,
+        "camera_dcim": 1669,
+        "youtube_thumb": 1
+      }
+    },
+    "Damaged Road Issues": {
+      "total_images": 677,
+      "unique_groups": 110,
+      "copy_multiplier": 6.15,
+      "grayscale_images_pct": 100.0,
+      "grayscale_groups_pct": 100.0,
+      "mean_saturation": 0.0,
+      "mean_luma": 94.2,
+      "rotated_border_images": 350,
+      "rotated_border_pct": 51.7,
+      "underexposed_images": 223,
+      "overexposed_images": 20,
+      "low_contrast_images": 52,
+      "origin_breakdown": {
+        "web_or_other": 489,
+        "numbered_roboflow_crop": 188
+      }
+    },
+    "Illegal Parking Issues": {
+      "total_images": 104,
+      "unique_groups": 43,
+      "copy_multiplier": 2.42,
+      "grayscale_images_pct": 22.1,
+      "grayscale_groups_pct": 23.3,
+      "mean_saturation": 0.1521,
+      "mean_luma": 114.4,
+      "rotated_border_images": 13,
+      "rotated_border_pct": 12.5,
+      "underexposed_images": 6,
+      "overexposed_images": 0,
+      "low_contrast_images": 2,
+      "origin_breakdown": {
+        "web_or_other": 74,
+        "pk_lot_timelapse": 29,
+        "youtube_thumb": 1
+      }
+    },
+    "Mixed Issues": {
+      "total_images": 191,
+      "unique_groups": 29,
+      "copy_multiplier": 6.59,
+      "grayscale_images_pct": 100.0,
+      "grayscale_groups_pct": 100.0,
+      "mean_saturation": 0.0,
+      "mean_luma": 128.4,
+      "rotated_border_images": 85,
+      "rotated_border_pct": 44.5,
+      "underexposed_images": 12,
+      "overexposed_images": 16,
+      "low_contrast_images": 4,
+      "origin_breakdown": {
+        "numbered_roboflow_crop": 191
+      }
+    },
+    "Pothole Issues": {
+      "total_images": 3348,
+      "unique_groups": 546,
+      "copy_multiplier": 6.13,
+      "grayscale_images_pct": 100.0,
+      "grayscale_groups_pct": 100.0,
+      "mean_saturation": 0.0,
+      "mean_luma": 115.9,
+      "rotated_border_images": 1570,
+      "rotated_border_pct": 46.9,
+      "underexposed_images": 329,
+      "overexposed_images": 126,
+      "low_contrast_images": 83,
+      "origin_breakdown": {
+        "numbered_roboflow_crop": 3348
+      }
+    }
+  }
+}

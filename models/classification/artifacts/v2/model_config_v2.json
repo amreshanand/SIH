@@ -1,0 +1,12 @@
+{
+  "model_version": "v2.0.0",
+  "architecture": "mobilenet_v3_large",
+  "num_classes": 4,
+  "image_size": 224,
+  "temperature": 0.5861,
+  "recommended_conf_threshold": 0.55,
+  "recommended_margin_threshold": 0.15,
+  "total_params": 4207156,
+  "checkpoint_size_mb": 16.24,
+  "weights_only_size_mb": 16.24
+}

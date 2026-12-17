@@ -116,3 +116,36 @@ async def defect_trends(db: AsyncSession = Depends(get_db)) -> dict:
             for row in rows
         ]
     }
+
+
+@router.get("/classification-summary")
+async def classification_summary(db: AsyncSession = Depends(get_db)) -> dict:
+    """Summarize auxiliary 4-class V2 image classification separately from YOLO detection trends."""
+    res = await db.execute(select(Issue.classification_json, Issue.metadata_json))
+    rows = res.all()
+
+    total_classified = 0
+    out_of_scope_count = 0
+    by_class: dict[str, int] = {}
+    by_review_status: dict[str, int] = {}
+
+    for clf_col, meta_col in rows:
+        clf = clf_col or ((meta_col or {}).get("classification") if isinstance(meta_col, dict) else None)
+        if not isinstance(clf, dict):
+            continue
+        total_classified += 1
+        pred_cls = str(clf.get("predicted_class") or "UNKNOWN")
+        by_class[pred_cls] = by_class.get(pred_cls, 0) + 1
+        if clf.get("out_of_scope"):
+            out_of_scope_count += 1
+        rev = str(clf.get("human_review_status") or "PENDING_REVIEW")
+        by_review_status[rev] = by_review_status.get(rev, 0) + 1
+
+    return {
+        "model_version": "v2.0.0",
+        "taxonomy": "4_class_clean_v2",
+        "total_classified_issues": total_classified,
+        "out_of_scope_count": out_of_scope_count,
+        "by_predicted_class": by_class,
+        "by_human_review_status": by_review_status,
+    }

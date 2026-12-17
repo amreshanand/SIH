@@ -1,0 +1,49 @@
+project:
+  name: UrbanSense AI Road-Issue Classifier
+  seed: 42
+  workspace_dir: models/classification
+
+data:
+  raw_root: models/classification/data/raw/data/Road Issues
+  processed_dir: models/classification/data/processed
+  splits_dir: models/classification/data/splits
+  reports_dir: models/classification/reports
+  split_ratios:
+    train: 0.70
+    val: 0.15
+    test: 0.15
+  # Canonical class order (sorted alphabetically or fixed semantic order)
+  classes:
+    - name: Broken Road Sign Issues
+      raw_folder: Broken Road Sign Issues
+    - name: Damaged Road Issues
+      raw_folder: Damaged Road issues
+    - name: Illegal Parking Issues
+      raw_folder: Illegal Parking Issues
+    - name: Mixed Issues
+      raw_folder: Mixed Issues
+    - name: Pothole Issues
+      raw_folder: Pothole Issues
+  dedup:
+    # Group by Roboflow source prefix and perceptual hash near-duplicate clusters
+    phash_max_distance: 6
+    dhash_max_distance: 6
+    remove_exact_byte_duplicates: true
+
+training:
+  image_size: 224
+  batch_size: 32
+  num_workers: 0  # Safe default on macOS + MPS
+  epochs: 30
+  early_stopping_patience: 5
+  lr_backbone: 0.0001
+  lr_head: 0.0005
+  weight_decay: 0.0001
+  label_smoothing: 0.05
+  scheduler: cosine
+  min_lr: 0.000001
+  grad_clip_norm: 2.0
+
+artifacts:
+  checkpoints_dir: models/classification/checkpoints
+  artifacts_dir: models/classification/artifacts

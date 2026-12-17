@@ -42,6 +42,7 @@ class Issue(BaseModel, TimestampMixin):
         String(30), default=IssueStatus.OPEN.value, nullable=False, index=True
     )
     metadata_json: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    classification_json: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     ward: Mapped[str | None] = mapped_column(String(100), nullable=True, index=True)
     consensus_level: Mapped[str | None] = mapped_column(String(30), default="DETECTED", nullable=True, index=True)
     fused_confidence_score: Mapped[float | None] = mapped_column(Float, default=0.0, nullable=True)
@@ -49,6 +50,14 @@ class Issue(BaseModel, TimestampMixin):
     distinct_buses_observed: Mapped[list | None] = mapped_column(JSONB, default=list, nullable=True)
     road_mask_overlap_ratio: Mapped[float | None] = mapped_column(Float, nullable=True)
     track_age_frames: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+    @property
+    def classification(self) -> dict | None:
+        if self.classification_json is not None:
+            return self.classification_json
+        if self.metadata_json and "classification" in self.metadata_json:
+            return self.metadata_json.get("classification")
+        return None
 
 
 class IssueEvent(BaseModel):

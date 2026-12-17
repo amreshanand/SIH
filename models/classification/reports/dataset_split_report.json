@@ -1,0 +1,72 @@
+{
+  "seed": 42,
+  "target_ratios": {
+    "train": 0.7,
+    "val": 0.15,
+    "test": 0.15
+  },
+  "leakage_group_overlaps": {
+    "train_val": 0,
+    "train_test": 0,
+    "val_test": 0
+  },
+  "splits": {
+    "train": {
+      "total_images": 4262,
+      "fraction": 0.6972,
+      "unique_groups": 1003,
+      "per_class": {
+        "Broken Road Sign Issues": 1254,
+        "Damaged Road Issues": 465,
+        "Illegal Parking Issues": 71,
+        "Mixed Issues": 134,
+        "Pothole Issues": 2338
+      },
+      "per_class_groups": {
+        "Broken Road Sign Issues": 492,
+        "Damaged Road Issues": 78,
+        "Illegal Parking Issues": 31,
+        "Mixed Issues": 20,
+        "Pothole Issues": 382
+      }
+    },
+    "val": {
+      "total_images": 922,
+      "fraction": 0.1508,
+      "unique_groups": 209,
+      "per_class": {
+        "Broken Road Sign Issues": 270,
+        "Damaged Road Issues": 106,
+        "Illegal Parking Issues": 15,
+        "Mixed Issues": 30,
+        "Pothole Issues": 501
+      },
+      "per_class_groups": {
+        "Broken Road Sign Issues": 103,
+        "Damaged Road Issues": 16,
+        "Illegal Parking Issues": 7,
+        "Mixed Issues": 4,
+        "Pothole Issues": 79
+      }
+    },
+    "test": {
+      "total_images": 929,
+      "fraction": 0.152,
+      "unique_groups": 210,
+      "per_class": {
+        "Broken Road Sign Issues": 269,
+        "Damaged Road Issues": 106,
+        "Illegal Parking Issues": 18,
+        "Mixed Issues": 27,
+        "Pothole Issues": 509
+      },
+      "per_class_groups": {
+        "Broken Road Sign Issues": 99,
+        "Damaged Road Issues": 16,
+        "Illegal Parking Issues": 5,
+        "Mixed Issues": 5,
+        "Pothole Issues": 85
+      }
+    }
+  }
+}

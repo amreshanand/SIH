@@ -6,6 +6,8 @@ from typing import Any, Optional
 
 from pydantic import BaseModel, Field, field_validator
 
+from backend.app.schemas.classification import ClassificationEvidence
+
 # Canonical road-damage classes that map to infrastructure issues. This matches
 # the edge's 9-class taxonomy so backend routing and the frontend agree on a
 # stable vocabulary.
@@ -65,6 +67,8 @@ class EventCreate(BaseModel):
     # Administrative/clustering enrichment.
     ward: Optional[str] = None
     gps_accuracy: Optional[float] = Field(default=None, ge=0.0)
+    # Auxiliary 4-class image classification (versioned separately from YOLO).
+    classification: Optional[ClassificationEvidence] = None
 
     @field_validator("event_type")
     @classmethod
@@ -151,6 +155,7 @@ class EventResponse(BaseModel):
     consecutive_frames: Optional[int] = None
     fused_score: Optional[float] = None
     road_overlap_ratio: Optional[float] = None
+    classification: Optional[ClassificationEvidence] = None
     created_at: datetime
     updated_at: datetime
 

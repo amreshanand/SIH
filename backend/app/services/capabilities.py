@@ -24,6 +24,7 @@ def _model_present(path: str) -> bool:
 def capability_status() -> dict:
     vehicle_weights = _model_present(settings.yolo_model_path)
     defect_weights = _model_present(settings.road_damage_model_path)
+    classifier_weights = _model_present(settings.classifier_v2_model_path)
 
     def vehicle_status():
         if not settings.yolo_model_path:
@@ -63,6 +64,17 @@ def capability_status() -> dict:
     return {
         "vehicle_detection": vehicle_status(),
         "road_defect_detection": defect_status(),
+        "image_classification": {
+            "mode": "REAL" if classifier_weights else "UNAVAILABLE",
+            "detail": (
+                f"4-class V2 classifier ({settings.classifier_v2_model_path})"
+                if classifier_weights
+                else f"weights not found: {settings.classifier_v2_model_path}"
+            ),
+            "live": classifier_weights,
+            "model_version": "v2.0.0",
+            "taxonomy": "4_class_clean_v2",
+        },
         "tracking": {
             "mode": "REAL",
             "detail": "bytetrack (persistent IDs)",

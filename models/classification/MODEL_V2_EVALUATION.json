@@ -1,0 +1,129 @@
+{
+  "model_version": "v2.0.0",
+  "taxonomy": "4-class clean baseline (Broken Road Sign, Damaged Road, Illegal Parking, Pothole)",
+  "selected_experiment": "v2_mobilenetv3_large",
+  "architecture": "mobilenet_v3_large",
+  "best_epoch": 17,
+  "test_samples": 199,
+  "test_metrics": {
+    "top1_accuracy": 0.9598,
+    "macro_precision": 0.97849,
+    "macro_recall": 0.83333,
+    "macro_f1": 0.86376,
+    "weighted_f1": 0.95065
+  },
+  "calibration": {
+    "temperature": 0.5861,
+    "val_nll_before": 0.19767,
+    "val_nll_after": 0.1257,
+    "test_ece_before": 0.10464,
+    "test_ece_after": 0.02778,
+    "recommended_conf_threshold": 0.55,
+    "recommended_margin_threshold": 0.15,
+    "test_in_scope_coverage": 0.9899,
+    "test_in_scope_accuracy": 0.9645
+  },
+  "per_class_metrics": {
+    "Broken Road Sign Issues": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "average_precision": 1.0,
+      "support": 97,
+      "tp": 97,
+      "fp": 0,
+      "fn": 0
+    },
+    "Damaged Road Issues": {
+      "precision": 1.0,
+      "recall": 0.3333,
+      "f1_score": 0.5,
+      "average_precision": 0.5082,
+      "support": 12,
+      "tp": 4,
+      "fp": 0,
+      "fn": 8
+    },
+    "Illegal Parking Issues": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "average_precision": 1.0,
+      "support": 5,
+      "tp": 5,
+      "fp": 0,
+      "fn": 0
+    },
+    "Pothole Issues": {
+      "precision": 0.914,
+      "recall": 1.0,
+      "f1_score": 0.9551,
+      "average_precision": 0.9635,
+      "support": 85,
+      "tp": 85,
+      "fp": 8,
+      "fn": 0
+    }
+  },
+  "confusion_matrix": [
+    [
+      97,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      4,
+      0,
+      8
+    ],
+    [
+      0,
+      0,
+      5,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      85
+    ]
+  ],
+  "classification_report_text": "                         precision    recall  f1-score   support\n\nBroken Road Sign Issues     1.0000    1.0000    1.0000        97\n    Damaged Road Issues     1.0000    0.3333    0.5000        12\n Illegal Parking Issues     1.0000    1.0000    1.0000         5\n         Pothole Issues     0.9140    1.0000    0.9551        85\n\n               accuracy                         0.9598       199\n              macro avg     0.9785    0.8333    0.8638       199\n           weighted avg     0.9633    0.9598    0.9507       199\n",
+  "model_footprint": {
+    "total_params": 4207156,
+    "checkpoint_size_mb": 16.24,
+    "inference_latency_ms": {
+      "mps": 1.88,
+      "cpu": 4.3
+    }
+  },
+  "external_rad_validation": {
+    "source": "data/rad_dataset (valid + test splits \u2014 zero-shot Indian color dashcam frames)",
+    "total_frames": 174,
+    "road_damages_only_frames": 146,
+    "road_damages_compatible_pavement_recall_raw": 0.1644,
+    "road_damages_pred_distribution": {
+      "Illegal Parking Issues": 119,
+      "Pothole Issues": 16,
+      "Damaged Road Issues": 8,
+      "Broken Road Sign Issues": 3
+    },
+    "road_damages_in_scope_count": 108,
+    "road_damages_in_scope_pavement_precision": 0.0741,
+    "speed_bump_only_frames": 25,
+    "speed_bump_pred_distribution": {
+      "Illegal Parking Issues": 21,
+      "Pothole Issues": 3,
+      "Damaged Road Issues": 1
+    },
+    "speed_bump_raw_pavement_fp_rate": 0.16,
+    "speed_bump_gated_pavement_fp_rate": 0.0,
+    "both_road_damage_and_speed_bump_frames": 3,
+    "mean_confidence_rad": 0.7125,
+    "out_of_scope_rejected_pct": 25.29
+  },
+  "v1_vs_v2_comparison_note": "V1 evaluated 929 images across 5 classes (including Mixed Issues and speed-bump-contaminated Damaged Road). V2 evaluates 199 canonical source groups across 4 clean classes. Overall accuracy numbers are NOT directly equivalent because the label space and duplicate inflation differ."
+}

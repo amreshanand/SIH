@@ -1,0 +1,73 @@
+{
+  "selection_criteria": "Validation Macro-F1 (primary under class imbalance), Validation Accuracy, Class-wise Recall, Size & Latency",
+  "selected_experiment": "exp_b_mobilenetv3_large_balanced",
+  "selected_checkpoint": "models/classification/checkpoints/exp_b_mobilenetv3_large_balanced_best.pt",
+  "experiments": [
+    {
+      "experiment_name": "exp_a_mobilenetv3_large_standard",
+      "architecture": "mobilenet_v3_large",
+      "balancing_mode": "standard",
+      "best_epoch": 6,
+      "epochs_run": 11,
+      "val_accuracy": 0.90781,
+      "val_macro_f1": 0.74422,
+      "val_weighted_f1": 0.90557,
+      "val_macro_recall": 0.71459,
+      "per_class_recall": [
+        1.0,
+        0.7642,
+        0.8,
+        0.0667,
+        0.9421
+      ],
+      "checkpoint_size_mb": 16.25,
+      "total_params": 4208437,
+      "latency_mps_ms": 1.82,
+      "latency_cpu_ms": 4.23
+    },
+    {
+      "experiment_name": "exp_b_mobilenetv3_large_balanced",
+      "architecture": "mobilenet_v3_large",
+      "balancing_mode": "balanced",
+      "best_epoch": 1,
+      "epochs_run": 8,
+      "val_accuracy": 0.86443,
+      "val_macro_f1": 0.76924,
+      "val_weighted_f1": 0.88036,
+      "val_macro_recall": 0.78574,
+      "per_class_recall": [
+        0.9889,
+        0.7642,
+        0.8667,
+        0.4667,
+        0.8423
+      ],
+      "checkpoint_size_mb": 16.25,
+      "total_params": 4208437,
+      "latency_mps_ms": 1.81,
+      "latency_cpu_ms": 4.19
+    },
+    {
+      "experiment_name": "exp_c_mobilenetv3_small_balanced",
+      "architecture": "mobilenet_v3_small",
+      "balancing_mode": "balanced",
+      "best_epoch": 5,
+      "epochs_run": 10,
+      "val_accuracy": 0.89262,
+      "val_macro_f1": 0.73957,
+      "val_weighted_f1": 0.89635,
+      "val_macro_recall": 0.73564,
+      "per_class_recall": [
+        1.0,
+        0.8113,
+        0.8667,
+        0.1,
+        0.9002
+      ],
+      "checkpoint_size_mb": 5.93,
+      "total_params": 1522981,
+      "latency_mps_ms": 1.47,
+      "latency_cpu_ms": 2.41
+    }
+  ]
+}

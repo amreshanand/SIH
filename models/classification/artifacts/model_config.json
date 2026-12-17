@@ -1,0 +1,18 @@
+{
+  "architecture": "mobilenet_v3_large",
+  "num_classes": 5,
+  "image_size": 224,
+  "imagenet_mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "imagenet_std": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "total_params": 4208437,
+  "checkpoint_size_mb": 16.24,
+  "weights_only_size_mb": 16.24
+}

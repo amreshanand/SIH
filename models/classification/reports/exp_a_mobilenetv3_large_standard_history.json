@@ -1,0 +1,173 @@
+{
+  "experiment_name": "exp_a_mobilenetv3_large_standard",
+  "architecture": "mobilenet_v3_large",
+  "balancing_mode": "standard",
+  "device_trained": "mps",
+  "batch_size_used": 32,
+  "epochs_run": 11,
+  "best_epoch": 6,
+  "checkpoint_path": "models/classification/checkpoints/exp_a_mobilenetv3_large_standard_best.pt",
+  "checkpoint_size_mb": 16.25,
+  "total_params": 4208437,
+  "weights_pretrained": "IMAGENET1K_V2",
+  "best_val_metrics": {
+    "loss": 0.42931,
+    "accuracy": 0.90781,
+    "macro_f1": 0.74422,
+    "weighted_f1": 0.90557,
+    "macro_precision": 0.78231,
+    "macro_recall": 0.71459,
+    "per_class_recall": [
+      1.0,
+      0.7642,
+      0.8,
+      0.0667,
+      0.9421
+    ],
+    "per_class_f1": [
+      1.0,
+      0.8438,
+      0.8889,
+      0.0702,
+      0.9183
+    ]
+  },
+  "inference_latency_ms": {
+    "mps": 1.82,
+    "cpu": 4.23
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.46903,
+      "val_loss": 0.34928,
+      "train_acc": 0.91506,
+      "val_acc": 0.89371,
+      "val_macro_f1": 0.73462,
+      "val_weighted_f1": 0.89325,
+      "lr_backbone": 9.97e-05,
+      "lr_head": 0.0004986,
+      "duration_sec": 47.15
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.31142,
+      "val_loss": 0.35628,
+      "train_acc": 0.9702,
+      "val_acc": 0.91106,
+      "val_macro_f1": 0.73176,
+      "val_weighted_f1": 0.90567,
+      "lr_backbone": 9.89e-05,
+      "lr_head": 0.0004945,
+      "duration_sec": 40.73
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.26953,
+      "val_loss": 0.36304,
+      "train_acc": 0.98639,
+      "val_acc": 0.91323,
+      "val_macro_f1": 0.74229,
+      "val_weighted_f1": 0.90905,
+      "lr_backbone": 9.76e-05,
+      "lr_head": 0.0004878,
+      "duration_sec": 40.21
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.25407,
+      "val_loss": 0.3759,
+      "train_acc": 0.99413,
+      "val_acc": 0.91106,
+      "val_macro_f1": 0.72361,
+      "val_weighted_f1": 0.9052,
+      "lr_backbone": 9.57e-05,
+      "lr_head": 0.0004784,
+      "duration_sec": 42.49
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.24431,
+      "val_loss": 0.4295,
+      "train_acc": 0.99718,
+      "val_acc": 0.91106,
+      "val_macro_f1": 0.74052,
+      "val_weighted_f1": 0.90771,
+      "lr_backbone": 9.34e-05,
+      "lr_head": 0.0004666,
+      "duration_sec": 39.92
+    },
+    {
+      "epoch": 6,
+      "train_loss": 0.23725,
+      "val_loss": 0.42931,
+      "train_acc": 0.99789,
+      "val_acc": 0.90781,
+      "val_macro_f1": 0.74422,
+      "val_weighted_f1": 0.90557,
+      "lr_backbone": 9.05e-05,
+      "lr_head": 0.0004523,
+      "duration_sec": 40.2
+    },
+    {
+      "epoch": 7,
+      "train_loss": 0.23603,
+      "val_loss": 0.42274,
+      "train_acc": 0.99742,
+      "val_acc": 0.89913,
+      "val_macro_f1": 0.72051,
+      "val_weighted_f1": 0.89639,
+      "lr_backbone": 8.73e-05,
+      "lr_head": 0.0004359,
+      "duration_sec": 40.68
+    },
+    {
+      "epoch": 8,
+      "train_loss": 0.23339,
+      "val_loss": 0.42266,
+      "train_acc": 0.99859,
+      "val_acc": 0.89805,
+      "val_macro_f1": 0.72135,
+      "val_weighted_f1": 0.89468,
+      "lr_backbone": 8.36e-05,
+      "lr_head": 0.0004174,
+      "duration_sec": 39.56
+    },
+    {
+      "epoch": 9,
+      "train_loss": 0.23435,
+      "val_loss": 0.44321,
+      "train_acc": 0.99836,
+      "val_acc": 0.89479,
+      "val_macro_f1": 0.71761,
+      "val_weighted_f1": 0.8926,
+      "lr_backbone": 7.96e-05,
+      "lr_head": 0.0003972,
+      "duration_sec": 39.42
+    },
+    {
+      "epoch": 10,
+      "train_loss": 0.23318,
+      "val_loss": 0.41441,
+      "train_acc": 0.99812,
+      "val_acc": 0.90022,
+      "val_macro_f1": 0.71465,
+      "val_weighted_f1": 0.89598,
+      "lr_backbone": 7.52e-05,
+      "lr_head": 0.0003753,
+      "duration_sec": 39.41
+    },
+    {
+      "epoch": 11,
+      "train_loss": 0.22964,
+      "val_loss": 0.43767,
+      "train_acc": 0.9993,
+      "val_acc": 0.89913,
+      "val_macro_f1": 0.72838,
+      "val_weighted_f1": 0.89564,
+      "lr_backbone": 7.06e-05,
+      "lr_head": 0.000352,
+      "duration_sec": 40.02
+    }
+  ]
+}

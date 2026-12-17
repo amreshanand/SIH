@@ -1,0 +1,63 @@
+{
+  "exact_byte_duplicates_removed": 0,
+  "exact_byte_duplicate_details": [],
+  "unique_roboflow_prefix_groups": 1426,
+  "merged_leakage_groups": 1422,
+  "near_duplicate_cluster_pairs_found": 6,
+  "near_duplicate_pairs": [
+    {
+      "img_a": "models/classification/data/raw/data/Road Issues/Broken Road Sign Issues/IMG_8355_jpg.rf.63d51acf17222289dfb45a29daf196c7.jpg",
+      "class_a": "Broken Road Sign Issues",
+      "img_b": "models/classification/data/raw/data/Road Issues/Broken Road Sign Issues/IMG_9013_jpg.rf.1c893bc24eff9a7e445d7aaf96ecac16.jpg",
+      "class_b": "Broken Road Sign Issues",
+      "phash_dist": 4,
+      "dhash_dist": 3,
+      "cross_class": false
+    },
+    {
+      "img_a": "models/classification/data/raw/data/Road Issues/Illegal Parking Issues/2012-12-08_12_05_07_jpg.rf.005ce929fbf562735304fd7de1572f20.jpg",
+      "class_a": "Illegal Parking Issues",
+      "img_b": "models/classification/data/raw/data/Road Issues/Illegal Parking Issues/2012-12-08_12_25_08_jpg.rf.7e8579a45a55eaf14a9334b3b2971dc0.jpg",
+      "class_b": "Illegal Parking Issues",
+      "phash_dist": 6,
+      "dhash_dist": 2,
+      "cross_class": false
+    },
+    {
+      "img_a": "models/classification/data/raw/data/Road Issues/Illegal Parking Issues/2012-12-08_12_05_07_jpg.rf.005ce929fbf562735304fd7de1572f20.jpg",
+      "class_a": "Illegal Parking Issues",
+      "img_b": "models/classification/data/raw/data/Road Issues/Illegal Parking Issues/2012-12-08_15_15_11_jpg.rf.661ee5bf17cb3b33322dbce5073dcc98.jpg",
+      "class_b": "Illegal Parking Issues",
+      "phash_dist": 6,
+      "dhash_dist": 3,
+      "cross_class": false
+    },
+    {
+      "img_a": "models/classification/data/raw/data/Road Issues/Illegal Parking Issues/2012-12-08_12_25_08_jpg.rf.7e8579a45a55eaf14a9334b3b2971dc0.jpg",
+      "class_a": "Illegal Parking Issues",
+      "img_b": "models/classification/data/raw/data/Road Issues/Illegal Parking Issues/2012-12-08_14_35_10_jpg.rf.e2003f289fc2296b8939db1dc9eb482f.jpg",
+      "class_b": "Illegal Parking Issues",
+      "phash_dist": 6,
+      "dhash_dist": 2,
+      "cross_class": false
+    },
+    {
+      "img_a": "models/classification/data/raw/data/Road Issues/Illegal Parking Issues/2012-12-08_12_25_08_jpg.rf.7e8579a45a55eaf14a9334b3b2971dc0.jpg",
+      "class_a": "Illegal Parking Issues",
+      "img_b": "models/classification/data/raw/data/Road Issues/Illegal Parking Issues/2012-12-08_15_15_11_jpg.rf.661ee5bf17cb3b33322dbce5073dcc98.jpg",
+      "class_b": "Illegal Parking Issues",
+      "phash_dist": 4,
+      "dhash_dist": 1,
+      "cross_class": false
+    },
+    {
+      "img_a": "models/classification/data/raw/data/Road Issues/Illegal Parking Issues/2012-12-08_14_35_10_jpg.rf.e2003f289fc2296b8939db1dc9eb482f.jpg",
+      "class_a": "Illegal Parking Issues",
+      "img_b": "models/classification/data/raw/data/Road Issues/Illegal Parking Issues/2012-12-08_15_15_11_jpg.rf.661ee5bf17cb3b33322dbce5073dcc98.jpg",
+      "class_b": "Illegal Parking Issues",
+      "phash_dist": 4,
+      "dhash_dist": 3,
+      "cross_class": false
+    }
+  ]
+}

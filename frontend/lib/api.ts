@@ -143,6 +143,17 @@ export const api = {
     fetchAPI<{
       vehicle_model: { name: string; path: string; status: string; available: boolean; size_bytes: number };
       road_damage_model: { name: string; path: string; status: string; available: boolean; size_bytes: number; note: string };
+      issue_classifier_v2?: {
+        name: string;
+        model_version: string;
+        taxonomy: string;
+        classes?: string[];
+        path: string;
+        status: string;
+        available: boolean;
+        size_bytes: number;
+        note: string;
+      };
     }>("/api/system/models", { auth: false }),
 
   getSpatialStatus: () =>
@@ -172,6 +183,19 @@ export const api = {
 
   updateIssue: (id: string, data: Record<string, unknown>) =>
     fetchAPI<import("../types").Issue>(`/api/issues/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
+
+  reviewIssueClassification: (
+    id: string,
+    data: {
+      human_review_status: import("../types").HumanReviewStatus;
+      reviewed_label?: string | null;
+      notes?: string | null;
+    }
+  ) =>
+    fetchAPI<import("../types").Issue>(`/api/issues/${id}/classification-review`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
 
   assignIssue: (id: string, data: { authority_id: string; notes?: string }) =>
     fetchAPI(`/api/issues/${id}/assign`, { method: "POST", body: JSON.stringify(data) }),
@@ -283,6 +307,9 @@ export const api = {
 
   getInfrastructure: () =>
     fetchAPI<import("../types").InfrastructureReport>("/api/analytics/infrastructure"),
+
+  getClassificationSummary: () =>
+    fetchAPI<import("../types").ClassificationSummary>("/api/analytics/classification-summary"),
 
   getUsers: (params?: Record<string, string>) => {
     const q = params ? "?" + new URLSearchParams(params).toString() : "";

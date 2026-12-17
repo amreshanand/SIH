@@ -6,6 +6,8 @@ from typing import Any, Optional
 
 from pydantic import BaseModel
 
+from backend.app.schemas.classification import ClassificationEvidence
+
 
 class IssueResponse(BaseModel):
     id: uuid.UUID
@@ -29,6 +31,7 @@ class IssueResponse(BaseModel):
     road_mask_overlap_ratio: Optional[float] = None
     track_age_frames: Optional[int] = None
     metadata_json: Optional[dict[str, Any]] = None
+    classification: Optional[ClassificationEvidence] = None
     evidence_urls: Optional[list[str]] = []
     chunk_id: Optional[str] = None
     chunk_name: Optional[str] = None

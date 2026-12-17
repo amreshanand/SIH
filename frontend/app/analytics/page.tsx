@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
 import { Card, CardHeader, Badge, KpiCard } from "@/components/ui/Card";
-import { Event, Issue, OdMatrix, RouteDelay, InfrastructureReport, RoadChunk, RoadChunksSummary } from "@/types";
+import { Event, Issue, OdMatrix, RouteDelay, InfrastructureReport, RoadChunk, RoadChunksSummary, ClassificationSummary } from "@/types";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   LineChart, Line, PieChart, Pie, Cell,
@@ -49,6 +49,7 @@ export default function AnalyticsPage() {
   const [infra, setInfra] = useState<InfrastructureReport | null>(null);
   const [chunks, setChunks] = useState<RoadChunk[]>([]);
   const [chunksSummary, setChunksSummary] = useState<RoadChunksSummary | null>(null);
+  const [classificationSummary, setClassificationSummary] = useState<ClassificationSummary | null>(null);
 
   useEffect(() => {
     api.getEvents({ limit: "200" }).then((r) => setEvents(r?.events || [])).catch((e) => console.warn("Failed to load events:", e));
@@ -60,6 +61,7 @@ export default function AnalyticsPage() {
     api.getInfrastructure().then(setInfra).catch((e) => console.warn("Failed to load infrastructure:", e));
     api.getChunks().then((r) => setChunks(r?.chunks || [])).catch((e) => console.warn("Failed to load chunks:", e));
     api.getChunksSummary().then(setChunksSummary).catch((e) => console.warn("Failed to load chunks summary:", e));
+    api.getClassificationSummary().then(setClassificationSummary).catch((e) => console.warn("Failed to load classification summary:", e));
   }, []);
 
 
@@ -617,6 +619,56 @@ export default function AnalyticsPage() {
                 </tbody>
               </table>
             </div>
+          </div>
+        </div>
+      </Card>
+
+      {/* Auxiliary 4-Class Image Classification V2 Summary (Distinct from 9-Class YOLO Detection) */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-xs font-semibold uppercase tracking-wider text-slate-700">
+              Auxiliary Image Classification Summary ({classificationSummary?.model_version || "v2.0.0"})
+            </span>
+            <Badge text="4-Class Clean Taxonomy" variant="info" />
+          </div>
+          <Badge text="Separate from 9-Class YOLO" variant="default" />
+        </CardHeader>
+        <div className="p-4 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+          <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+            <div className="text-[10px] uppercase font-bold tracking-wider text-slate-500">Classified Issues & OOS Gate</div>
+            <div className="text-lg font-bold font-mono text-slate-900">
+              {classificationSummary?.total_classified_issues ?? 0} issues
+            </div>
+            <div className="text-[11px] text-amber-700 font-medium">
+              Out-of-Scope Flagged: {classificationSummary?.out_of_scope_count ?? 0}
+            </div>
+          </div>
+          <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+            <div className="text-[10px] uppercase font-bold tracking-wider text-slate-500">Predicted Classes</div>
+            {classificationSummary && Object.keys(classificationSummary.by_predicted_class).length > 0 ? (
+              Object.entries(classificationSummary.by_predicted_class).map(([cls, cnt]) => (
+                <div key={cls} className="flex justify-between text-slate-700">
+                  <span>{cls}</span>
+                  <span className="font-mono font-semibold">{cnt}</span>
+                </div>
+              ))
+            ) : (
+              <div className="text-slate-400 font-mono">No V2 classification records attached yet.</div>
+            )}
+          </div>
+          <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+            <div className="text-[10px] uppercase font-bold tracking-wider text-slate-500">Human Verification Status</div>
+            {classificationSummary && Object.keys(classificationSummary.by_human_review_status).length > 0 ? (
+              Object.entries(classificationSummary.by_human_review_status).map(([st, cnt]) => (
+                <div key={st} className="flex justify-between text-slate-700">
+                  <span>{st}</span>
+                  <span className="font-mono font-semibold">{cnt}</span>
+                </div>
+              ))
+            ) : (
+              <div className="text-slate-400 font-mono">No review records yet.</div>
+            )}
           </div>
         </div>
       </Card>

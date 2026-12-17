@@ -1,0 +1,30 @@
+{
+  "total_valid_images": 6113,
+  "classes": {
+    "Broken Road Sign Issues": {
+      "class_idx": 0,
+      "total_images": 1793,
+      "unique_groups": 694
+    },
+    "Damaged Road Issues": {
+      "class_idx": 1,
+      "total_images": 677,
+      "unique_groups": 110
+    },
+    "Illegal Parking Issues": {
+      "class_idx": 2,
+      "total_images": 104,
+      "unique_groups": 43
+    },
+    "Mixed Issues": {
+      "class_idx": 3,
+      "total_images": 191,
+      "unique_groups": 29
+    },
+    "Pothole Issues": {
+      "class_idx": 4,
+      "total_images": 3348,
+      "unique_groups": 546
+    }
+  }
+}

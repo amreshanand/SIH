@@ -1,0 +1,68 @@
+{
+  "version": "2.0.0",
+  "taxonomy": "4-class clean baseline (Mixed Issues & speed-bump Damaged Road groups excluded)",
+  "classes": [
+    "Broken Road Sign Issues",
+    "Damaged Road Issues",
+    "Illegal Parking Issues",
+    "Pothole Issues"
+  ],
+  "selected_experiment": "v2_mobilenetv3_large",
+  "selected_checkpoint": "models/classification/checkpoints/v2_mobilenetv3_large_best.pt",
+  "experiments": [
+    {
+      "experiment_name": "v2_mobilenetv3_large",
+      "architecture": "mobilenet_v3_large",
+      "best_epoch": 17,
+      "epochs_run": 23,
+      "val_accuracy": 0.9798,
+      "val_macro_f1": 0.93827,
+      "val_weighted_f1": 0.9778,
+      "val_macro_recall": 0.90909,
+      "per_class_recall": [
+        1.0,
+        0.6364,
+        1.0,
+        1.0
+      ],
+      "per_class_f1": [
+        1.0,
+        0.7778,
+        1.0,
+        0.9753
+      ],
+      "temperature": 0.5861,
+      "checkpoint_size_mb": 16.24,
+      "total_params": 4207156,
+      "latency_mps_ms": 1.88,
+      "latency_cpu_ms": 4.3
+    },
+    {
+      "experiment_name": "v2_mobilenetv3_small",
+      "architecture": "mobilenet_v3_small",
+      "best_epoch": 10,
+      "epochs_run": 16,
+      "val_accuracy": 0.97475,
+      "val_macro_f1": 0.92292,
+      "val_weighted_f1": 0.9755,
+      "val_macro_recall": 0.94505,
+      "per_class_recall": [
+        1.0,
+        0.8182,
+        1.0,
+        0.962
+      ],
+      "per_class_f1": [
+        1.0,
+        0.9,
+        0.8235,
+        0.9682
+      ],
+      "temperature": 0.5434,
+      "checkpoint_size_mb": 5.93,
+      "total_params": 1521956,
+      "latency_mps_ms": 1.5,
+      "latency_cpu_ms": 2.45
+    }
+  ]
+}

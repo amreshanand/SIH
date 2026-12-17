@@ -203,6 +203,32 @@ export default function VerificationPage() {
                   <span>Confidence: <strong className="text-slate-900 font-mono">{(issue.confidence * 100).toFixed(0)}%</strong></span>
                 </div>
 
+                {issue.classification && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 text-[11px]">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="text-slate-500 font-semibold">Classifier {issue.classification.model_version}:</span>
+                      <Badge
+                        text={issue.classification.out_of_scope ? "OUT OF SCOPE" : issue.classification.predicted_class}
+                        variant={issue.classification.out_of_scope ? "warning" : "info"}
+                      />
+                      <Badge
+                        text={issue.classification.human_review_status}
+                        variant={
+                          issue.classification.human_review_status === "CONFIRMED" || issue.classification.human_review_status === "AUTO_CONFIRMED"
+                            ? "success"
+                            : "reopened"
+                        }
+                      />
+                    </div>
+                    <a
+                      href={`/issues/${issue.id}`}
+                      className="text-blue-600 hover:underline font-semibold"
+                    >
+                      Review →
+                    </a>
+                  </div>
+                )}
+
                 <div className="flex flex-wrap items-end gap-3">
                   <div>
                     <div className="text-[10px] uppercase font-bold tracking-wider text-slate-600 mb-1 font-mono">Bus</div>
