@@ -1,0 +1,4956 @@
+{
+  "version": "v3.0.0-experimental",
+  "selected_experiment": "exp_e1_mixed_domain_small",
+  "selected_checkpoint": "models/classification/v3/artifacts/road_issue_classifier_v3_exp.pt",
+  "v2_baseline_preserved": true,
+  "acceptance_targets": {
+    "rad_pavement_recall_target": 0.7,
+    "rad_illegal_parking_fp_limit": 0.15,
+    "kaggle_macro_f1_min_allowed": 0.8338,
+    "damaged_road_recall_baseline": 0.3333
+  },
+  "domain_evaluations": {
+    "v2_frozen_baseline": {
+      "architecture": "mobilenet_v3_large",
+      "temperature": 0.5861,
+      "conf_threshold": 0.55,
+      "margin_threshold": 0.15,
+      "checkpoint_size_mb": 16.24,
+      "latency_ms": {
+        "cpu": 4.42,
+        "mps": 1.97
+      },
+      "kaggle_test_overall": {
+        "n": 199,
+        "accuracy": 0.9598,
+        "macro_f1": 0.8638,
+        "weighted_f1": 0.9507,
+        "macro_precision": 0.9785,
+        "macro_recall": 0.8333,
+        "ece": 0.02778,
+        "brier_score": 0.07933,
+        "in_scope_coverage": 0.9899,
+        "in_scope_accuracy": 0.9645,
+        "damaged_road_recall": 0.3333,
+        "per_class": {
+          "Broken Road Sign Issues": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 97
+          },
+          "Damaged Road Issues": {
+            "precision": 1.0,
+            "recall": 0.3333,
+            "f1": 0.5,
+            "support": 12
+          },
+          "Illegal Parking Issues": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 5
+          },
+          "Pothole Issues": {
+            "precision": 0.914,
+            "recall": 1.0,
+            "f1": 0.9551,
+            "support": 85
+          }
+        },
+        "confusion_matrix": [
+          [
+            97,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            4,
+            0,
+            8
+          ],
+          [
+            0,
+            0,
+            5,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            85
+          ]
+        ],
+        "ece_bins": [
+          {
+            "bin_mid": 0.05,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.15,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.25,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.35,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.45,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.55,
+            "count": 4,
+            "acc": 0.75,
+            "conf": 0.56
+          },
+          {
+            "bin_mid": 0.65,
+            "count": 5,
+            "acc": 0.8,
+            "conf": 0.6588
+          },
+          {
+            "bin_mid": 0.75,
+            "count": 3,
+            "acc": 1.0,
+            "conf": 0.7279
+          },
+          {
+            "bin_mid": 0.85,
+            "count": 6,
+            "acc": 1.0,
+            "conf": 0.8456
+          },
+          {
+            "bin_mid": 0.95,
+            "count": 181,
+            "acc": 0.9669,
+            "conf": 0.9797
+          }
+        ]
+      },
+      "kaggle_test_rgb": {
+        "n": 101,
+        "accuracy": 1.0,
+        "macro_f1": 1.0,
+        "weighted_f1": 1.0,
+        "macro_precision": 1.0,
+        "macro_recall": 1.0,
+        "ece": 0.02021,
+        "brier_score": 0.00128,
+        "in_scope_coverage": 1.0,
+        "in_scope_accuracy": 1.0,
+        "damaged_road_recall": 0.0,
+        "per_class": {
+          "Broken Road Sign Issues": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 96
+          },
+          "Damaged Road Issues": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          },
+          "Illegal Parking Issues": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 5
+          },
+          "Pothole Issues": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          }
+        },
+        "confusion_matrix": [
+          [
+            96,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            5,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "ece_bins": [
+          {
+            "bin_mid": 0.05,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.15,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.25,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.35,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.45,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.55,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.65,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.75,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.85,
+            "count": 1,
+            "acc": 1.0,
+            "conf": 0.864
+          },
+          {
+            "bin_mid": 0.95,
+            "count": 100,
+            "acc": 1.0,
+            "conf": 0.9809
+          }
+        ]
+      },
+      "kaggle_test_grayscale": {
+        "n": 98,
+        "accuracy": 0.9184,
+        "macro_f1": 0.8184,
+        "weighted_f1": 0.8998,
+        "macro_precision": 0.9713,
+        "macro_recall": 0.7778,
+        "ece": 0.07446,
+        "brier_score": 0.15977,
+        "in_scope_coverage": 0.9796,
+        "in_scope_accuracy": 0.9271,
+        "damaged_road_recall": 0.3333,
+        "per_class": {
+          "Broken Road Sign Issues": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 1
+          },
+          "Damaged Road Issues": {
+            "precision": 1.0,
+            "recall": 0.3333,
+            "f1": 0.5,
+            "support": 12
+          },
+          "Illegal Parking Issues": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          },
+          "Pothole Issues": {
+            "precision": 0.914,
+            "recall": 1.0,
+            "f1": 0.9551,
+            "support": 85
+          }
+        },
+        "confusion_matrix": [
+          [
+            1,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            4,
+            0,
+            8
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            85
+          ]
+        ],
+        "ece_bins": [
+          {
+            "bin_mid": 0.05,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.15,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.25,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.35,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.45,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.55,
+            "count": 4,
+            "acc": 0.75,
+            "conf": 0.56
+          },
+          {
+            "bin_mid": 0.65,
+            "count": 5,
+            "acc": 0.8,
+            "conf": 0.6588
+          },
+          {
+            "bin_mid": 0.75,
+            "count": 3,
+            "acc": 1.0,
+            "conf": 0.7279
+          },
+          {
+            "bin_mid": 0.85,
+            "count": 5,
+            "acc": 1.0,
+            "conf": 0.8419
+          },
+          {
+            "bin_mid": 0.95,
+            "count": 81,
+            "acc": 0.9259,
+            "conf": 0.9781
+          }
+        ]
+      },
+      "kaggle_test_daylight": {
+        "n": 183,
+        "accuracy": 0.9563,
+        "macro_f1": 0.8456,
+        "weighted_f1": 0.9448,
+        "macro_precision": 0.978,
+        "macro_recall": 0.8182,
+        "ece": 0.03148,
+        "brier_score": 0.08623,
+        "in_scope_coverage": 0.9891,
+        "in_scope_accuracy": 0.9613,
+        "damaged_road_recall": 0.2727,
+        "per_class": {
+          "Broken Road Sign Issues": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 84
+          },
+          "Damaged Road Issues": {
+            "precision": 1.0,
+            "recall": 0.2727,
+            "f1": 0.4286,
+            "support": 11
+          },
+          "Illegal Parking Issues": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 5
+          },
+          "Pothole Issues": {
+            "precision": 0.9121,
+            "recall": 1.0,
+            "f1": 0.954,
+            "support": 83
+          }
+        },
+        "confusion_matrix": [
+          [
+            84,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            3,
+            0,
+            8
+          ],
+          [
+            0,
+            0,
+            5,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            83
+          ]
+        ],
+        "ece_bins": [
+          {
+            "bin_mid": 0.05,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.15,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.25,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.35,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.45,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.55,
+            "count": 4,
+            "acc": 0.75,
+            "conf": 0.56
+          },
+          {
+            "bin_mid": 0.65,
+            "count": 5,
+            "acc": 0.8,
+            "conf": 0.6588
+          },
+          {
+            "bin_mid": 0.75,
+            "count": 3,
+            "acc": 1.0,
+            "conf": 0.7279
+          },
+          {
+            "bin_mid": 0.85,
+            "count": 6,
+            "acc": 1.0,
+            "conf": 0.8456
+          },
+          {
+            "bin_mid": 0.95,
+            "count": 165,
+            "acc": 0.9636,
+            "conf": 0.9791
+          }
+        ]
+      },
+      "kaggle_test_low_light_real": {
+        "n": 6,
+        "accuracy": 1.0,
+        "macro_f1": 1.0,
+        "weighted_f1": 1.0,
+        "macro_precision": 1.0,
+        "macro_recall": 1.0,
+        "ece": 0.01101,
+        "brier_score": 0.00028,
+        "in_scope_coverage": 1.0,
+        "in_scope_accuracy": 1.0,
+        "damaged_road_recall": 1.0,
+        "per_class": {
+          "Broken Road Sign Issues": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 5
+          },
+          "Damaged Road Issues": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 1
+          },
+          "Illegal Parking Issues": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          },
+          "Pothole Issues": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          }
+        },
+        "confusion_matrix": [
+          [
+            5,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "ece_bins": [
+          {
+            "bin_mid": 0.05,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.15,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.25,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.35,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.45,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.55,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.65,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.75,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.85,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.95,
+            "count": 6,
+            "acc": 1.0,
+            "conf": 0.989
+          }
+        ]
+      },
+      "rad_val": {
+        "n_roaddamages": 57,
+        "roaddamages_pavement_recall_raw": 0.1754,
+        "roaddamages_pavement_recall_in_scope": 0.0877,
+        "roaddamages_as_damaged_road_pct": 0.1053,
+        "roaddamages_as_pothole_pct": 0.0702,
+        "roaddamages_false_illegal_parking_rate": 0.7368,
+        "roaddamages_false_broken_sign_rate": 0.0877,
+        "roaddamages_oos_rejected_rate": 0.3158,
+        "roaddamages_mean_confidence": 0.6453,
+        "n_distractors": 322,
+        "distractor_oos_rejected_rate": 0.4255,
+        "distractor_gated_illegal_parking_fp_rate": 0.3758,
+        "distractor_gated_pavement_fp_rate": 0.1739,
+        "speedbump_n": 5,
+        "speedbump_raw_pavement_fp": 0.0,
+        "speedbump_gated_pavement_fp": 0.0
+      },
+      "rad_final_test_independent": {
+        "n_roaddamages": 79,
+        "roaddamages_pavement_recall_raw": 0.2278,
+        "roaddamages_pavement_recall_in_scope": 0.1392,
+        "roaddamages_as_damaged_road_pct": 0.0,
+        "roaddamages_as_pothole_pct": 0.2278,
+        "roaddamages_false_illegal_parking_rate": 0.7468,
+        "roaddamages_false_broken_sign_rate": 0.0253,
+        "roaddamages_oos_rejected_rate": 0.1646,
+        "roaddamages_mean_confidence": 0.7297,
+        "n_distractors": 358,
+        "distractor_oos_rejected_rate": 0.1927,
+        "distractor_gated_illegal_parking_fp_rate": 0.6648,
+        "distractor_gated_pavement_fp_rate": 0.1397,
+        "speedbump_n": 6,
+        "speedbump_raw_pavement_fp": 0.0,
+        "speedbump_gated_pavement_fp": 0.0
+      },
+      "rad_v2_legacy_174_identical": {
+        "n_roaddamages": 146,
+        "roaddamages_pavement_recall_raw": 0.1644,
+        "roaddamages_pavement_recall_in_scope": 0.0548,
+        "roaddamages_as_damaged_road_pct": 0.0548,
+        "roaddamages_as_pothole_pct": 0.1096,
+        "roaddamages_false_illegal_parking_rate": 0.8151,
+        "roaddamages_false_broken_sign_rate": 0.0205,
+        "roaddamages_oos_rejected_rate": 0.2603,
+        "roaddamages_mean_confidence": 0.7141,
+        "n_distractors": 25,
+        "distractor_oos_rejected_rate": 0.24,
+        "distractor_gated_illegal_parking_fp_rate": 0.76,
+        "distractor_gated_pavement_fp_rate": 0.0,
+        "speedbump_n": 25,
+        "speedbump_raw_pavement_fp": 0.16,
+        "speedbump_gated_pavement_fp": 0.0
+      },
+      "synthetic_low_light_stress": {
+        "kaggle_test_darkened_acc": 0.9548,
+        "kaggle_test_darkened_macro_f1": 0.8374,
+        "rad_final_darkened_pavement_recall": 0.1392,
+        "rad_final_darkened_ip_fp": 0.8354
+      }
+    },
+    "exp_a_v2_repro": {
+      "architecture": "mobilenet_v3_large",
+      "temperature": 0.6353,
+      "conf_threshold": 0.45,
+      "margin_threshold": 0.1,
+      "checkpoint_size_mb": 16.25,
+      "latency_ms": {
+        "cpu": 4.19,
+        "mps": 1.86
+      },
+      "kaggle_test_overall": {
+        "n": 199,
+        "accuracy": 0.9497,
+        "macro_f1": 0.8606,
+        "weighted_f1": 0.9453,
+        "macro_precision": 0.8866,
+        "macro_recall": 0.8453,
+        "ece": 0.02689,
+        "brier_score": 0.09501,
+        "in_scope_coverage": 0.995,
+        "in_scope_accuracy": 0.9495,
+        "damaged_road_recall": 0.4167,
+        "per_class": {
+          "Broken Road Sign Issues": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 97
+          },
+          "Damaged Road Issues": {
+            "precision": 0.625,
+            "recall": 0.4167,
+            "f1": 0.5,
+            "support": 12
+          },
+          "Illegal Parking Issues": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 5
+          },
+          "Pothole Issues": {
+            "precision": 0.9213,
+            "recall": 0.9647,
+            "f1": 0.9425,
+            "support": 85
+          }
+        },
+        "confusion_matrix": [
+          [
+            97,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            5,
+            0,
+            7
+          ],
+          [
+            0,
+            0,
+            5,
+            0
+          ],
+          [
+            0,
+            3,
+            0,
+            82
+          ]
+        ],
+        "ece_bins": [
+          {
+            "bin_mid": 0.05,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.15,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.25,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.35,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.45,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.55,
+            "count": 1,
+            "acc": 1.0,
+            "conf": 0.5392
+          },
+          {
+            "bin_mid": 0.65,
+            "count": 6,
+            "acc": 0.6667,
+            "conf": 0.6471
+          },
+          {
+            "bin_mid": 0.75,
+            "count": 6,
+            "acc": 1.0,
+            "conf": 0.7633
+          },
+          {
+            "bin_mid": 0.85,
+            "count": 8,
+            "acc": 0.875,
+            "conf": 0.8681
+          },
+          {
+            "bin_mid": 0.95,
+            "count": 178,
+            "acc": 0.9607,
+            "conf": 0.9792
+          }
+        ]
+      },
+      "kaggle_test_rgb": {
+        "n": 101,
+        "accuracy": 1.0,
+        "macro_f1": 1.0,
+        "weighted_f1": 1.0,
+        "macro_precision": 1.0,
+        "macro_recall": 1.0,
+        "ece": 0.02904,
+        "brier_score": 0.00328,
+        "in_scope_coverage": 1.0,
+        "in_scope_accuracy": 1.0,
+        "damaged_road_recall": 0.0,
+        "per_class": {
+          "Broken Road Sign Issues": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 96
+          },
+          "Damaged Road Issues": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          },
+          "Illegal Parking Issues": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 5
+          },
+          "Pothole Issues": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          }
+        },
+        "confusion_matrix": [
+          [
+            96,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            5,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "ece_bins": [
+          {
+            "bin_mid": 0.05,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.15,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.25,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.35,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.45,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.55,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.65,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.75,
+            "count": 1,
+            "acc": 1.0,
+            "conf": 0.7918
+          },
+          {
+            "bin_mid": 0.85,
+            "count": 4,
+            "acc": 1.0,
+            "conf": 0.8808
+          },
+          {
+            "bin_mid": 0.95,
+            "count": 96,
+            "acc": 1.0,
+            "conf": 0.9766
+          }
+        ]
+      },
+      "kaggle_test_grayscale": {
+        "n": 98,
+        "accuracy": 0.898,
+        "macro_f1": 0.8142,
+        "weighted_f1": 0.8889,
+        "macro_precision": 0.8488,
+        "macro_recall": 0.7938,
+        "ece": 0.07915,
+        "brier_score": 0.18955,
+        "in_scope_coverage": 0.9898,
+        "in_scope_accuracy": 0.8969,
+        "damaged_road_recall": 0.4167,
+        "per_class": {
+          "Broken Road Sign Issues": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 1
+          },
+          "Damaged Road Issues": {
+            "precision": 0.625,
+            "recall": 0.4167,
+            "f1": 0.5,
+            "support": 12
+          },
+          "Illegal Parking Issues": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          },
+          "Pothole Issues": {
+            "precision": 0.9213,
+            "recall": 0.9647,
+            "f1": 0.9425,
+            "support": 85
+          }
+        },
+        "confusion_matrix": [
+          [
+            1,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            5,
+            0,
+            7
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            3,
+            0,
+            82
+          ]
+        ],
+        "ece_bins": [
+          {
+            "bin_mid": 0.05,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.15,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.25,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.35,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.45,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.55,
+            "count": 1,
+            "acc": 1.0,
+            "conf": 0.5392
+          },
+          {
+            "bin_mid": 0.65,
+            "count": 6,
+            "acc": 0.6667,
+            "conf": 0.6471
+          },
+          {
+            "bin_mid": 0.75,
+            "count": 5,
+            "acc": 1.0,
+            "conf": 0.7577
+          },
+          {
+            "bin_mid": 0.85,
+            "count": 4,
+            "acc": 0.75,
+            "conf": 0.8554
+          },
+          {
+            "bin_mid": 0.95,
+            "count": 82,
+            "acc": 0.9146,
+            "conf": 0.9822
+          }
+        ]
+      },
+      "kaggle_test_daylight": {
+        "n": 183,
+        "accuracy": 0.9508,
+        "macro_f1": 0.8545,
+        "weighted_f1": 0.9443,
+        "macro_precision": 0.8968,
+        "macro_recall": 0.8349,
+        "ece": 0.03494,
+        "brier_score": 0.09794,
+        "in_scope_coverage": 0.9945,
+        "in_scope_accuracy": 0.9505,
+        "damaged_road_recall": 0.3636,
+        "per_class": {
+          "Broken Road Sign Issues": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 84
+          },
+          "Damaged Road Issues": {
+            "precision": 0.6667,
+            "recall": 0.3636,
+            "f1": 0.4706,
+            "support": 11
+          },
+          "Illegal Parking Issues": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 5
+          },
+          "Pothole Issues": {
+            "precision": 0.9205,
+            "recall": 0.9759,
+            "f1": 0.9474,
+            "support": 83
+          }
+        },
+        "confusion_matrix": [
+          [
+            84,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            4,
+            0,
+            7
+          ],
+          [
+            0,
+            0,
+            5,
+            0
+          ],
+          [
+            0,
+            2,
+            0,
+            81
+          ]
+        ],
+        "ece_bins": [
+          {
+            "bin_mid": 0.05,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.15,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.25,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.35,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.45,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.55,
+            "count": 1,
+            "acc": 1.0,
+            "conf": 0.5392
+          },
+          {
+            "bin_mid": 0.65,
+            "count": 5,
+            "acc": 0.8,
+            "conf": 0.64
+          },
+          {
+            "bin_mid": 0.75,
+            "count": 6,
+            "acc": 1.0,
+            "conf": 0.7633
+          },
+          {
+            "bin_mid": 0.85,
+            "count": 7,
+            "acc": 0.8571,
+            "conf": 0.8667
+          },
+          {
+            "bin_mid": 0.95,
+            "count": 164,
+            "acc": 0.9573,
+            "conf": 0.9796
+          }
+        ]
+      },
+      "kaggle_test_low_light_real": {
+        "n": 6,
+        "accuracy": 1.0,
+        "macro_f1": 1.0,
+        "weighted_f1": 1.0,
+        "macro_precision": 1.0,
+        "macro_recall": 1.0,
+        "ece": 0.01449,
+        "brier_score": 0.00059,
+        "in_scope_coverage": 1.0,
+        "in_scope_accuracy": 1.0,
+        "damaged_road_recall": 1.0,
+        "per_class": {
+          "Broken Road Sign Issues": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 5
+          },
+          "Damaged Road Issues": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 1
+          },
+          "Illegal Parking Issues": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          },
+          "Pothole Issues": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          }
+        },
+        "confusion_matrix": [
+          [
+            5,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "ece_bins": [
+          {
+            "bin_mid": 0.05,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.15,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.25,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.35,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.45,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.55,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.65,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.75,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.85,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.95,
+            "count": 6,
+            "acc": 1.0,
+            "conf": 0.9855
+          }
+        ]
+      },
+      "rad_val": {
+        "n_roaddamages": 57,
+        "roaddamages_pavement_recall_raw": 0.4561,
+        "roaddamages_pavement_recall_in_scope": 0.4035,
+        "roaddamages_as_damaged_road_pct": 0.4035,
+        "roaddamages_as_pothole_pct": 0.0526,
+        "roaddamages_false_illegal_parking_rate": 0.4912,
+        "roaddamages_false_broken_sign_rate": 0.0526,
+        "roaddamages_oos_rejected_rate": 0.0702,
+        "roaddamages_mean_confidence": 0.6524,
+        "n_distractors": 322,
+        "distractor_oos_rejected_rate": 0.2298,
+        "distractor_gated_illegal_parking_fp_rate": 0.3261,
+        "distractor_gated_pavement_fp_rate": 0.4099,
+        "speedbump_n": 5,
+        "speedbump_raw_pavement_fp": 0.8,
+        "speedbump_gated_pavement_fp": 0.6
+      },
+      "rad_final_test_independent": {
+        "n_roaddamages": 79,
+        "roaddamages_pavement_recall_raw": 0.4051,
+        "roaddamages_pavement_recall_in_scope": 0.3544,
+        "roaddamages_as_damaged_road_pct": 0.0253,
+        "roaddamages_as_pothole_pct": 0.3797,
+        "roaddamages_false_illegal_parking_rate": 0.5696,
+        "roaddamages_false_broken_sign_rate": 0.0253,
+        "roaddamages_oos_rejected_rate": 0.1519,
+        "roaddamages_mean_confidence": 0.6703,
+        "n_distractors": 358,
+        "distractor_oos_rejected_rate": 0.1341,
+        "distractor_gated_illegal_parking_fp_rate": 0.4525,
+        "distractor_gated_pavement_fp_rate": 0.3994,
+        "speedbump_n": 6,
+        "speedbump_raw_pavement_fp": 0.3333,
+        "speedbump_gated_pavement_fp": 0.3333
+      },
+      "rad_v2_legacy_174_identical": {
+        "n_roaddamages": 146,
+        "roaddamages_pavement_recall_raw": 0.3425,
+        "roaddamages_pavement_recall_in_scope": 0.274,
+        "roaddamages_as_damaged_road_pct": 0.1781,
+        "roaddamages_as_pothole_pct": 0.1644,
+        "roaddamages_false_illegal_parking_rate": 0.637,
+        "roaddamages_false_broken_sign_rate": 0.0205,
+        "roaddamages_oos_rejected_rate": 0.1164,
+        "roaddamages_mean_confidence": 0.6897,
+        "n_distractors": 25,
+        "distractor_oos_rejected_rate": 0.16,
+        "distractor_gated_illegal_parking_fp_rate": 0.64,
+        "distractor_gated_pavement_fp_rate": 0.2,
+        "speedbump_n": 25,
+        "speedbump_raw_pavement_fp": 0.28,
+        "speedbump_gated_pavement_fp": 0.2
+      },
+      "synthetic_low_light_stress": {
+        "kaggle_test_darkened_acc": 0.9447,
+        "kaggle_test_darkened_macro_f1": 0.8395,
+        "rad_final_darkened_pavement_recall": 0.2911,
+        "rad_final_darkened_ip_fp": 0.6709
+      }
+    },
+    "exp_b_color_aug": {
+      "architecture": "mobilenet_v3_large",
+      "temperature": 0.6663,
+      "conf_threshold": 0.45,
+      "margin_threshold": 0.1,
+      "checkpoint_size_mb": 16.25,
+      "latency_ms": {
+        "cpu": 4.56,
+        "mps": 1.98
+      },
+      "kaggle_test_overall": {
+        "n": 199,
+        "accuracy": 0.9397,
+        "macro_f1": 0.8413,
+        "weighted_f1": 0.9321,
+        "macro_precision": 0.8891,
+        "macro_recall": 0.8216,
+        "ece": 0.03873,
+        "brier_score": 0.10459,
+        "in_scope_coverage": 0.995,
+        "in_scope_accuracy": 0.9444,
+        "damaged_road_recall": 0.3333,
+        "per_class": {
+          "Broken Road Sign Issues": {
+            "precision": 0.9798,
+            "recall": 1.0,
+            "f1": 0.9898,
+            "support": 97
+          },
+          "Damaged Road Issues": {
+            "precision": 0.6667,
+            "recall": 0.3333,
+            "f1": 0.4444,
+            "support": 12
+          },
+          "Illegal Parking Issues": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 5
+          },
+          "Pothole Issues": {
+            "precision": 0.9101,
+            "recall": 0.9529,
+            "f1": 0.931,
+            "support": 85
+          }
+        },
+        "confusion_matrix": [
+          [
+            97,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            4,
+            0,
+            8
+          ],
+          [
+            0,
+            0,
+            5,
+            0
+          ],
+          [
+            2,
+            2,
+            0,
+            81
+          ]
+        ],
+        "ece_bins": [
+          {
+            "bin_mid": 0.05,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.15,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.25,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.35,
+            "count": 1,
+            "acc": 0.0,
+            "conf": 0.3603
+          },
+          {
+            "bin_mid": 0.45,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.55,
+            "count": 3,
+            "acc": 1.0,
+            "conf": 0.5747
+          },
+          {
+            "bin_mid": 0.65,
+            "count": 1,
+            "acc": 0.0,
+            "conf": 0.6557
+          },
+          {
+            "bin_mid": 0.75,
+            "count": 6,
+            "acc": 0.6667,
+            "conf": 0.7304
+          },
+          {
+            "bin_mid": 0.85,
+            "count": 7,
+            "acc": 1.0,
+            "conf": 0.8638
+          },
+          {
+            "bin_mid": 0.95,
+            "count": 181,
+            "acc": 0.9558,
+            "conf": 0.9783
+          }
+        ]
+      },
+      "kaggle_test_rgb": {
+        "n": 101,
+        "accuracy": 1.0,
+        "macro_f1": 1.0,
+        "weighted_f1": 1.0,
+        "macro_precision": 1.0,
+        "macro_recall": 1.0,
+        "ece": 0.02134,
+        "brier_score": 0.00172,
+        "in_scope_coverage": 1.0,
+        "in_scope_accuracy": 1.0,
+        "damaged_road_recall": 0.0,
+        "per_class": {
+          "Broken Road Sign Issues": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 96
+          },
+          "Damaged Road Issues": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          },
+          "Illegal Parking Issues": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 5
+          },
+          "Pothole Issues": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          }
+        },
+        "confusion_matrix": [
+          [
+            96,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            5,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "ece_bins": [
+          {
+            "bin_mid": 0.05,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.15,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.25,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.35,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.45,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.55,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.65,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.75,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.85,
+            "count": 1,
+            "acc": 1.0,
+            "conf": 0.8047
+          },
+          {
+            "bin_mid": 0.95,
+            "count": 100,
+            "acc": 1.0,
+            "conf": 0.9804
+          }
+        ]
+      },
+      "kaggle_test_grayscale": {
+        "n": 98,
+        "accuracy": 0.8776,
+        "macro_f1": 0.6252,
+        "weighted_f1": 0.8671,
+        "macro_precision": 0.6367,
+        "macro_recall": 0.7621,
+        "ece": 0.09665,
+        "brier_score": 0.21061,
+        "in_scope_coverage": 0.9898,
+        "in_scope_accuracy": 0.8866,
+        "damaged_road_recall": 0.3333,
+        "per_class": {
+          "Broken Road Sign Issues": {
+            "precision": 0.3333,
+            "recall": 1.0,
+            "f1": 0.5,
+            "support": 1
+          },
+          "Damaged Road Issues": {
+            "precision": 0.6667,
+            "recall": 0.3333,
+            "f1": 0.4444,
+            "support": 12
+          },
+          "Illegal Parking Issues": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          },
+          "Pothole Issues": {
+            "precision": 0.9101,
+            "recall": 0.9529,
+            "f1": 0.931,
+            "support": 85
+          }
+        },
+        "confusion_matrix": [
+          [
+            1,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            4,
+            0,
+            8
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            2,
+            0,
+            81
+          ]
+        ],
+        "ece_bins": [
+          {
+            "bin_mid": 0.05,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.15,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.25,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.35,
+            "count": 1,
+            "acc": 0.0,
+            "conf": 0.3603
+          },
+          {
+            "bin_mid": 0.45,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.55,
+            "count": 3,
+            "acc": 1.0,
+            "conf": 0.5747
+          },
+          {
+            "bin_mid": 0.65,
+            "count": 1,
+            "acc": 0.0,
+            "conf": 0.6557
+          },
+          {
+            "bin_mid": 0.75,
+            "count": 6,
+            "acc": 0.6667,
+            "conf": 0.7304
+          },
+          {
+            "bin_mid": 0.85,
+            "count": 6,
+            "acc": 1.0,
+            "conf": 0.8736
+          },
+          {
+            "bin_mid": 0.95,
+            "count": 81,
+            "acc": 0.9012,
+            "conf": 0.9758
+          }
+        ]
+      },
+      "kaggle_test_daylight": {
+        "n": 183,
+        "accuracy": 0.9344,
+        "macro_f1": 0.8232,
+        "weighted_f1": 0.925,
+        "macro_precision": 0.8712,
+        "macro_recall": 0.8061,
+        "ece": 0.04362,
+        "brier_score": 0.11367,
+        "in_scope_coverage": 0.9945,
+        "in_scope_accuracy": 0.9396,
+        "damaged_road_recall": 0.2727,
+        "per_class": {
+          "Broken Road Sign Issues": {
+            "precision": 0.9767,
+            "recall": 1.0,
+            "f1": 0.9882,
+            "support": 84
+          },
+          "Damaged Road Issues": {
+            "precision": 0.6,
+            "recall": 0.2727,
+            "f1": 0.375,
+            "support": 11
+          },
+          "Illegal Parking Issues": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 5
+          },
+          "Pothole Issues": {
+            "precision": 0.908,
+            "recall": 0.9518,
+            "f1": 0.9294,
+            "support": 83
+          }
+        },
+        "confusion_matrix": [
+          [
+            84,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            3,
+            0,
+            8
+          ],
+          [
+            0,
+            0,
+            5,
+            0
+          ],
+          [
+            2,
+            2,
+            0,
+            79
+          ]
+        ],
+        "ece_bins": [
+          {
+            "bin_mid": 0.05,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.15,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.25,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.35,
+            "count": 1,
+            "acc": 0.0,
+            "conf": 0.3603
+          },
+          {
+            "bin_mid": 0.45,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.55,
+            "count": 3,
+            "acc": 1.0,
+            "conf": 0.5747
+          },
+          {
+            "bin_mid": 0.65,
+            "count": 1,
+            "acc": 0.0,
+            "conf": 0.6557
+          },
+          {
+            "bin_mid": 0.75,
+            "count": 6,
+            "acc": 0.6667,
+            "conf": 0.7304
+          },
+          {
+            "bin_mid": 0.85,
+            "count": 7,
+            "acc": 1.0,
+            "conf": 0.8638
+          },
+          {
+            "bin_mid": 0.95,
+            "count": 165,
+            "acc": 0.9515,
+            "conf": 0.9779
+          }
+        ]
+      },
+      "kaggle_test_low_light_real": {
+        "n": 6,
+        "accuracy": 1.0,
+        "macro_f1": 1.0,
+        "weighted_f1": 1.0,
+        "macro_precision": 1.0,
+        "macro_recall": 1.0,
+        "ece": 0.01041,
+        "brier_score": 0.0003,
+        "in_scope_coverage": 1.0,
+        "in_scope_accuracy": 1.0,
+        "damaged_road_recall": 1.0,
+        "per_class": {
+          "Broken Road Sign Issues": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 5
+          },
+          "Damaged Road Issues": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 1
+          },
+          "Illegal Parking Issues": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          },
+          "Pothole Issues": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          }
+        },
+        "confusion_matrix": [
+          [
+            5,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "ece_bins": [
+          {
+            "bin_mid": 0.05,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.15,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.25,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.35,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.45,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.55,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.65,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.75,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.85,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.95,
+            "count": 6,
+            "acc": 1.0,
+            "conf": 0.9896
+          }
+        ]
+      },
+      "rad_val": {
+        "n_roaddamages": 57,
+        "roaddamages_pavement_recall_raw": 0.6491,
+        "roaddamages_pavement_recall_in_scope": 0.4386,
+        "roaddamages_as_damaged_road_pct": 0.386,
+        "roaddamages_as_pothole_pct": 0.2632,
+        "roaddamages_false_illegal_parking_rate": 0.2982,
+        "roaddamages_false_broken_sign_rate": 0.0526,
+        "roaddamages_oos_rejected_rate": 0.2807,
+        "roaddamages_mean_confidence": 0.5722,
+        "n_distractors": 322,
+        "distractor_oos_rejected_rate": 0.1957,
+        "distractor_gated_illegal_parking_fp_rate": 0.1925,
+        "distractor_gated_pavement_fp_rate": 0.5217,
+        "speedbump_n": 5,
+        "speedbump_raw_pavement_fp": 0.8,
+        "speedbump_gated_pavement_fp": 0.6
+      },
+      "rad_final_test_independent": {
+        "n_roaddamages": 79,
+        "roaddamages_pavement_recall_raw": 0.5063,
+        "roaddamages_pavement_recall_in_scope": 0.3924,
+        "roaddamages_as_damaged_road_pct": 0.0886,
+        "roaddamages_as_pothole_pct": 0.4177,
+        "roaddamages_false_illegal_parking_rate": 0.4304,
+        "roaddamages_false_broken_sign_rate": 0.0633,
+        "roaddamages_oos_rejected_rate": 0.2405,
+        "roaddamages_mean_confidence": 0.6184,
+        "n_distractors": 358,
+        "distractor_oos_rejected_rate": 0.1508,
+        "distractor_gated_illegal_parking_fp_rate": 0.3883,
+        "distractor_gated_pavement_fp_rate": 0.4302,
+        "speedbump_n": 6,
+        "speedbump_raw_pavement_fp": 0.3333,
+        "speedbump_gated_pavement_fp": 0.3333
+      },
+      "rad_v2_legacy_174_identical": {
+        "n_roaddamages": 146,
+        "roaddamages_pavement_recall_raw": 0.5479,
+        "roaddamages_pavement_recall_in_scope": 0.4589,
+        "roaddamages_as_damaged_road_pct": 0.1986,
+        "roaddamages_as_pothole_pct": 0.3493,
+        "roaddamages_false_illegal_parking_rate": 0.411,
+        "roaddamages_false_broken_sign_rate": 0.0411,
+        "roaddamages_oos_rejected_rate": 0.1986,
+        "roaddamages_mean_confidence": 0.6314,
+        "n_distractors": 25,
+        "distractor_oos_rejected_rate": 0.24,
+        "distractor_gated_illegal_parking_fp_rate": 0.32,
+        "distractor_gated_pavement_fp_rate": 0.4,
+        "speedbump_n": 25,
+        "speedbump_raw_pavement_fp": 0.48,
+        "speedbump_gated_pavement_fp": 0.4
+      },
+      "synthetic_low_light_stress": {
+        "kaggle_test_darkened_acc": 0.9447,
+        "kaggle_test_darkened_macro_f1": 0.8495,
+        "rad_final_darkened_pavement_recall": 0.4304,
+        "rad_final_darkened_ip_fp": 0.5063
+      }
+    },
+    "exp_c_domain_robust": {
+      "architecture": "mobilenet_v3_large",
+      "temperature": 0.6387,
+      "conf_threshold": 0.45,
+      "margin_threshold": 0.1,
+      "checkpoint_size_mb": 16.25,
+      "latency_ms": {
+        "cpu": 4.58,
+        "mps": 1.9
+      },
+      "kaggle_test_overall": {
+        "n": 199,
+        "accuracy": 0.9347,
+        "macro_f1": 0.8475,
+        "weighted_f1": 0.931,
+        "macro_precision": 0.8635,
+        "macro_recall": 0.8365,
+        "ece": 0.02339,
+        "brier_score": 0.10149,
+        "in_scope_coverage": 0.9899,
+        "in_scope_accuracy": 0.9442,
+        "damaged_road_recall": 0.4167,
+        "per_class": {
+          "Broken Road Sign Issues": {
+            "precision": 0.9798,
+            "recall": 1.0,
+            "f1": 0.9898,
+            "support": 97
+          },
+          "Damaged Road Issues": {
+            "precision": 0.5556,
+            "recall": 0.4167,
+            "f1": 0.4762,
+            "support": 12
+          },
+          "Illegal Parking Issues": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 5
+          },
+          "Pothole Issues": {
+            "precision": 0.9186,
+            "recall": 0.9294,
+            "f1": 0.924,
+            "support": 85
+          }
+        },
+        "confusion_matrix": [
+          [
+            97,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            5,
+            0,
+            7
+          ],
+          [
+            0,
+            0,
+            5,
+            0
+          ],
+          [
+            2,
+            4,
+            0,
+            79
+          ]
+        ],
+        "ece_bins": [
+          {
+            "bin_mid": 0.05,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.15,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.25,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.35,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.45,
+            "count": 2,
+            "acc": 0.0,
+            "conf": 0.4832
+          },
+          {
+            "bin_mid": 0.55,
+            "count": 2,
+            "acc": 0.5,
+            "conf": 0.5353
+          },
+          {
+            "bin_mid": 0.65,
+            "count": 3,
+            "acc": 0.6667,
+            "conf": 0.6597
+          },
+          {
+            "bin_mid": 0.75,
+            "count": 6,
+            "acc": 0.8333,
+            "conf": 0.7631
+          },
+          {
+            "bin_mid": 0.85,
+            "count": 14,
+            "acc": 0.8571,
+            "conf": 0.8535
+          },
+          {
+            "bin_mid": 0.95,
+            "count": 172,
+            "acc": 0.9651,
+            "conf": 0.9833
+          }
+        ]
+      },
+      "kaggle_test_rgb": {
+        "n": 101,
+        "accuracy": 1.0,
+        "macro_f1": 1.0,
+        "weighted_f1": 1.0,
+        "macro_precision": 1.0,
+        "macro_recall": 1.0,
+        "ece": 0.01758,
+        "brier_score": 0.00162,
+        "in_scope_coverage": 1.0,
+        "in_scope_accuracy": 1.0,
+        "damaged_road_recall": 0.0,
+        "per_class": {
+          "Broken Road Sign Issues": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 96
+          },
+          "Damaged Road Issues": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          },
+          "Illegal Parking Issues": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 5
+          },
+          "Pothole Issues": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          }
+        },
+        "confusion_matrix": [
+          [
+            96,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            5,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "ece_bins": [
+          {
+            "bin_mid": 0.05,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.15,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.25,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.35,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.45,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.55,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.65,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.75,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.85,
+            "count": 4,
+            "acc": 1.0,
+            "conf": 0.8829
+          },
+          {
+            "bin_mid": 0.95,
+            "count": 97,
+            "acc": 1.0,
+            "conf": 0.9865
+          }
+        ]
+      },
+      "kaggle_test_grayscale": {
+        "n": 98,
+        "accuracy": 0.8673,
+        "macro_f1": 0.6334,
+        "weighted_f1": 0.8648,
+        "macro_precision": 0.6025,
+        "macro_recall": 0.782,
+        "ece": 0.06457,
+        "brier_score": 0.20442,
+        "in_scope_coverage": 0.9796,
+        "in_scope_accuracy": 0.8854,
+        "damaged_road_recall": 0.4167,
+        "per_class": {
+          "Broken Road Sign Issues": {
+            "precision": 0.3333,
+            "recall": 1.0,
+            "f1": 0.5,
+            "support": 1
+          },
+          "Damaged Road Issues": {
+            "precision": 0.5556,
+            "recall": 0.4167,
+            "f1": 0.4762,
+            "support": 12
+          },
+          "Illegal Parking Issues": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          },
+          "Pothole Issues": {
+            "precision": 0.9186,
+            "recall": 0.9294,
+            "f1": 0.924,
+            "support": 85
+          }
+        },
+        "confusion_matrix": [
+          [
+            1,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            5,
+            0,
+            7
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            4,
+            0,
+            79
+          ]
+        ],
+        "ece_bins": [
+          {
+            "bin_mid": 0.05,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.15,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.25,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.35,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.45,
+            "count": 2,
+            "acc": 0.0,
+            "conf": 0.4832
+          },
+          {
+            "bin_mid": 0.55,
+            "count": 2,
+            "acc": 0.5,
+            "conf": 0.5353
+          },
+          {
+            "bin_mid": 0.65,
+            "count": 3,
+            "acc": 0.6667,
+            "conf": 0.6597
+          },
+          {
+            "bin_mid": 0.75,
+            "count": 6,
+            "acc": 0.8333,
+            "conf": 0.7631
+          },
+          {
+            "bin_mid": 0.85,
+            "count": 10,
+            "acc": 0.8,
+            "conf": 0.8417
+          },
+          {
+            "bin_mid": 0.95,
+            "count": 75,
+            "acc": 0.92,
+            "conf": 0.9791
+          }
+        ]
+      },
+      "kaggle_test_daylight": {
+        "n": 183,
+        "accuracy": 0.929,
+        "macro_f1": 0.8329,
+        "weighted_f1": 0.9245,
+        "macro_precision": 0.8484,
+        "macro_recall": 0.8228,
+        "ece": 0.02664,
+        "brier_score": 0.11026,
+        "in_scope_coverage": 0.9891,
+        "in_scope_accuracy": 0.9392,
+        "damaged_road_recall": 0.3636,
+        "per_class": {
+          "Broken Road Sign Issues": {
+            "precision": 0.9767,
+            "recall": 1.0,
+            "f1": 0.9882,
+            "support": 84
+          },
+          "Damaged Road Issues": {
+            "precision": 0.5,
+            "recall": 0.3636,
+            "f1": 0.4211,
+            "support": 11
+          },
+          "Illegal Parking Issues": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 5
+          },
+          "Pothole Issues": {
+            "precision": 0.9167,
+            "recall": 0.9277,
+            "f1": 0.9222,
+            "support": 83
+          }
+        },
+        "confusion_matrix": [
+          [
+            84,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            4,
+            0,
+            7
+          ],
+          [
+            0,
+            0,
+            5,
+            0
+          ],
+          [
+            2,
+            4,
+            0,
+            77
+          ]
+        ],
+        "ece_bins": [
+          {
+            "bin_mid": 0.05,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.15,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.25,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.35,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.45,
+            "count": 2,
+            "acc": 0.0,
+            "conf": 0.4832
+          },
+          {
+            "bin_mid": 0.55,
+            "count": 2,
+            "acc": 0.5,
+            "conf": 0.5353
+          },
+          {
+            "bin_mid": 0.65,
+            "count": 3,
+            "acc": 0.6667,
+            "conf": 0.6597
+          },
+          {
+            "bin_mid": 0.75,
+            "count": 6,
+            "acc": 0.8333,
+            "conf": 0.7631
+          },
+          {
+            "bin_mid": 0.85,
+            "count": 14,
+            "acc": 0.8571,
+            "conf": 0.8535
+          },
+          {
+            "bin_mid": 0.95,
+            "count": 156,
+            "acc": 0.9615,
+            "conf": 0.983
+          }
+        ]
+      },
+      "kaggle_test_low_light_real": {
+        "n": 6,
+        "accuracy": 1.0,
+        "macro_f1": 1.0,
+        "weighted_f1": 1.0,
+        "macro_precision": 1.0,
+        "macro_recall": 1.0,
+        "ece": 0.00541,
+        "brier_score": 7e-05,
+        "in_scope_coverage": 1.0,
+        "in_scope_accuracy": 1.0,
+        "damaged_road_recall": 1.0,
+        "per_class": {
+          "Broken Road Sign Issues": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 5
+          },
+          "Damaged Road Issues": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 1
+          },
+          "Illegal Parking Issues": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          },
+          "Pothole Issues": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          }
+        },
+        "confusion_matrix": [
+          [
+            5,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "ece_bins": [
+          {
+            "bin_mid": 0.05,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.15,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.25,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.35,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.45,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.55,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.65,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.75,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.85,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.95,
+            "count": 6,
+            "acc": 1.0,
+            "conf": 0.9946
+          }
+        ]
+      },
+      "rad_val": {
+        "n_roaddamages": 57,
+        "roaddamages_pavement_recall_raw": 0.614,
+        "roaddamages_pavement_recall_in_scope": 0.4912,
+        "roaddamages_as_damaged_road_pct": 0.2982,
+        "roaddamages_as_pothole_pct": 0.3158,
+        "roaddamages_false_illegal_parking_rate": 0.3333,
+        "roaddamages_false_broken_sign_rate": 0.0526,
+        "roaddamages_oos_rejected_rate": 0.193,
+        "roaddamages_mean_confidence": 0.623,
+        "n_distractors": 322,
+        "distractor_oos_rejected_rate": 0.1584,
+        "distractor_gated_illegal_parking_fp_rate": 0.236,
+        "distractor_gated_pavement_fp_rate": 0.5497,
+        "speedbump_n": 5,
+        "speedbump_raw_pavement_fp": 0.6,
+        "speedbump_gated_pavement_fp": 0.6
+      },
+      "rad_final_test_independent": {
+        "n_roaddamages": 79,
+        "roaddamages_pavement_recall_raw": 0.557,
+        "roaddamages_pavement_recall_in_scope": 0.481,
+        "roaddamages_as_damaged_road_pct": 0.0633,
+        "roaddamages_as_pothole_pct": 0.4937,
+        "roaddamages_false_illegal_parking_rate": 0.4304,
+        "roaddamages_false_broken_sign_rate": 0.0127,
+        "roaddamages_oos_rejected_rate": 0.1266,
+        "roaddamages_mean_confidence": 0.6786,
+        "n_distractors": 358,
+        "distractor_oos_rejected_rate": 0.1257,
+        "distractor_gated_illegal_parking_fp_rate": 0.3939,
+        "distractor_gated_pavement_fp_rate": 0.4665,
+        "speedbump_n": 6,
+        "speedbump_raw_pavement_fp": 0.3333,
+        "speedbump_gated_pavement_fp": 0.3333
+      },
+      "rad_v2_legacy_174_identical": {
+        "n_roaddamages": 146,
+        "roaddamages_pavement_recall_raw": 0.411,
+        "roaddamages_pavement_recall_in_scope": 0.3493,
+        "roaddamages_as_damaged_road_pct": 0.1233,
+        "roaddamages_as_pothole_pct": 0.2877,
+        "roaddamages_false_illegal_parking_rate": 0.5616,
+        "roaddamages_false_broken_sign_rate": 0.0274,
+        "roaddamages_oos_rejected_rate": 0.1575,
+        "roaddamages_mean_confidence": 0.6794,
+        "n_distractors": 25,
+        "distractor_oos_rejected_rate": 0.16,
+        "distractor_gated_illegal_parking_fp_rate": 0.56,
+        "distractor_gated_pavement_fp_rate": 0.28,
+        "speedbump_n": 25,
+        "speedbump_raw_pavement_fp": 0.32,
+        "speedbump_gated_pavement_fp": 0.28
+      },
+      "synthetic_low_light_stress": {
+        "kaggle_test_darkened_acc": 0.9397,
+        "kaggle_test_darkened_macro_f1": 0.8201,
+        "rad_final_darkened_pavement_recall": 0.443,
+        "rad_final_darkened_ip_fp": 0.519
+      }
+    },
+    "exp_d_mixed_domain_large": {
+      "architecture": "mobilenet_v3_large",
+      "temperature": 0.7199,
+      "conf_threshold": 0.55,
+      "margin_threshold": 0.1,
+      "checkpoint_size_mb": 16.25,
+      "latency_ms": {
+        "cpu": 4.81,
+        "mps": 2.02
+      },
+      "kaggle_test_overall": {
+        "n": 199,
+        "accuracy": 0.9397,
+        "macro_f1": 0.8199,
+        "weighted_f1": 0.9294,
+        "macro_precision": 0.8727,
+        "macro_recall": 0.8037,
+        "ece": 0.02043,
+        "brier_score": 0.10185,
+        "in_scope_coverage": 0.995,
+        "in_scope_accuracy": 0.9444,
+        "damaged_road_recall": 0.25,
+        "per_class": {
+          "Broken Road Sign Issues": {
+            "precision": 0.9898,
+            "recall": 1.0,
+            "f1": 0.9949,
+            "support": 97
+          },
+          "Damaged Road Issues": {
+            "precision": 0.6,
+            "recall": 0.25,
+            "f1": 0.3529,
+            "support": 12
+          },
+          "Illegal Parking Issues": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 5
+          },
+          "Pothole Issues": {
+            "precision": 0.9011,
+            "recall": 0.9647,
+            "f1": 0.9318,
+            "support": 85
+          }
+        },
+        "confusion_matrix": [
+          [
+            97,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            3,
+            0,
+            9
+          ],
+          [
+            0,
+            0,
+            5,
+            0
+          ],
+          [
+            1,
+            2,
+            0,
+            82
+          ]
+        ],
+        "ece_bins": [
+          {
+            "bin_mid": 0.05,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.15,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.25,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.35,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.45,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.55,
+            "count": 6,
+            "acc": 0.6667,
+            "conf": 0.5624
+          },
+          {
+            "bin_mid": 0.65,
+            "count": 3,
+            "acc": 0.3333,
+            "conf": 0.6444
+          },
+          {
+            "bin_mid": 0.75,
+            "count": 6,
+            "acc": 0.6667,
+            "conf": 0.7497
+          },
+          {
+            "bin_mid": 0.85,
+            "count": 16,
+            "acc": 0.9375,
+            "conf": 0.8563
+          },
+          {
+            "bin_mid": 0.95,
+            "count": 168,
+            "acc": 0.9702,
+            "conf": 0.9745
+          }
+        ]
+      },
+      "kaggle_test_rgb": {
+        "n": 101,
+        "accuracy": 1.0,
+        "macro_f1": 1.0,
+        "weighted_f1": 1.0,
+        "macro_precision": 1.0,
+        "macro_recall": 1.0,
+        "ece": 0.05199,
+        "brier_score": 0.01398,
+        "in_scope_coverage": 1.0,
+        "in_scope_accuracy": 1.0,
+        "damaged_road_recall": 0.0,
+        "per_class": {
+          "Broken Road Sign Issues": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 96
+          },
+          "Damaged Road Issues": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          },
+          "Illegal Parking Issues": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 5
+          },
+          "Pothole Issues": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          }
+        },
+        "confusion_matrix": [
+          [
+            96,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            5,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "ece_bins": [
+          {
+            "bin_mid": 0.05,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.15,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.25,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.35,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.45,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.55,
+            "count": 2,
+            "acc": 1.0,
+            "conf": 0.5759
+          },
+          {
+            "bin_mid": 0.65,
+            "count": 1,
+            "acc": 1.0,
+            "conf": 0.6656
+          },
+          {
+            "bin_mid": 0.75,
+            "count": 3,
+            "acc": 1.0,
+            "conf": 0.7558
+          },
+          {
+            "bin_mid": 0.85,
+            "count": 3,
+            "acc": 1.0,
+            "conf": 0.8488
+          },
+          {
+            "bin_mid": 0.95,
+            "count": 92,
+            "acc": 1.0,
+            "conf": 0.9687
+          }
+        ]
+      },
+      "kaggle_test_grayscale": {
+        "n": 98,
+        "accuracy": 0.8776,
+        "macro_f1": 0.6505,
+        "weighted_f1": 0.8582,
+        "macro_precision": 0.667,
+        "macro_recall": 0.7382,
+        "ece": 0.07305,
+        "brier_score": 0.19241,
+        "in_scope_coverage": 0.9898,
+        "in_scope_accuracy": 0.8866,
+        "damaged_road_recall": 0.25,
+        "per_class": {
+          "Broken Road Sign Issues": {
+            "precision": 0.5,
+            "recall": 1.0,
+            "f1": 0.6667,
+            "support": 1
+          },
+          "Damaged Road Issues": {
+            "precision": 0.6,
+            "recall": 0.25,
+            "f1": 0.3529,
+            "support": 12
+          },
+          "Illegal Parking Issues": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          },
+          "Pothole Issues": {
+            "precision": 0.9011,
+            "recall": 0.9647,
+            "f1": 0.9318,
+            "support": 85
+          }
+        },
+        "confusion_matrix": [
+          [
+            1,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            3,
+            0,
+            9
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            1,
+            2,
+            0,
+            82
+          ]
+        ],
+        "ece_bins": [
+          {
+            "bin_mid": 0.05,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.15,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.25,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.35,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.45,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.55,
+            "count": 4,
+            "acc": 0.5,
+            "conf": 0.5556
+          },
+          {
+            "bin_mid": 0.65,
+            "count": 2,
+            "acc": 0.0,
+            "conf": 0.6339
+          },
+          {
+            "bin_mid": 0.75,
+            "count": 3,
+            "acc": 0.3333,
+            "conf": 0.7437
+          },
+          {
+            "bin_mid": 0.85,
+            "count": 13,
+            "acc": 0.9231,
+            "conf": 0.858
+          },
+          {
+            "bin_mid": 0.95,
+            "count": 76,
+            "acc": 0.9342,
+            "conf": 0.9815
+          }
+        ]
+      },
+      "kaggle_test_daylight": {
+        "n": 183,
+        "accuracy": 0.9344,
+        "macro_f1": 0.7977,
+        "weighted_f1": 0.9216,
+        "macro_precision": 0.8468,
+        "macro_recall": 0.7864,
+        "ece": 0.02363,
+        "brier_score": 0.11056,
+        "in_scope_coverage": 0.9945,
+        "in_scope_accuracy": 0.9396,
+        "damaged_road_recall": 0.1818,
+        "per_class": {
+          "Broken Road Sign Issues": {
+            "precision": 0.9882,
+            "recall": 1.0,
+            "f1": 0.9941,
+            "support": 84
+          },
+          "Damaged Road Issues": {
+            "precision": 0.5,
+            "recall": 0.1818,
+            "f1": 0.2667,
+            "support": 11
+          },
+          "Illegal Parking Issues": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 5
+          },
+          "Pothole Issues": {
+            "precision": 0.8989,
+            "recall": 0.9639,
+            "f1": 0.9302,
+            "support": 83
+          }
+        },
+        "confusion_matrix": [
+          [
+            84,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            2,
+            0,
+            9
+          ],
+          [
+            0,
+            0,
+            5,
+            0
+          ],
+          [
+            1,
+            2,
+            0,
+            80
+          ]
+        ],
+        "ece_bins": [
+          {
+            "bin_mid": 0.05,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.15,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.25,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.35,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.45,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.55,
+            "count": 6,
+            "acc": 0.6667,
+            "conf": 0.5624
+          },
+          {
+            "bin_mid": 0.65,
+            "count": 3,
+            "acc": 0.3333,
+            "conf": 0.6444
+          },
+          {
+            "bin_mid": 0.75,
+            "count": 6,
+            "acc": 0.6667,
+            "conf": 0.7497
+          },
+          {
+            "bin_mid": 0.85,
+            "count": 15,
+            "acc": 0.9333,
+            "conf": 0.8539
+          },
+          {
+            "bin_mid": 0.95,
+            "count": 153,
+            "acc": 0.9673,
+            "conf": 0.9744
+          }
+        ]
+      },
+      "kaggle_test_low_light_real": {
+        "n": 6,
+        "accuracy": 1.0,
+        "macro_f1": 1.0,
+        "weighted_f1": 1.0,
+        "macro_precision": 1.0,
+        "macro_recall": 1.0,
+        "ece": 0.0245,
+        "brier_score": 0.00146,
+        "in_scope_coverage": 1.0,
+        "in_scope_accuracy": 1.0,
+        "damaged_road_recall": 1.0,
+        "per_class": {
+          "Broken Road Sign Issues": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 5
+          },
+          "Damaged Road Issues": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 1
+          },
+          "Illegal Parking Issues": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          },
+          "Pothole Issues": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          }
+        },
+        "confusion_matrix": [
+          [
+            5,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "ece_bins": [
+          {
+            "bin_mid": 0.05,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.15,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.25,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.35,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.45,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.55,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.65,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.75,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.85,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.95,
+            "count": 6,
+            "acc": 1.0,
+            "conf": 0.9755
+          }
+        ]
+      },
+      "rad_val": {
+        "n_roaddamages": 57,
+        "roaddamages_pavement_recall_raw": 0.9825,
+        "roaddamages_pavement_recall_in_scope": 0.386,
+        "roaddamages_as_damaged_road_pct": 0.4386,
+        "roaddamages_as_pothole_pct": 0.5439,
+        "roaddamages_false_illegal_parking_rate": 0.0,
+        "roaddamages_false_broken_sign_rate": 0.0175,
+        "roaddamages_oos_rejected_rate": 0.614,
+        "roaddamages_mean_confidence": 0.5356,
+        "n_distractors": 322,
+        "distractor_oos_rejected_rate": 0.6708,
+        "distractor_gated_illegal_parking_fp_rate": 0.0,
+        "distractor_gated_pavement_fp_rate": 0.3199,
+        "speedbump_n": 5,
+        "speedbump_raw_pavement_fp": 0.4,
+        "speedbump_gated_pavement_fp": 0.0
+      },
+      "rad_final_test_independent": {
+        "n_roaddamages": 79,
+        "roaddamages_pavement_recall_raw": 0.9494,
+        "roaddamages_pavement_recall_in_scope": 0.4304,
+        "roaddamages_as_damaged_road_pct": 0.3291,
+        "roaddamages_as_pothole_pct": 0.6203,
+        "roaddamages_false_illegal_parking_rate": 0.0,
+        "roaddamages_false_broken_sign_rate": 0.0506,
+        "roaddamages_oos_rejected_rate": 0.5443,
+        "roaddamages_mean_confidence": 0.5402,
+        "n_distractors": 358,
+        "distractor_oos_rejected_rate": 0.6536,
+        "distractor_gated_illegal_parking_fp_rate": 0.0,
+        "distractor_gated_pavement_fp_rate": 0.3212,
+        "speedbump_n": 6,
+        "speedbump_raw_pavement_fp": 1.0,
+        "speedbump_gated_pavement_fp": 0.0
+      },
+      "rad_v2_legacy_174_identical": {
+        "n_roaddamages": 146,
+        "roaddamages_pavement_recall_raw": 0.9178,
+        "roaddamages_pavement_recall_in_scope": 0.3425,
+        "roaddamages_as_damaged_road_pct": 0.3014,
+        "roaddamages_as_pothole_pct": 0.6164,
+        "roaddamages_false_illegal_parking_rate": 0.0,
+        "roaddamages_false_broken_sign_rate": 0.0822,
+        "roaddamages_oos_rejected_rate": 0.6575,
+        "roaddamages_mean_confidence": 0.509,
+        "n_distractors": 25,
+        "distractor_oos_rejected_rate": 0.68,
+        "distractor_gated_illegal_parking_fp_rate": 0.0,
+        "distractor_gated_pavement_fp_rate": 0.32,
+        "speedbump_n": 25,
+        "speedbump_raw_pavement_fp": 0.76,
+        "speedbump_gated_pavement_fp": 0.32
+      },
+      "synthetic_low_light_stress": {
+        "kaggle_test_darkened_acc": 0.9497,
+        "kaggle_test_darkened_macro_f1": 0.8584,
+        "rad_final_darkened_pavement_recall": 0.9494,
+        "rad_final_darkened_ip_fp": 0.0
+      }
+    },
+    "exp_e1_mixed_domain_small": {
+      "architecture": "mobilenet_v3_small",
+      "temperature": 0.5829,
+      "conf_threshold": 0.45,
+      "margin_threshold": 0.1,
+      "checkpoint_size_mb": 5.94,
+      "latency_ms": {
+        "cpu": 2.46,
+        "mps": 1.44
+      },
+      "kaggle_test_overall": {
+        "n": 199,
+        "accuracy": 0.9347,
+        "macro_f1": 0.8333,
+        "weighted_f1": 0.9349,
+        "macro_precision": 0.8157,
+        "macro_recall": 0.8548,
+        "ece": 0.02059,
+        "brier_score": 0.09301,
+        "in_scope_coverage": 0.9899,
+        "in_scope_accuracy": 0.9442,
+        "damaged_road_recall": 0.5,
+        "per_class": {
+          "Broken Road Sign Issues": {
+            "precision": 1.0,
+            "recall": 0.9897,
+            "f1": 0.9948,
+            "support": 97
+          },
+          "Damaged Road Issues": {
+            "precision": 0.5,
+            "recall": 0.5,
+            "f1": 0.5,
+            "support": 12
+          },
+          "Illegal Parking Issues": {
+            "precision": 0.8333,
+            "recall": 1.0,
+            "f1": 0.9091,
+            "support": 5
+          },
+          "Pothole Issues": {
+            "precision": 0.9294,
+            "recall": 0.9294,
+            "f1": 0.9294,
+            "support": 85
+          }
+        },
+        "confusion_matrix": [
+          [
+            96,
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            6,
+            0,
+            6
+          ],
+          [
+            0,
+            0,
+            5,
+            0
+          ],
+          [
+            0,
+            6,
+            0,
+            79
+          ]
+        ],
+        "ece_bins": [
+          {
+            "bin_mid": 0.05,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.15,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.25,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.35,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.45,
+            "count": 1,
+            "acc": 0.0,
+            "conf": 0.4988
+          },
+          {
+            "bin_mid": 0.55,
+            "count": 4,
+            "acc": 0.25,
+            "conf": 0.5414
+          },
+          {
+            "bin_mid": 0.65,
+            "count": 2,
+            "acc": 0.5,
+            "conf": 0.6637
+          },
+          {
+            "bin_mid": 0.75,
+            "count": 10,
+            "acc": 0.8,
+            "conf": 0.7547
+          },
+          {
+            "bin_mid": 0.85,
+            "count": 14,
+            "acc": 0.8571,
+            "conf": 0.8567
+          },
+          {
+            "bin_mid": 0.95,
+            "count": 168,
+            "acc": 0.9762,
+            "conf": 0.986
+          }
+        ]
+      },
+      "kaggle_test_rgb": {
+        "n": 101,
+        "accuracy": 0.9901,
+        "macro_f1": 0.9519,
+        "weighted_f1": 0.9905,
+        "macro_precision": 0.9167,
+        "macro_recall": 0.9948,
+        "ece": 0.0372,
+        "brier_score": 0.01924,
+        "in_scope_coverage": 1.0,
+        "in_scope_accuracy": 0.9901,
+        "damaged_road_recall": 0.0,
+        "per_class": {
+          "Broken Road Sign Issues": {
+            "precision": 1.0,
+            "recall": 0.9896,
+            "f1": 0.9948,
+            "support": 96
+          },
+          "Damaged Road Issues": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          },
+          "Illegal Parking Issues": {
+            "precision": 0.8333,
+            "recall": 1.0,
+            "f1": 0.9091,
+            "support": 5
+          },
+          "Pothole Issues": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          }
+        },
+        "confusion_matrix": [
+          [
+            95,
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            5,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "ece_bins": [
+          {
+            "bin_mid": 0.05,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.15,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.25,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.35,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.45,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.55,
+            "count": 2,
+            "acc": 0.5,
+            "conf": 0.5531
+          },
+          {
+            "bin_mid": 0.65,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.75,
+            "count": 5,
+            "acc": 1.0,
+            "conf": 0.7514
+          },
+          {
+            "bin_mid": 0.85,
+            "count": 8,
+            "acc": 1.0,
+            "conf": 0.8533
+          },
+          {
+            "bin_mid": 0.95,
+            "count": 86,
+            "acc": 1.0,
+            "conf": 0.9856
+          }
+        ]
+      },
+      "kaggle_test_grayscale": {
+        "n": 98,
+        "accuracy": 0.8776,
+        "macro_f1": 0.8098,
+        "weighted_f1": 0.8776,
+        "macro_precision": 0.8098,
+        "macro_recall": 0.8098,
+        "ece": 0.0686,
+        "brier_score": 0.16904,
+        "in_scope_coverage": 0.9796,
+        "in_scope_accuracy": 0.8958,
+        "damaged_road_recall": 0.5,
+        "per_class": {
+          "Broken Road Sign Issues": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 1
+          },
+          "Damaged Road Issues": {
+            "precision": 0.5,
+            "recall": 0.5,
+            "f1": 0.5,
+            "support": 12
+          },
+          "Illegal Parking Issues": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          },
+          "Pothole Issues": {
+            "precision": 0.9294,
+            "recall": 0.9294,
+            "f1": 0.9294,
+            "support": 85
+          }
+        },
+        "confusion_matrix": [
+          [
+            1,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            6,
+            0,
+            6
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            6,
+            0,
+            79
+          ]
+        ],
+        "ece_bins": [
+          {
+            "bin_mid": 0.05,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.15,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.25,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.35,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.45,
+            "count": 1,
+            "acc": 0.0,
+            "conf": 0.4988
+          },
+          {
+            "bin_mid": 0.55,
+            "count": 2,
+            "acc": 0.0,
+            "conf": 0.5297
+          },
+          {
+            "bin_mid": 0.65,
+            "count": 2,
+            "acc": 0.5,
+            "conf": 0.6637
+          },
+          {
+            "bin_mid": 0.75,
+            "count": 5,
+            "acc": 0.6,
+            "conf": 0.758
+          },
+          {
+            "bin_mid": 0.85,
+            "count": 6,
+            "acc": 0.6667,
+            "conf": 0.8611
+          },
+          {
+            "bin_mid": 0.95,
+            "count": 82,
+            "acc": 0.9512,
+            "conf": 0.9863
+          }
+        ]
+      },
+      "kaggle_test_daylight": {
+        "n": 183,
+        "accuracy": 0.929,
+        "macro_f1": 0.8213,
+        "weighted_f1": 0.9292,
+        "macro_precision": 0.8039,
+        "macro_recall": 0.8426,
+        "ece": 0.0235,
+        "brier_score": 0.10108,
+        "in_scope_coverage": 0.9891,
+        "in_scope_accuracy": 0.9392,
+        "damaged_road_recall": 0.4545,
+        "per_class": {
+          "Broken Road Sign Issues": {
+            "precision": 1.0,
+            "recall": 0.9881,
+            "f1": 0.994,
+            "support": 84
+          },
+          "Damaged Road Issues": {
+            "precision": 0.4545,
+            "recall": 0.4545,
+            "f1": 0.4545,
+            "support": 11
+          },
+          "Illegal Parking Issues": {
+            "precision": 0.8333,
+            "recall": 1.0,
+            "f1": 0.9091,
+            "support": 5
+          },
+          "Pothole Issues": {
+            "precision": 0.9277,
+            "recall": 0.9277,
+            "f1": 0.9277,
+            "support": 83
+          }
+        },
+        "confusion_matrix": [
+          [
+            83,
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            5,
+            0,
+            6
+          ],
+          [
+            0,
+            0,
+            5,
+            0
+          ],
+          [
+            0,
+            6,
+            0,
+            77
+          ]
+        ],
+        "ece_bins": [
+          {
+            "bin_mid": 0.05,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.15,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.25,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.35,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.45,
+            "count": 1,
+            "acc": 0.0,
+            "conf": 0.4988
+          },
+          {
+            "bin_mid": 0.55,
+            "count": 4,
+            "acc": 0.25,
+            "conf": 0.5414
+          },
+          {
+            "bin_mid": 0.65,
+            "count": 2,
+            "acc": 0.5,
+            "conf": 0.6637
+          },
+          {
+            "bin_mid": 0.75,
+            "count": 10,
+            "acc": 0.8,
+            "conf": 0.7547
+          },
+          {
+            "bin_mid": 0.85,
+            "count": 14,
+            "acc": 0.8571,
+            "conf": 0.8567
+          },
+          {
+            "bin_mid": 0.95,
+            "count": 152,
+            "acc": 0.9737,
+            "conf": 0.9859
+          }
+        ]
+      },
+      "kaggle_test_low_light_real": {
+        "n": 6,
+        "accuracy": 1.0,
+        "macro_f1": 1.0,
+        "weighted_f1": 1.0,
+        "macro_precision": 1.0,
+        "macro_recall": 1.0,
+        "ece": 0.01105,
+        "brier_score": 0.00032,
+        "in_scope_coverage": 1.0,
+        "in_scope_accuracy": 1.0,
+        "damaged_road_recall": 1.0,
+        "per_class": {
+          "Broken Road Sign Issues": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 5
+          },
+          "Damaged Road Issues": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 1
+          },
+          "Illegal Parking Issues": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          },
+          "Pothole Issues": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          }
+        },
+        "confusion_matrix": [
+          [
+            5,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "ece_bins": [
+          {
+            "bin_mid": 0.05,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.15,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.25,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.35,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.45,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.55,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.65,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.75,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.85,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.95,
+            "count": 6,
+            "acc": 1.0,
+            "conf": 0.9889
+          }
+        ]
+      },
+      "rad_val": {
+        "n_roaddamages": 57,
+        "roaddamages_pavement_recall_raw": 1.0,
+        "roaddamages_pavement_recall_in_scope": 0.7193,
+        "roaddamages_as_damaged_road_pct": 0.386,
+        "roaddamages_as_pothole_pct": 0.614,
+        "roaddamages_false_illegal_parking_rate": 0.0,
+        "roaddamages_false_broken_sign_rate": 0.0,
+        "roaddamages_oos_rejected_rate": 0.2807,
+        "roaddamages_mean_confidence": 0.5773,
+        "n_distractors": 322,
+        "distractor_oos_rejected_rate": 0.4565,
+        "distractor_gated_illegal_parking_fp_rate": 0.0062,
+        "distractor_gated_pavement_fp_rate": 0.5311,
+        "speedbump_n": 5,
+        "speedbump_raw_pavement_fp": 1.0,
+        "speedbump_gated_pavement_fp": 0.2
+      },
+      "rad_final_test_independent": {
+        "n_roaddamages": 79,
+        "roaddamages_pavement_recall_raw": 0.8987,
+        "roaddamages_pavement_recall_in_scope": 0.6835,
+        "roaddamages_as_damaged_road_pct": 0.1519,
+        "roaddamages_as_pothole_pct": 0.7468,
+        "roaddamages_false_illegal_parking_rate": 0.0127,
+        "roaddamages_false_broken_sign_rate": 0.0886,
+        "roaddamages_oos_rejected_rate": 0.3038,
+        "roaddamages_mean_confidence": 0.5819,
+        "n_distractors": 358,
+        "distractor_oos_rejected_rate": 0.3883,
+        "distractor_gated_illegal_parking_fp_rate": 0.0,
+        "distractor_gated_pavement_fp_rate": 0.5754,
+        "speedbump_n": 6,
+        "speedbump_raw_pavement_fp": 1.0,
+        "speedbump_gated_pavement_fp": 0.5
+      },
+      "rad_v2_legacy_174_identical": {
+        "n_roaddamages": 146,
+        "roaddamages_pavement_recall_raw": 0.8973,
+        "roaddamages_pavement_recall_in_scope": 0.7123,
+        "roaddamages_as_damaged_road_pct": 0.2534,
+        "roaddamages_as_pothole_pct": 0.6438,
+        "roaddamages_false_illegal_parking_rate": 0.0274,
+        "roaddamages_false_broken_sign_rate": 0.0753,
+        "roaddamages_oos_rejected_rate": 0.2466,
+        "roaddamages_mean_confidence": 0.6044,
+        "n_distractors": 25,
+        "distractor_oos_rejected_rate": 0.36,
+        "distractor_gated_illegal_parking_fp_rate": 0.04,
+        "distractor_gated_pavement_fp_rate": 0.6,
+        "speedbump_n": 25,
+        "speedbump_raw_pavement_fp": 0.96,
+        "speedbump_gated_pavement_fp": 0.6
+      },
+      "synthetic_low_light_stress": {
+        "kaggle_test_darkened_acc": 0.9347,
+        "kaggle_test_darkened_macro_f1": 0.8295,
+        "rad_final_darkened_pavement_recall": 0.9494,
+        "rad_final_darkened_ip_fp": 0.0253
+      }
+    },
+    "exp_e2_mixed_domain_effnet_b0": {
+      "architecture": "efficientnet_b0",
+      "temperature": 0.5378,
+      "conf_threshold": 0.45,
+      "margin_threshold": 0.15,
+      "checkpoint_size_mb": 15.6,
+      "latency_ms": {
+        "cpu": 7.21,
+        "mps": 2.74
+      },
+      "kaggle_test_overall": {
+        "n": 199,
+        "accuracy": 0.9095,
+        "macro_f1": 0.7731,
+        "weighted_f1": 0.9113,
+        "macro_precision": 0.7705,
+        "macro_recall": 0.7762,
+        "ece": 0.04091,
+        "brier_score": 0.11848,
+        "in_scope_coverage": 0.9648,
+        "in_scope_accuracy": 0.9427,
+        "damaged_road_recall": 0.4167,
+        "per_class": {
+          "Broken Road Sign Issues": {
+            "precision": 0.9894,
+            "recall": 0.9588,
+            "f1": 0.9738,
+            "support": 97
+          },
+          "Damaged Road Issues": {
+            "precision": 0.3846,
+            "recall": 0.4167,
+            "f1": 0.4,
+            "support": 12
+          },
+          "Illegal Parking Issues": {
+            "precision": 0.8,
+            "recall": 0.8,
+            "f1": 0.8,
+            "support": 5
+          },
+          "Pothole Issues": {
+            "precision": 0.908,
+            "recall": 0.9294,
+            "f1": 0.9186,
+            "support": 85
+          }
+        },
+        "confusion_matrix": [
+          [
+            93,
+            2,
+            1,
+            1
+          ],
+          [
+            0,
+            5,
+            0,
+            7
+          ],
+          [
+            0,
+            1,
+            4,
+            0
+          ],
+          [
+            1,
+            5,
+            0,
+            79
+          ]
+        ],
+        "ece_bins": [
+          {
+            "bin_mid": 0.05,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.15,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.25,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.35,
+            "count": 2,
+            "acc": 0.0,
+            "conf": 0.3708
+          },
+          {
+            "bin_mid": 0.45,
+            "count": 1,
+            "acc": 0.0,
+            "conf": 0.4536
+          },
+          {
+            "bin_mid": 0.55,
+            "count": 6,
+            "acc": 0.1667,
+            "conf": 0.5378
+          },
+          {
+            "bin_mid": 0.65,
+            "count": 2,
+            "acc": 0.5,
+            "conf": 0.6578
+          },
+          {
+            "bin_mid": 0.75,
+            "count": 5,
+            "acc": 0.8,
+            "conf": 0.7474
+          },
+          {
+            "bin_mid": 0.85,
+            "count": 13,
+            "acc": 0.8462,
+            "conf": 0.8482
+          },
+          {
+            "bin_mid": 0.95,
+            "count": 170,
+            "acc": 0.9647,
+            "conf": 0.9889
+          }
+        ]
+      },
+      "kaggle_test_rgb": {
+        "n": 101,
+        "accuracy": 0.9505,
+        "macro_f1": 0.4447,
+        "weighted_f1": 0.9699,
+        "macro_precision": 0.45,
+        "macro_recall": 0.4396,
+        "ece": 0.0197,
+        "brier_score": 0.05532,
+        "in_scope_coverage": 0.9802,
+        "in_scope_accuracy": 0.9697,
+        "damaged_road_recall": 0.0,
+        "per_class": {
+          "Broken Road Sign Issues": {
+            "precision": 1.0,
+            "recall": 0.9583,
+            "f1": 0.9787,
+            "support": 96
+          },
+          "Damaged Road Issues": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          },
+          "Illegal Parking Issues": {
+            "precision": 0.8,
+            "recall": 0.8,
+            "f1": 0.8,
+            "support": 5
+          },
+          "Pothole Issues": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          }
+        },
+        "confusion_matrix": [
+          [
+            92,
+            2,
+            1,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            4,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "ece_bins": [
+          {
+            "bin_mid": 0.05,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.15,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.25,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.35,
+            "count": 2,
+            "acc": 0.0,
+            "conf": 0.3708
+          },
+          {
+            "bin_mid": 0.45,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.55,
+            "count": 2,
+            "acc": 0.5,
+            "conf": 0.5761
+          },
+          {
+            "bin_mid": 0.65,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.75,
+            "count": 1,
+            "acc": 0.0,
+            "conf": 0.7271
+          },
+          {
+            "bin_mid": 0.85,
+            "count": 3,
+            "acc": 1.0,
+            "conf": 0.8805
+          },
+          {
+            "bin_mid": 0.95,
+            "count": 93,
+            "acc": 0.9892,
+            "conf": 0.9894
+          }
+        ]
+      },
+      "kaggle_test_grayscale": {
+        "n": 98,
+        "accuracy": 0.8673,
+        "macro_f1": 0.6817,
+        "weighted_f1": 0.8639,
+        "macro_precision": 0.6395,
+        "macro_recall": 0.782,
+        "ece": 0.08493,
+        "brier_score": 0.18358,
+        "in_scope_coverage": 0.949,
+        "in_scope_accuracy": 0.914,
+        "damaged_road_recall": 0.4167,
+        "per_class": {
+          "Broken Road Sign Issues": {
+            "precision": 0.5,
+            "recall": 1.0,
+            "f1": 0.6667,
+            "support": 1
+          },
+          "Damaged Road Issues": {
+            "precision": 0.5,
+            "recall": 0.4167,
+            "f1": 0.4545,
+            "support": 12
+          },
+          "Illegal Parking Issues": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          },
+          "Pothole Issues": {
+            "precision": 0.9186,
+            "recall": 0.9294,
+            "f1": 0.924,
+            "support": 85
+          }
+        },
+        "confusion_matrix": [
+          [
+            1,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            5,
+            0,
+            7
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            1,
+            5,
+            0,
+            79
+          ]
+        ],
+        "ece_bins": [
+          {
+            "bin_mid": 0.05,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.15,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.25,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.35,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.45,
+            "count": 1,
+            "acc": 0.0,
+            "conf": 0.4536
+          },
+          {
+            "bin_mid": 0.55,
+            "count": 4,
+            "acc": 0.0,
+            "conf": 0.5187
+          },
+          {
+            "bin_mid": 0.65,
+            "count": 2,
+            "acc": 0.5,
+            "conf": 0.6578
+          },
+          {
+            "bin_mid": 0.75,
+            "count": 4,
+            "acc": 1.0,
+            "conf": 0.7524
+          },
+          {
+            "bin_mid": 0.85,
+            "count": 10,
+            "acc": 0.8,
+            "conf": 0.8385
+          },
+          {
+            "bin_mid": 0.95,
+            "count": 77,
+            "acc": 0.9351,
+            "conf": 0.9884
+          }
+        ]
+      },
+      "kaggle_test_daylight": {
+        "n": 183,
+        "accuracy": 0.9071,
+        "macro_f1": 0.7641,
+        "weighted_f1": 0.9075,
+        "macro_precision": 0.7646,
+        "macro_recall": 0.7639,
+        "ece": 0.04284,
+        "brier_score": 0.12531,
+        "in_scope_coverage": 0.9672,
+        "in_scope_accuracy": 0.9379,
+        "damaged_road_recall": 0.3636,
+        "per_class": {
+          "Broken Road Sign Issues": {
+            "precision": 0.9877,
+            "recall": 0.9524,
+            "f1": 0.9697,
+            "support": 84
+          },
+          "Damaged Road Issues": {
+            "precision": 0.3636,
+            "recall": 0.3636,
+            "f1": 0.3636,
+            "support": 11
+          },
+          "Illegal Parking Issues": {
+            "precision": 0.8,
+            "recall": 0.8,
+            "f1": 0.8,
+            "support": 5
+          },
+          "Pothole Issues": {
+            "precision": 0.907,
+            "recall": 0.9398,
+            "f1": 0.9231,
+            "support": 83
+          }
+        },
+        "confusion_matrix": [
+          [
+            80,
+            2,
+            1,
+            1
+          ],
+          [
+            0,
+            4,
+            0,
+            7
+          ],
+          [
+            0,
+            1,
+            4,
+            0
+          ],
+          [
+            1,
+            4,
+            0,
+            78
+          ]
+        ],
+        "ece_bins": [
+          {
+            "bin_mid": 0.05,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.15,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.25,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.35,
+            "count": 2,
+            "acc": 0.0,
+            "conf": 0.3708
+          },
+          {
+            "bin_mid": 0.45,
+            "count": 1,
+            "acc": 0.0,
+            "conf": 0.4536
+          },
+          {
+            "bin_mid": 0.55,
+            "count": 5,
+            "acc": 0.2,
+            "conf": 0.5351
+          },
+          {
+            "bin_mid": 0.65,
+            "count": 2,
+            "acc": 0.5,
+            "conf": 0.6578
+          },
+          {
+            "bin_mid": 0.75,
+            "count": 5,
+            "acc": 0.8,
+            "conf": 0.7474
+          },
+          {
+            "bin_mid": 0.85,
+            "count": 12,
+            "acc": 0.8333,
+            "conf": 0.8469
+          },
+          {
+            "bin_mid": 0.95,
+            "count": 156,
+            "acc": 0.9615,
+            "conf": 0.9886
+          }
+        ]
+      },
+      "kaggle_test_low_light_real": {
+        "n": 6,
+        "accuracy": 1.0,
+        "macro_f1": 1.0,
+        "weighted_f1": 1.0,
+        "macro_precision": 1.0,
+        "macro_recall": 1.0,
+        "ece": 0.00586,
+        "brier_score": 9e-05,
+        "in_scope_coverage": 1.0,
+        "in_scope_accuracy": 1.0,
+        "damaged_road_recall": 1.0,
+        "per_class": {
+          "Broken Road Sign Issues": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 5
+          },
+          "Damaged Road Issues": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 1
+          },
+          "Illegal Parking Issues": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          },
+          "Pothole Issues": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          }
+        },
+        "confusion_matrix": [
+          [
+            5,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "ece_bins": [
+          {
+            "bin_mid": 0.05,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.15,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.25,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.35,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.45,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.55,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.65,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.75,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.85,
+            "count": 0,
+            "acc": 0.0,
+            "conf": 0.0
+          },
+          {
+            "bin_mid": 0.95,
+            "count": 6,
+            "acc": 1.0,
+            "conf": 0.9941
+          }
+        ]
+      },
+      "rad_val": {
+        "n_roaddamages": 57,
+        "roaddamages_pavement_recall_raw": 0.9649,
+        "roaddamages_pavement_recall_in_scope": 0.6491,
+        "roaddamages_as_damaged_road_pct": 0.4737,
+        "roaddamages_as_pothole_pct": 0.4912,
+        "roaddamages_false_illegal_parking_rate": 0.0,
+        "roaddamages_false_broken_sign_rate": 0.0351,
+        "roaddamages_oos_rejected_rate": 0.3509,
+        "roaddamages_mean_confidence": 0.6264,
+        "n_distractors": 322,
+        "distractor_oos_rejected_rate": 0.4596,
+        "distractor_gated_illegal_parking_fp_rate": 0.0,
+        "distractor_gated_pavement_fp_rate": 0.5062,
+        "speedbump_n": 5,
+        "speedbump_raw_pavement_fp": 1.0,
+        "speedbump_gated_pavement_fp": 0.4
+      },
+      "rad_final_test_independent": {
+        "n_roaddamages": 79,
+        "roaddamages_pavement_recall_raw": 0.962,
+        "roaddamages_pavement_recall_in_scope": 0.6076,
+        "roaddamages_as_damaged_road_pct": 0.4051,
+        "roaddamages_as_pothole_pct": 0.557,
+        "roaddamages_false_illegal_parking_rate": 0.0253,
+        "roaddamages_false_broken_sign_rate": 0.0127,
+        "roaddamages_oos_rejected_rate": 0.3797,
+        "roaddamages_mean_confidence": 0.5855,
+        "n_distractors": 358,
+        "distractor_oos_rejected_rate": 0.5084,
+        "distractor_gated_illegal_parking_fp_rate": 0.0,
+        "distractor_gated_pavement_fp_rate": 0.4441,
+        "speedbump_n": 6,
+        "speedbump_raw_pavement_fp": 0.8333,
+        "speedbump_gated_pavement_fp": 0.5
+      },
+      "rad_v2_legacy_174_identical": {
+        "n_roaddamages": 146,
+        "roaddamages_pavement_recall_raw": 0.8562,
+        "roaddamages_pavement_recall_in_scope": 0.5,
+        "roaddamages_as_damaged_road_pct": 0.3151,
+        "roaddamages_as_pothole_pct": 0.5411,
+        "roaddamages_false_illegal_parking_rate": 0.0068,
+        "roaddamages_false_broken_sign_rate": 0.137,
+        "roaddamages_oos_rejected_rate": 0.4521,
+        "roaddamages_mean_confidence": 0.5587,
+        "n_distractors": 25,
+        "distractor_oos_rejected_rate": 0.4,
+        "distractor_gated_illegal_parking_fp_rate": 0.0,
+        "distractor_gated_pavement_fp_rate": 0.52,
+        "speedbump_n": 25,
+        "speedbump_raw_pavement_fp": 0.72,
+        "speedbump_gated_pavement_fp": 0.52
+      },
+      "synthetic_low_light_stress": {
+        "kaggle_test_darkened_acc": 0.9347,
+        "kaggle_test_darkened_macro_f1": 0.7886,
+        "rad_final_darkened_pavement_recall": 0.9367,
+        "rad_final_darkened_ip_fp": 0.0253
+      }
+    }
+  }
+}

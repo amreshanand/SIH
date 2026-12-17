@@ -73,11 +73,19 @@ class RoadIssueClassifier:
         std = ckpt.get("imagenet_std", IMAGENET_STD)
         self.transform = build_inference_transform(self.image_size, mean=mean, std=std)
 
-        self.model, _ = build_model(
-            arch=self.architecture,
-            num_classes=len(self.class_names),
-            pretrained=False,
-        )
+        if self.architecture == "efficientnet_b0":
+            from models.classification.v3.models_v3 import build_v3_model
+            self.model, _ = build_v3_model(
+                arch=self.architecture,
+                num_classes=len(self.class_names),
+                pretrained=False,
+            )
+        else:
+            self.model, _ = build_model(
+                arch=self.architecture,
+                num_classes=len(self.class_names),
+                pretrained=False,
+            )
         self.model.load_state_dict(ckpt["model_state_dict"])
         self.model.eval()
         try:

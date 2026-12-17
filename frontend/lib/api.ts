@@ -147,6 +147,19 @@ export const api = {
         name: string;
         model_version: string;
         taxonomy: string;
+        deployment_status?: string;
+        classes?: string[];
+        path: string;
+        status: string;
+        available: boolean;
+        size_bytes: number;
+        note: string;
+      };
+      issue_classifier_v3_experimental?: {
+        name: string;
+        model_version: string;
+        taxonomy: string;
+        deployment_status: string;
         classes?: string[];
         path: string;
         status: string;

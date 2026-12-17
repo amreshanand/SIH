@@ -83,6 +83,8 @@ class ClassificationEvidence(BaseModel):
     compatible_yolo_classes: list[str] = Field(default_factory=list)
     compatibility_note: Optional[str] = None
     inference_time_ms: Optional[float] = None
+    deployment_status: Optional[str] = "PRODUCTION_BASELINE"
+    domain_evaluation_status: Optional[str] = None
 
 
 class ClassificationReviewRequest(BaseModel):

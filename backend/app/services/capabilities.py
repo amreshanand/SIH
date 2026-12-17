@@ -25,6 +25,7 @@ def capability_status() -> dict:
     vehicle_weights = _model_present(settings.yolo_model_path)
     defect_weights = _model_present(settings.road_damage_model_path)
     classifier_weights = _model_present(settings.classifier_v2_model_path)
+    classifier_v3_weights = _model_present(settings.classifier_v3_exp_model_path)
 
     def vehicle_status():
         if not settings.yolo_model_path:
@@ -74,6 +75,19 @@ def capability_status() -> dict:
             "live": classifier_weights,
             "model_version": "v2.0.0",
             "taxonomy": "4_class_clean_v2",
+            "deployment_status": "PRODUCTION_BASELINE",
+        },
+        "image_classification_v3_experimental": {
+            "mode": "EXPERIMENTAL" if classifier_v3_weights else "UNAVAILABLE",
+            "detail": (
+                f"Experimental V3 domain-generalized classifier ({settings.classifier_v3_exp_model_path})"
+                if classifier_v3_weights
+                else f"weights not found: {settings.classifier_v3_exp_model_path}"
+            ),
+            "live": classifier_v3_weights,
+            "model_version": "v3.0.0-experimental",
+            "taxonomy": "4_class_domain_generalized_v3",
+            "deployment_status": "EXPERIMENTAL",
         },
         "tracking": {
             "mode": "REAL",

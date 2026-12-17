@@ -126,8 +126,10 @@ async def classification_summary(db: AsyncSession = Depends(get_db)) -> dict:
 
     total_classified = 0
     out_of_scope_count = 0
+    experimental_v3_count = 0
     by_class: dict[str, int] = {}
     by_review_status: dict[str, int] = {}
+    by_model_version: dict[str, int] = {}
 
     for clf_col, meta_col in rows:
         clf = clf_col or ((meta_col or {}).get("classification") if isinstance(meta_col, dict) else None)
@@ -140,12 +142,18 @@ async def classification_summary(db: AsyncSession = Depends(get_db)) -> dict:
             out_of_scope_count += 1
         rev = str(clf.get("human_review_status") or "PENDING_REVIEW")
         by_review_status[rev] = by_review_status.get(rev, 0) + 1
+        mv = str(clf.get("model_version") or "v2.0.0")
+        by_model_version[mv] = by_model_version.get(mv, 0) + 1
+        if mv.startswith("v3") or clf.get("deployment_status") == "EXPERIMENTAL":
+            experimental_v3_count += 1
 
     return {
         "model_version": "v2.0.0",
         "taxonomy": "4_class_clean_v2",
         "total_classified_issues": total_classified,
         "out_of_scope_count": out_of_scope_count,
+        "experimental_v3_count": experimental_v3_count,
         "by_predicted_class": by_class,
         "by_human_review_status": by_review_status,
+        "by_model_version": by_model_version,
     }

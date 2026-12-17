@@ -1,8 +1,11 @@
 .venv/
 data/
 checkpoints/
+v3/checkpoints/
 artifacts/*.pt
 artifacts/**/*.pt
+v3/artifacts/*.pt
+v3/artifacts/**/*.pt
 __pycache__/
 *.pyc
 .DS_Store

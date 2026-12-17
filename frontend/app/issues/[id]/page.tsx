@@ -395,6 +395,12 @@ export default function IssueDetailPage({ params }: { params: Promise<{ id: stri
               text={issue.classification ? `${issue.classification.model_version} (${issue.classification.taxonomy})` : "4-Class V2 Not Attached"}
               variant="info"
             />
+            {issue.classification && (issue.classification.model_version.startsWith("v3") || issue.classification.deployment_status === "EXPERIMENTAL") && (
+              <Badge text="EXPERIMENTAL V3 — NOT PRODUCTION APPROVED" variant="warning" />
+            )}
+            {issue.classification && !issue.classification.model_version.startsWith("v3") && issue.classification.deployment_status !== "EXPERIMENTAL" && (
+              <Badge text="V2 Production Baseline" variant="success" />
+            )}
           </div>
           <div className="flex items-center gap-2">
             <Badge text={`YOLO Detection: ${issue.issue_type.replace(/_/g, " ")}`} variant="default" />

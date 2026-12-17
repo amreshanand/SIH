@@ -136,3 +136,52 @@ async def test_event_persists_classification_and_human_review_workflow(
     assert "issue_classifier_v2" in models_data
     assert models_data["issue_classifier_v2"]["model_version"] == "v2.0.0"
     assert models_data["issue_classifier_v2"]["taxonomy"] == "4_class_clean_v2"
+    assert "issue_classifier_v3_experimental" in models_data
+    assert models_data["issue_classifier_v3_experimental"]["deployment_status"] == "EXPERIMENTAL"
+
+    # Experimental V3 event is tracked distinctly from production V2
+    v3_evt_res = await client.post(
+        "/api/events",
+        headers=auth_header(authority_token),
+        json={
+            "event_id": "EVT-V3-EXP-0001",
+            "event_type": "LONGITUDINAL_CRACK",
+            "bus_id": bus.bus_number,
+            "severity": "MEDIUM",
+            "confidence": 0.84,
+            "latitude": 12.9816,
+            "longitude": 77.6046,
+            "metadata_json": {
+                "track_id": 77,
+                "bbox": [30, 40, 150, 160],
+                "source_model": "yolov8s-road-v1",
+                "inference_time_ms": 11.2,
+            },
+            "classification": {
+                "model_version": "v3.0.0-experimental",
+                "model_architecture": "mobilenet_v3_large",
+                "taxonomy": "4_class_domain_generalized_v3",
+                "predicted_class": "Damaged Road Issues",
+                "raw_top_class": "Damaged Road Issues",
+                "confidence": 0.86,
+                "margin": 0.62,
+                "temperature": 0.72,
+                "predictions": [
+                    {"class_name": "Damaged Road Issues", "probability": 0.86},
+                    {"class_name": "Pothole Issues", "probability": 0.08},
+                    {"class_name": "Broken Road Sign Issues", "probability": 0.04},
+                    {"class_name": "Illegal Parking Issues", "probability": 0.02},
+                ],
+                "out_of_scope": False,
+                "human_review_status": "PENDING_REVIEW",
+                "compatible_yolo_classes": ["longitudinal_crack", "transverse_crack"],
+                "deployment_status": "EXPERIMENTAL",
+                "domain_evaluation_status": "MULTI_DOMAIN_RAD_KAGGLE",
+            },
+            "source": "YOLO_REAL",
+        },
+    )
+    assert v3_evt_res.status_code == 201, v3_evt_res.text
+    summary_v3 = (await client.get("/api/analytics/classification-summary")).json()
+    assert summary_v3["experimental_v3_count"] >= 1
+    assert summary_v3["by_model_version"]["v3.0.0-experimental"] >= 1

@@ -1,0 +1,283 @@
+{
+  "version": "v3.0.0-experimental",
+  "selected_experiment": "exp_e1_mixed_domain_small",
+  "selected_checkpoint": "models/classification/v3/checkpoints/exp_e1_mixed_domain_small_best.pt",
+  "experiments": [
+    {
+      "experiment_name": "exp_a_v2_repro",
+      "architecture": "mobilenet_v3_large",
+      "aug_mode": "v2_repro",
+      "sampling_mode": "v2_balanced",
+      "use_mixed_rad": false,
+      "device_used": "mps",
+      "device_note": "Selected acceleration device: mps",
+      "best_epoch": 6,
+      "epochs_run": 11,
+      "checkpoint_path": "models/classification/v3/checkpoints/exp_a_v2_repro_best.pt",
+      "checkpoint_size_mb": 16.25,
+      "total_params": 4207156,
+      "weights_pretrained": "IMAGENET1K_V2",
+      "temperature": 0.6353,
+      "val_nll_before": 0.16541,
+      "val_nll_after": 0.12007,
+      "best_kaggle_val": {
+        "accuracy": 0.97475,
+        "macro_f1": 0.92679,
+        "weighted_f1": 0.97299,
+        "macro_recall": 0.90662,
+        "damaged_road_recall": 0.6364,
+        "per_class_recall": [
+          0.9901,
+          0.6364,
+          1.0,
+          1.0
+        ],
+        "per_class_f1": [
+          0.995,
+          0.7368,
+          1.0,
+          0.9753
+        ]
+      },
+      "best_rad_val": {
+        "rad_val_pavement_recall": 0.4561,
+        "rad_val_illegal_parking_fp": 0.4912,
+        "rad_val_speedbump_pavement_fp": 0.5248
+      },
+      "inference_latency_ms": {
+        "cpu": 4.24,
+        "mps": 1.88
+      }
+    },
+    {
+      "experiment_name": "exp_b_color_aug",
+      "architecture": "mobilenet_v3_large",
+      "aug_mode": "color_aug",
+      "sampling_mode": "v2_balanced",
+      "use_mixed_rad": false,
+      "device_used": "mps",
+      "device_note": "Selected acceleration device: mps",
+      "best_epoch": 13,
+      "epochs_run": 18,
+      "checkpoint_path": "models/classification/v3/checkpoints/exp_b_color_aug_best.pt",
+      "checkpoint_size_mb": 16.25,
+      "total_params": 4207156,
+      "weights_pretrained": "IMAGENET1K_V2",
+      "temperature": 0.6663,
+      "val_nll_before": 0.17326,
+      "val_nll_after": 0.1336,
+      "best_kaggle_val": {
+        "accuracy": 0.9798,
+        "macro_f1": 0.93827,
+        "weighted_f1": 0.9778,
+        "macro_recall": 0.90909,
+        "damaged_road_recall": 0.6364,
+        "per_class_recall": [
+          1.0,
+          0.6364,
+          1.0,
+          1.0
+        ],
+        "per_class_f1": [
+          1.0,
+          0.7778,
+          1.0,
+          0.9753
+        ]
+      },
+      "best_rad_val": {
+        "rad_val_pavement_recall": 0.6491,
+        "rad_val_illegal_parking_fp": 0.2982,
+        "rad_val_speedbump_pavement_fp": 0.6646
+      },
+      "inference_latency_ms": {
+        "cpu": 4.22,
+        "mps": 1.87
+      }
+    },
+    {
+      "experiment_name": "exp_c_domain_robust",
+      "architecture": "mobilenet_v3_large",
+      "aug_mode": "domain_robust",
+      "sampling_mode": "domain_balanced",
+      "use_mixed_rad": false,
+      "device_used": "mps",
+      "device_note": "Selected acceleration device: mps",
+      "best_epoch": 10,
+      "epochs_run": 15,
+      "checkpoint_path": "models/classification/v3/checkpoints/exp_c_domain_robust_best.pt",
+      "checkpoint_size_mb": 16.25,
+      "total_params": 4207156,
+      "weights_pretrained": "IMAGENET1K_V2",
+      "temperature": 0.6387,
+      "val_nll_before": 0.16921,
+      "val_nll_after": 0.12477,
+      "best_kaggle_val": {
+        "accuracy": 0.97475,
+        "macro_f1": 0.92645,
+        "weighted_f1": 0.97299,
+        "macro_recall": 0.90593,
+        "damaged_road_recall": 0.6364,
+        "per_class_recall": [
+          1.0,
+          0.6364,
+          1.0,
+          0.9873
+        ],
+        "per_class_f1": [
+          1.0,
+          0.7368,
+          1.0,
+          0.9689
+        ]
+      },
+      "best_rad_val": {
+        "rad_val_pavement_recall": 0.614,
+        "rad_val_illegal_parking_fp": 0.3333,
+        "rad_val_speedbump_pavement_fp": 0.6584
+      },
+      "inference_latency_ms": {
+        "cpu": 4.2,
+        "mps": 1.85
+      }
+    },
+    {
+      "experiment_name": "exp_d_mixed_domain_large",
+      "architecture": "mobilenet_v3_large",
+      "aug_mode": "domain_robust",
+      "sampling_mode": "mixed_domain",
+      "use_mixed_rad": true,
+      "device_used": "mps",
+      "device_note": "Selected acceleration device: mps",
+      "best_epoch": 14,
+      "epochs_run": 19,
+      "checkpoint_path": "models/classification/v3/checkpoints/exp_d_mixed_domain_large_best.pt",
+      "checkpoint_size_mb": 16.25,
+      "total_params": 4207156,
+      "weights_pretrained": "IMAGENET1K_V2",
+      "temperature": 0.7199,
+      "val_nll_before": 0.18647,
+      "val_nll_after": 0.15813,
+      "best_kaggle_val": {
+        "accuracy": 0.97475,
+        "macro_f1": 0.92547,
+        "weighted_f1": 0.97399,
+        "macro_recall": 0.92549,
+        "damaged_road_recall": 0.7273,
+        "per_class_recall": [
+          1.0,
+          0.7273,
+          1.0,
+          0.9747
+        ],
+        "per_class_f1": [
+          1.0,
+          0.8,
+          0.9333,
+          0.9686
+        ]
+      },
+      "best_rad_val": {
+        "rad_val_pavement_recall": 0.9825,
+        "rad_val_illegal_parking_fp": 0.0,
+        "rad_val_speedbump_pavement_fp": 0.823
+      },
+      "inference_latency_ms": {
+        "cpu": 4.21,
+        "mps": 1.88
+      }
+    },
+    {
+      "experiment_name": "exp_e1_mixed_domain_small",
+      "architecture": "mobilenet_v3_small",
+      "aug_mode": "domain_robust",
+      "sampling_mode": "mixed_domain",
+      "use_mixed_rad": true,
+      "device_used": "mps",
+      "device_note": "Selected acceleration device: mps",
+      "best_epoch": 14,
+      "epochs_run": 19,
+      "checkpoint_path": "models/classification/v3/checkpoints/exp_e1_mixed_domain_small_best.pt",
+      "checkpoint_size_mb": 5.94,
+      "total_params": 1521956,
+      "weights_pretrained": "IMAGENET1K_V1",
+      "temperature": 0.5829,
+      "val_nll_before": 0.15428,
+      "val_nll_after": 0.09947,
+      "best_kaggle_val": {
+        "accuracy": 0.98485,
+        "macro_f1": 0.95587,
+        "weighted_f1": 0.98379,
+        "macro_recall": 0.93182,
+        "damaged_road_recall": 0.7273,
+        "per_class_recall": [
+          1.0,
+          0.7273,
+          1.0,
+          1.0
+        ],
+        "per_class_f1": [
+          1.0,
+          0.8421,
+          1.0,
+          0.9814
+        ]
+      },
+      "best_rad_val": {
+        "rad_val_pavement_recall": 1.0,
+        "rad_val_illegal_parking_fp": 0.0,
+        "rad_val_speedbump_pavement_fp": 0.882
+      },
+      "inference_latency_ms": {
+        "cpu": 2.38,
+        "mps": 1.37
+      }
+    },
+    {
+      "experiment_name": "exp_e2_mixed_domain_effnet_b0",
+      "architecture": "efficientnet_b0",
+      "aug_mode": "domain_robust",
+      "sampling_mode": "mixed_domain",
+      "use_mixed_rad": true,
+      "device_used": "mps",
+      "device_note": "Selected acceleration device: mps",
+      "best_epoch": 8,
+      "epochs_run": 13,
+      "checkpoint_path": "models/classification/v3/checkpoints/exp_e2_mixed_domain_effnet_b0_best.pt",
+      "checkpoint_size_mb": 15.6,
+      "total_params": 4012672,
+      "weights_pretrained": "IMAGENET1K_V1",
+      "temperature": 0.5378,
+      "val_nll_before": 0.16586,
+      "val_nll_after": 0.1002,
+      "best_kaggle_val": {
+        "accuracy": 0.96465,
+        "macro_f1": 0.90401,
+        "weighted_f1": 0.9647,
+        "macro_recall": 0.91916,
+        "damaged_road_recall": 0.7273,
+        "per_class_recall": [
+          1.0,
+          0.7273,
+          1.0,
+          0.9494
+        ],
+        "per_class_f1": [
+          1.0,
+          0.7273,
+          0.9333,
+          0.9554
+        ]
+      },
+      "best_rad_val": {
+        "rad_val_pavement_recall": 0.9649,
+        "rad_val_illegal_parking_fp": 0.0,
+        "rad_val_speedbump_pavement_fp": 0.8416
+      },
+      "inference_latency_ms": {
+        "cpu": 7.64,
+        "mps": 2.57
+      }
+    }
+  ]
+}

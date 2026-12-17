@@ -1,0 +1,191 @@
+{
+  "experiment_name": "exp_a_v2_repro",
+  "architecture": "mobilenet_v3_large",
+  "aug_mode": "v2_repro",
+  "sampling_mode": "v2_balanced",
+  "use_mixed_rad": false,
+  "device_used": "mps",
+  "device_note": "Selected acceleration device: mps",
+  "best_epoch": 6,
+  "epochs_run": 11,
+  "checkpoint_path": "models/classification/v3/checkpoints/exp_a_v2_repro_best.pt",
+  "checkpoint_size_mb": 16.25,
+  "total_params": 4207156,
+  "weights_pretrained": "IMAGENET1K_V2",
+  "temperature": 0.6353,
+  "val_nll_before": 0.16541,
+  "val_nll_after": 0.12007,
+  "best_kaggle_val": {
+    "accuracy": 0.97475,
+    "macro_f1": 0.92679,
+    "weighted_f1": 0.97299,
+    "macro_recall": 0.90662,
+    "damaged_road_recall": 0.6364,
+    "per_class_recall": [
+      0.9901,
+      0.6364,
+      1.0,
+      1.0
+    ],
+    "per_class_f1": [
+      0.995,
+      0.7368,
+      1.0,
+      0.9753
+    ]
+  },
+  "best_rad_val": {
+    "rad_val_pavement_recall": 0.4561,
+    "rad_val_illegal_parking_fp": 0.4912,
+    "rad_val_speedbump_pavement_fp": 0.5248
+  },
+  "inference_latency_ms": {
+    "cpu": 4.24,
+    "mps": 1.88
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "stage": 1,
+      "train_loss": 0.65247,
+      "kaggle_val_acc": 0.87374,
+      "kaggle_val_macro_f1": 0.72562,
+      "kaggle_val_damaged_recall": 0.7273,
+      "rad_val_pavement_recall": 0.5263,
+      "rad_val_illegal_parking_fp": 0.4035,
+      "rad_val_speedbump_fp": 0.5311,
+      "selection_score": 0.72562,
+      "duration_sec": 8.05
+    },
+    {
+      "epoch": 2,
+      "stage": 1,
+      "train_loss": 0.454,
+      "kaggle_val_acc": 0.87374,
+      "kaggle_val_macro_f1": 0.75784,
+      "kaggle_val_damaged_recall": 0.9091,
+      "rad_val_pavement_recall": 0.5263,
+      "rad_val_illegal_parking_fp": 0.4211,
+      "rad_val_speedbump_fp": 0.4938,
+      "selection_score": 0.75784,
+      "duration_sec": 7.82
+    },
+    {
+      "epoch": 3,
+      "stage": 1,
+      "train_loss": 0.39389,
+      "kaggle_val_acc": 0.88384,
+      "kaggle_val_macro_f1": 0.76127,
+      "kaggle_val_damaged_recall": 0.8182,
+      "rad_val_pavement_recall": 0.5088,
+      "rad_val_illegal_parking_fp": 0.4561,
+      "rad_val_speedbump_fp": 0.4565,
+      "selection_score": 0.76127,
+      "duration_sec": 7.7
+    },
+    {
+      "epoch": 4,
+      "stage": 1,
+      "train_loss": 0.36371,
+      "kaggle_val_acc": 0.90404,
+      "kaggle_val_macro_f1": 0.77888,
+      "kaggle_val_damaged_recall": 0.7273,
+      "rad_val_pavement_recall": 0.2105,
+      "rad_val_illegal_parking_fp": 0.7368,
+      "rad_val_speedbump_fp": 0.1491,
+      "selection_score": 0.77888,
+      "duration_sec": 7.91
+    },
+    {
+      "epoch": 5,
+      "stage": 2,
+      "train_loss": 0.33459,
+      "kaggle_val_acc": 0.97475,
+      "kaggle_val_macro_f1": 0.92001,
+      "kaggle_val_damaged_recall": 0.6364,
+      "rad_val_pavement_recall": 0.614,
+      "rad_val_illegal_parking_fp": 0.3333,
+      "rad_val_speedbump_fp": 0.6925,
+      "selection_score": 0.92001,
+      "duration_sec": 12.6
+    },
+    {
+      "epoch": 6,
+      "stage": 2,
+      "train_loss": 0.30887,
+      "kaggle_val_acc": 0.97475,
+      "kaggle_val_macro_f1": 0.92679,
+      "kaggle_val_damaged_recall": 0.6364,
+      "rad_val_pavement_recall": 0.4561,
+      "rad_val_illegal_parking_fp": 0.4912,
+      "rad_val_speedbump_fp": 0.5248,
+      "selection_score": 0.92679,
+      "duration_sec": 12.23
+    },
+    {
+      "epoch": 7,
+      "stage": 2,
+      "train_loss": 0.27992,
+      "kaggle_val_acc": 0.96465,
+      "kaggle_val_macro_f1": 0.89195,
+      "kaggle_val_damaged_recall": 0.6364,
+      "rad_val_pavement_recall": 0.3158,
+      "rad_val_illegal_parking_fp": 0.6491,
+      "rad_val_speedbump_fp": 0.3168,
+      "selection_score": 0.89195,
+      "duration_sec": 12.96
+    },
+    {
+      "epoch": 8,
+      "stage": 2,
+      "train_loss": 0.26556,
+      "kaggle_val_acc": 0.9596,
+      "kaggle_val_macro_f1": 0.88907,
+      "kaggle_val_damaged_recall": 0.6364,
+      "rad_val_pavement_recall": 0.2456,
+      "rad_val_illegal_parking_fp": 0.7018,
+      "rad_val_speedbump_fp": 0.2919,
+      "selection_score": 0.88907,
+      "duration_sec": 12.83
+    },
+    {
+      "epoch": 9,
+      "stage": 2,
+      "train_loss": 0.25719,
+      "kaggle_val_acc": 0.97475,
+      "kaggle_val_macro_f1": 0.92001,
+      "kaggle_val_damaged_recall": 0.6364,
+      "rad_val_pavement_recall": 0.2105,
+      "rad_val_illegal_parking_fp": 0.7719,
+      "rad_val_speedbump_fp": 0.2919,
+      "selection_score": 0.92001,
+      "duration_sec": 12.56
+    },
+    {
+      "epoch": 10,
+      "stage": 2,
+      "train_loss": 0.25772,
+      "kaggle_val_acc": 0.97475,
+      "kaggle_val_macro_f1": 0.92001,
+      "kaggle_val_damaged_recall": 0.6364,
+      "rad_val_pavement_recall": 0.3158,
+      "rad_val_illegal_parking_fp": 0.5965,
+      "rad_val_speedbump_fp": 0.3075,
+      "selection_score": 0.92001,
+      "duration_sec": 12.58
+    },
+    {
+      "epoch": 11,
+      "stage": 2,
+      "train_loss": 0.24834,
+      "kaggle_val_acc": 0.9697,
+      "kaggle_val_macro_f1": 0.91717,
+      "kaggle_val_damaged_recall": 0.6364,
+      "rad_val_pavement_recall": 0.2807,
+      "rad_val_illegal_parking_fp": 0.6491,
+      "rad_val_speedbump_fp": 0.441,
+      "selection_score": 0.91717,
+      "duration_sec": 12.28
+    }
+  ]
+}

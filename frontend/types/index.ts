@@ -53,6 +53,8 @@ export interface ClassificationEvidence {
   compatible_yolo_classes: string[];
   compatibility_note?: string | null;
   inference_time_ms?: number | null;
+  deployment_status?: string | null;
+  domain_evaluation_status?: string | null;
 }
 
 export interface ClassificationSummary {
@@ -60,8 +62,10 @@ export interface ClassificationSummary {
   taxonomy: string;
   total_classified_issues: number;
   out_of_scope_count: number;
+  experimental_v3_count?: number;
   by_predicted_class: Record<string, number>;
   by_human_review_status: Record<string, number>;
+  by_model_version?: Record<string, number>;
 }
 
 export interface Event {
@@ -299,7 +303,12 @@ export interface SystemHealth {
   timestamp: number;
   database: { status: string; latency_ms: number };
   postgis?: { status: string };
-  models?: { vehicle_model: boolean; road_damage_model: boolean; issue_classifier_v2?: boolean };
+  models?: {
+    vehicle_model: boolean;
+    road_damage_model: boolean;
+    issue_classifier_v2?: boolean;
+    issue_classifier_v3_experimental?: boolean;
+  };
   operational_state?: string;
   ai_mode: string;
   gps_mode: string;

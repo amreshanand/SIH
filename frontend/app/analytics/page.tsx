@@ -643,6 +643,21 @@ export default function AnalyticsPage() {
             <div className="text-[11px] text-amber-700 font-medium">
               Out-of-Scope Flagged: {classificationSummary?.out_of_scope_count ?? 0}
             </div>
+            {(classificationSummary?.experimental_v3_count ?? 0) > 0 && (
+              <div className="text-[11px] text-purple-700 font-semibold">
+                Experimental V3 Records (Not Prod Approved): {classificationSummary?.experimental_v3_count}
+              </div>
+            )}
+            {classificationSummary?.by_model_version && Object.keys(classificationSummary.by_model_version).length > 0 && (
+              <div className="pt-1 border-t border-slate-200 space-y-0.5 text-[11px] text-slate-600">
+                {Object.entries(classificationSummary.by_model_version).map(([ver, cnt]) => (
+                  <div key={ver} className="flex justify-between">
+                    <span className="font-mono">{ver}</span>
+                    <span className="font-mono font-semibold">{cnt}</span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
           <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
             <div className="text-[10px] uppercase font-bold tracking-wider text-slate-500">Predicted Classes</div>

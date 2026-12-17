@@ -1,0 +1,9 @@
+{
+  "model_version": "v3.0.0-experimental",
+  "deployment_status": "EXPERIMENTAL",
+  "selected_experiment": "exp_e1_mixed_domain_small",
+  "architecture": "mobilenet_v3_small",
+  "temperature": 0.5829,
+  "recommended_conf_threshold": 0.45,
+  "recommended_margin_threshold": 0.1
+}

@@ -1,0 +1,14 @@
+{
+  "class_names": [
+    "Broken Road Sign Issues",
+    "Damaged Road Issues",
+    "Illegal Parking Issues",
+    "Pothole Issues"
+  ],
+  "class_to_idx": {
+    "Broken Road Sign Issues": 0,
+    "Damaged Road Issues": 1,
+    "Illegal Parking Issues": 2,
+    "Pothole Issues": 3
+  }
+}

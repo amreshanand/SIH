@@ -1,4 +1,5 @@
 """System health + truthful capability status endpoints."""
+from pathlib import Path
 import time
 
 from fastapi import APIRouter, Depends
@@ -48,32 +49,47 @@ async def system_spatial(db: AsyncSession = Depends(get_db)) -> dict:
     }
 
 
+REPO_ROOT = Path(__file__).resolve().parents[3]
+
+
+def _resolve_model_path(raw_path: str) -> Path:
+    p = Path(raw_path)
+    if p.exists():
+        return p
+    return REPO_ROOT / p
+
+
 @router.get("/api/system/models")
 async def system_models() -> dict:
-    import os
-    yolo_exists = os.path.exists(settings.yolo_model_path)
-    road_damage_exists = os.path.exists(settings.road_damage_model_path)
-    classifier_exists = os.path.exists(settings.classifier_v2_model_path)
+    yolo_path = _resolve_model_path(settings.yolo_model_path)
+    road_damage_path = _resolve_model_path(settings.road_damage_model_path)
+    classifier_path = _resolve_model_path(settings.classifier_v2_model_path)
+    classifier_v3_path = _resolve_model_path(settings.classifier_v3_exp_model_path)
+    yolo_exists = yolo_path.exists()
+    road_damage_exists = road_damage_path.exists()
+    classifier_exists = classifier_path.exists()
+    classifier_v3_exists = classifier_v3_path.exists()
     return {
         "vehicle_model": {
             "name": "YOLOv8 Nano (COCO)",
             "path": settings.yolo_model_path,
             "status": "ready" if yolo_exists else "missing",
             "available": yolo_exists,
-            "size_bytes": os.path.getsize(settings.yolo_model_path) if yolo_exists else 0,
+            "size_bytes": yolo_path.stat().st_size if yolo_exists else 0,
         },
         "road_damage_model": {
             "name": "Urban Road Damage (RDD2022)",
             "path": settings.road_damage_model_path,
             "status": "ready" if road_damage_exists else "missing",
             "available": road_damage_exists,
-            "size_bytes": os.path.getsize(settings.road_damage_model_path) if road_damage_exists else 0,
+            "size_bytes": road_damage_path.stat().st_size if road_damage_exists else 0,
             "note": "Road damage AI inference is available." if road_damage_exists else "Model weights not found. Real AI road-damage inference is UNAVAILABLE.",
         },
         "issue_classifier_v2": {
             "name": "Road-Issue 4-Class Image Classifier (V2)",
             "model_version": "v2.0.0",
             "taxonomy": "4_class_clean_v2",
+            "deployment_status": "PRODUCTION_BASELINE",
             "classes": [
                 "Broken Road Sign Issues",
                 "Damaged Road Issues",
@@ -83,8 +99,29 @@ async def system_models() -> dict:
             "path": settings.classifier_v2_model_path,
             "status": "ready" if classifier_exists else "missing",
             "available": classifier_exists,
-            "size_bytes": os.path.getsize(settings.classifier_v2_model_path) if classifier_exists else 0,
+            "size_bytes": classifier_path.stat().st_size if classifier_exists else 0,
             "note": "Auxiliary 4-class image-level classifier active (separate from 9-class YOLO detector)." if classifier_exists else "Classifier V2 artifact not found.",
+        },
+        "issue_classifier_v3_experimental": {
+            "name": "Road-Issue 4-Class Domain-Generalized Classifier (V3 Experimental)",
+            "model_version": "v3.0.0-experimental",
+            "taxonomy": "4_class_domain_generalized_v3",
+            "deployment_status": "EXPERIMENTAL",
+            "classes": [
+                "Broken Road Sign Issues",
+                "Damaged Road Issues",
+                "Illegal Parking Issues",
+                "Pothole Issues",
+            ],
+            "path": settings.classifier_v3_exp_model_path,
+            "status": "experimental" if classifier_v3_exists else "missing",
+            "available": classifier_v3_exists,
+            "size_bytes": classifier_v3_path.stat().st_size if classifier_v3_exists else 0,
+            "note": (
+                "Experimental V3 domain-generalized classifier ready for shadow/eval only (NOT production approved; V2 remains default)."
+                if classifier_v3_exists
+                else "Experimental V3 artifact not yet exported."
+            ),
         },
     }
 
@@ -114,9 +151,10 @@ async def system_health(db: AsyncSession = Depends(get_db)) -> dict:
     from backend.app.services.capabilities import capability_status, pipeline_mode
     from backend.app.services.operational_state import compute_operational_state
 
-    vehicle_model_available = os.path.exists(settings.yolo_model_path)
-    road_damage_model_available = os.path.exists(settings.road_damage_model_path)
-    classifier_v2_available = os.path.exists(settings.classifier_v2_model_path)
+    vehicle_model_available = _resolve_model_path(settings.yolo_model_path).exists()
+    road_damage_model_available = _resolve_model_path(settings.road_damage_model_path).exists()
+    classifier_v2_available = _resolve_model_path(settings.classifier_v2_model_path).exists()
+    classifier_v3_available = _resolve_model_path(settings.classifier_v3_exp_model_path).exists()
     any_model = vehicle_model_available or road_damage_model_available
     gps_simulated = str(settings.gps_mode).lower() == "simulated"
 
@@ -141,6 +179,7 @@ async def system_health(db: AsyncSession = Depends(get_db)) -> dict:
             "vehicle_model": vehicle_model_available,
             "road_damage_model": road_damage_model_available,
             "issue_classifier_v2": classifier_v2_available,
+            "issue_classifier_v3_experimental": classifier_v3_available,
         },
         "operational_state": operational_state,
         "ai_state": "LIVE" if any_model else "UNAVAILABLE",
