@@ -165,7 +165,7 @@ export default function Dashboard() {
   const [incidents, setIncidents] = useState<Incident[]>(DEFAULT_DEMO_INCIDENTS);
   const [feedTab, setFeedTab] = useState<"issues" | "live" | "events">("issues");
   const [searchTerm, setSearchTerm] = useState("");
-  const { messages, connected } = useWebSocket("events");
+  const { messages, connected, messageSeq } = useWebSocket("events");
   const statsIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   const liveEvents = useMemo<LiveEvent[]>(() => {
@@ -178,8 +178,6 @@ export default function Dashboard() {
       road_name: (e.metadata_json as Record<string, unknown>)?.road_name as string | undefined,
     }));
   }, [messages]);
-
-  const activeIssues = useMemo(() => issues.filter((i) => i.status !== "RESOLVED"), [issues]);
 
   const refreshStats = useCallback(() => {
     api.getDashboardStats().then((res) => {
@@ -209,8 +207,8 @@ export default function Dashboard() {
   }, [refreshStats]);
 
   useEffect(() => {
-    if (messages.length > 0) refreshStats();
-  }, [messages.length, refreshStats]);
+    if (messageSeq > 0) refreshStats();
+  }, [messageSeq, refreshStats]);
 
   const filteredIssues = useMemo(() => {
     if (!searchTerm.trim()) return issues;

@@ -2,13 +2,75 @@ export const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:800
 const TOKEN_KEY = "urbansense_token";
 const USER_KEY = "urbansense_user";
 
-export function getEvidenceImageUrl(url: string | null | undefined): string {
-  if (!url) return "";
-  if (url.startsWith("http://") || url.startsWith("https://") || url.startsWith("data:")) {
-    return url;
+function normalizeApiOrigin(baseUrl: string): string {
+  return baseUrl.trim().replace(/\/+$/, "").replace(/\/api$/, "");
+}
+
+/**
+ * Resolve an evidence URL safely against the backend's `/data/evidence` static mount.
+ * Rejects dangerous URL schemes and path traversal while supporting legacy `/evidence/...`
+ * paths and configured production `API_BASE` values.
+ */
+export function getEvidenceImageUrl(
+  url: string | null | undefined,
+  apiBase: string = API_BASE
+): string {
+  if (typeof url !== "string") return "";
+
+  const sanitized = url.replace(/[\u0000-\u001F\u007F]+/g, "").trim();
+  if (!sanitized || sanitized.includes("\\") || sanitized.startsWith("//")) {
+    return "";
   }
-  const cleanPath = url.startsWith("/") ? url.slice(1) : url;
-  return `${API_BASE}/${cleanPath}`;
+
+  const lower = sanitized.toLowerCase();
+  if (
+    lower.startsWith("javascript:") ||
+    lower.startsWith("vbscript:") ||
+    lower.startsWith("file:") ||
+    lower.startsWith("data:")
+  ) {
+    return "";
+  }
+
+  if (lower.startsWith("http://") || lower.startsWith("https://")) {
+    try {
+      const parsed = new URL(sanitized);
+      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+        return "";
+      }
+      if (parsed.pathname.split("/").some((seg) => seg === "..")) {
+        return "";
+      }
+      return parsed.toString();
+    } catch {
+      return "";
+    }
+  }
+
+  // Reject any explicit non-http(s) scheme (e.g. ftp:, blob:, custom:)
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(sanitized)) {
+    return "";
+  }
+
+  const rel = sanitized.replace(/^\/+/, "");
+  if (!rel || rel.split("/").some((seg) => seg === "..")) {
+    return "";
+  }
+
+  let normalizedPath: string;
+  if (rel.startsWith("data/evidence/")) {
+    normalizedPath = `/${rel}`;
+  } else if (rel.startsWith("api/data/evidence/")) {
+    normalizedPath = `/data/evidence/${rel.slice("api/data/evidence/".length)}`;
+  } else if (rel.startsWith("evidence/")) {
+    // Normalize historical `/evidence/...` paths onto backend's `/data/evidence` mount
+    normalizedPath = `/data/evidence/${rel.slice("evidence/".length)}`;
+  } else {
+    normalizedPath = `/data/evidence/${rel}`;
+  }
+
+  const origin = normalizeApiOrigin(apiBase);
+  return origin ? `${origin}${normalizedPath}` : normalizedPath;
 }
 
 export interface AuthUser {
@@ -48,7 +110,6 @@ async function fetchAPI<T>(path: string, options: FetchOptions = {}): Promise<T>
     if (token) {
       mergedHeaders["Authorization"] = `Bearer ${token}`;
     }
-    mergedHeaders["X-API-Key"] = process.env.NEXT_PUBLIC_EDGE_API_KEY || "urbansense-edge-key-change-me";
   }
 
   const controller = new AbortController();
@@ -81,6 +142,7 @@ async function fetchAPI<T>(path: string, options: FetchOptions = {}): Promise<T>
     if (res.status === 401 && typeof window !== "undefined") {
       window.localStorage.removeItem(TOKEN_KEY);
       window.localStorage.removeItem(USER_KEY);
+      window.dispatchEvent(new Event("auth-changed"));
     }
     throw new APIError(res.status, detail);
   }

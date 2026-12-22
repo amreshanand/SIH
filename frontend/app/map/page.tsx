@@ -3,6 +3,19 @@
 import { useEffect, useState, useRef, useCallback } from "react";
 import type * as Leaflet from "leaflet";
 import { api } from "@/lib/api";
+import { safeHref } from "@/lib/sanitize";
+import {
+  buildBusPopupElement,
+  buildChunkMarkerElement,
+  buildChunkPopupElement,
+  buildChunkTooltipElement,
+  buildEventMarkerElement,
+  buildEventPopupElement,
+  buildIssueMarkerElement,
+  buildIssuePopupElement,
+  buildRouteTooltipElement,
+  buildStopPopupElement,
+} from "@/lib/mapPopups";
 import { Event, Issue, Bus, BusLocation, RouteResponse, RouteStop, RoadChunk, RoadChunksSummary } from "@/types";
 import { Card, CardHeader } from "@/components/ui/Card";
 import Link from "next/link";
@@ -186,27 +199,36 @@ export default function MapPage() {
       .finally(() => setManifestLoading(false));
   }, [selectedManifestChunkId]);
 
-  // Global window functions for popup interactive buttons
+  const dispatchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   useEffect(() => {
-    (window as any).__dispatchChunk = async (chunkId: string) => {
+    return () => {
+      if (dispatchTimerRef.current) {
+        clearTimeout(dispatchTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleDispatchChunk = useCallback(
+    async (chunkId: string) => {
+      if (dispatchTimerRef.current) {
+        clearTimeout(dispatchTimerRef.current);
+      }
       try {
         const res = await api.dispatchChunk(chunkId);
         setDispatchMessage(`✅ ${res.message} (Work Order: ${res.work_order_id})`);
         fetchMapData();
-        setTimeout(() => setDispatchMessage(null), 6000);
       } catch (e: any) {
         setDispatchMessage(`⚠️ Dispatch failed: ${e?.message || e}`);
-        setTimeout(() => setDispatchMessage(null), 6000);
       }
-    };
-    (window as any).__viewChunkManifest = (chunkId: string) => {
-      setSelectedManifestChunkId(chunkId);
-    };
-    return () => {
-      delete (window as any).__dispatchChunk;
-      delete (window as any).__viewChunkManifest;
-    };
-  }, [fetchMapData]);
+      dispatchTimerRef.current = setTimeout(() => setDispatchMessage(null), 6000);
+    },
+    [fetchMapData]
+  );
+
+  const handleViewChunkManifest = useCallback((chunkId: string) => {
+    setSelectedManifestChunkId(chunkId);
+  }, []);
 
   useEffect(() => {
     if (!mapReady) return;
@@ -249,7 +271,7 @@ export default function MapPage() {
           dashArray: isSelected ? undefined : "6 4",
         })
           .addTo(map)
-          .bindTooltip(label, { permanent: false, sticky: true });
+          .bindTooltip(buildRouteTooltipElement(document, label), { permanent: false, sticky: true });
 
         routeLayersRef.current.push(polyline);
 
@@ -265,13 +287,7 @@ export default function MapPage() {
             fillOpacity: isSelected ? 0.95 : 0.35,
           })
             .addTo(map)
-            .bindPopup(
-              `<div style="font-family:system-ui;min-width:140px">
-                <b style="font-size:12px;color:#111">${stop.name}</b><br/>
-                <span style="font-size:10px;color:#555">Route: ${label}</span><br/>
-                <span style="font-size:10px;color:#888">${stop.lat.toFixed(4)}, ${stop.lon.toFixed(4)}</span>
-              </div>`
-            );
+            .bindPopup(buildStopPopupElement(document, stop, label));
 
           routeLayersRef.current.push(circle as unknown as Leaflet.Polyline);
         });
@@ -300,22 +316,15 @@ export default function MapPage() {
         groupBySpot(events, snapPrecision).forEach((g) => {
           const color = SEVERITY_COLORS[topSeverity(g.items)] || "#888";
           const count = g.items.length;
-          const html =
-            count === 1
-              ? `<div style="width:14px;height:14px;border-radius:50%;background:${color};border:2px solid white;box-shadow:0 1px 4px rgba(0,0,0,0.5);"></div>`
-              : `<div style="width:22px;height:22px;border-radius:50%;background:${color};border:2px solid white;box-shadow:0 1px 4px rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;color:white;font-size:10px;font-weight:bold;">${count}</div>`;
-          const icon = L.divIcon({ className: "custom-marker", html, iconSize: count === 1 ? [14, 14] : [22, 22], iconAnchor: count === 1 ? [7, 7] : [11, 11] });
-          const title = count === 1 ? g.items[0].event_type : `${count} events`;
-          const popupRows = g.items.slice(0, 8).map((e) =>
-            `<div style="font-size:10px;border-top:1px solid #eee;padding-top:3px;margin-top:3px;">
-              <b>${e.event_type}</b> <span style="color:#888">${e.event_id}</span><br/>
-              Confidence: ${(e.confidence * 100).toFixed(0)}% · Severity: ${e.severity}<br/>
-              <span style="color:#999">${new Date(e.created_at).toLocaleString()}</span>
-            </div>`
-          ).join("");
-          const marker = L.marker([g.lat, g.lon], { icon }).addTo(map).bindPopup(
-            `<div style="min-width:200px"><b style="font-size:12px">${title}</b>${popupRows}${g.items.length > 8 ? `<div style="font-size:10px;color:#888;margin-top:3px;">… +${g.items.length - 8} more</div>` : ""}</div>`
-          );
+          const icon = L.divIcon({
+            className: "custom-marker",
+            html: buildEventMarkerElement(document, color, count),
+            iconSize: count === 1 ? [14, 14] : [22, 22],
+            iconAnchor: count === 1 ? [7, 7] : [11, 11],
+          });
+          const marker = L.marker([g.lat, g.lon], { icon })
+            .addTo(map)
+            .bindPopup(buildEventPopupElement(document, g.items));
           markersRef.current.push(marker);
         });
       }
@@ -329,30 +338,17 @@ export default function MapPage() {
           const count       = g.items.length;
           const emoji       = ISSUE_ICON[topItem.issue_type] || ISSUE_ICON.DEFAULT;
 
-          // Build a shaped marker with colored border by status & emoji icon
           const size = count === 1 ? 26 : 30;
-          const badge = count > 1 ? `<div style="position:absolute;top:-6px;right:-6px;background:#ef4444;color:white;border-radius:50%;width:14px;height:14px;font-size:8px;font-weight:bold;display:flex;align-items:center;justify-content:center;border:1.5px solid white">${count}</div>` : "";
-          const html = `<div style="position:relative;width:${size}px;height:${size}px;border-radius:6px;background:${sevColor}22;border:2.5px solid ${statusColor};box-shadow:0 2px 6px rgba(0,0,0,0.45);display:flex;align-items:center;justify-content:center;font-size:${count === 1 ? 14 : 12}px;">${emoji}${badge}</div>`;
+          const icon = L.divIcon({
+            className: "custom-marker",
+            html: buildIssueMarkerElement(document, emoji, statusColor, sevColor, count),
+            iconSize: [size, size],
+            iconAnchor: [size / 2, size / 2],
+          });
 
-          const icon = L.divIcon({ className: "custom-marker", html, iconSize: [size, size], iconAnchor: [size / 2, size / 2] });
-
-          const popupRows = g.items.slice(0, 8).map((i) =>
-            `<div style="font-size:10px;border-top:1px solid #eee;padding-top:4px;margin-top:4px;">
-              <b style="color:${STATUS_COLORS[i.status] || '#333'}">${i.status}</b> — <b>${i.issue_type.replaceAll("_"," ")}</b><br/>
-              <span style="color:#555">${i.issue_id}</span> · Dept: ${i.department || "N/A"}<br/>
-              Severity: <b style="color:${SEVERITY_COLORS[i.severity] || '#333'}">${i.severity}</b> · Obs: ${i.observation_count}<br/>
-              ${(i as any).metadata_json?.title ? `<span style="color:#888;font-style:italic">${(i as any).metadata_json.title}</span><br/>` : ""}
-              <a href="/issues/${i.id}" style="color:#3b82f6;font-weight:600">View Details →</a>
-            </div>`
-          ).join("");
-
-          const marker = L.marker([g.lat, g.lon], { icon }).addTo(map).bindPopup(
-            `<div style="min-width:220px;font-family:system-ui">
-              <b style="font-size:12px">${count === 1 ? topItem.issue_type.replaceAll("_"," ") : `${count} issues at this spot`}</b>
-              ${popupRows}
-              ${g.items.length > 8 ? `<div style="font-size:10px;color:#888;margin-top:3px;">… +${g.items.length - 8} more</div>` : ""}
-            </div>`
-          );
+          const marker = L.marker([g.lat, g.lon], { icon })
+            .addTo(map)
+            .bindPopup(buildIssuePopupElement(document, g.items, STATUS_COLORS, SEVERITY_COLORS));
           markersRef.current.push(marker);
         });
       }
@@ -361,31 +357,16 @@ export default function MapPage() {
       if (activeLayer === "buses") {
         busLocations.forEach((b) => {
           if (b.latitude === null || b.longitude === null) return;
+          const busLat = b.latitude;
+          const busLon = b.longitude;
           const icon = L.divIcon({
             className: "custom-marker",
             html: `<div style="width:24px;height:24px;border-radius:50%;background:#2563eb;border:2px solid white;box-shadow:0 1px 4px rgba(0,0,0,0.3);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:bold;color:white;font-family:system-ui">BUS</div>`,
             iconSize: [24, 24], iconAnchor: [12, 12],
           });
-          const isSimulated = b.source === "SIMULATED";
-          const speedLabel = b.speed != null ? `${b.speed.toFixed(1)} km/h` : "N/A";
-          const headingLabel = b.heading != null ? `${b.heading.toFixed(0)}°` : "N/A";
-          const timeLabel = b.last_updated ? new Date(b.last_updated).toLocaleTimeString() : "N/A";
-          const marker = L.marker([b.latitude, b.longitude], { icon }).addTo(map).bindPopup(
-            `<div style="min-width:190px;font-family:system-ui">
-              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
-                <b style="font-size:13px;color:#111">${b.bus_number}</b>
-                <span style="font-size:9px;padding:2px 6px;border-radius:4px;background:${b.status === "ACTIVE" ? "#22c55e20" : "#ef444420"};color:${b.status === "ACTIVE" ? "#16a34a" : "#dc2626"};font-weight:600">${b.status}</span>
-              </div>
-              <div style="font-size:10px;color:#555;line-height:1.6">
-                <div><b>GPS:</b> ${b.latitude.toFixed(4)}, ${b.longitude.toFixed(4)}</div>
-                <div><b>Speed:</b> ${speedLabel} | <b>Heading:</b> ${headingLabel}</div>
-                <div><b>Last Update:</b> ${timeLabel}</div>
-                <div style="margin-top:4px;padding-top:4px;border-top:1px solid #eee">
-                  <b>Source:</b> <span style="color:${isSimulated ? "#d97706" : "#2563eb"};font-weight:600">${b.source || "N/A"}</span>
-                </div>
-              </div>
-            </div>`
-          );
+          const marker = L.marker([busLat, busLon], { icon })
+            .addTo(map)
+            .bindPopup(buildBusPopupElement(document, { ...b, latitude: busLat, longitude: busLon }));
           markersRef.current.push(marker);
         });
       }
@@ -413,10 +394,7 @@ export default function MapPage() {
           }).addTo(map);
 
           polyline.bindTooltip(
-            `<div style="font-family:system-ui">
-              <b>${chunk.chunk_id}</b> · ${chunk.chainage}<br/>
-              <span style="color:${color};font-weight:bold">PCI Health: ${chunk.health_score}/100</span> · ${chunk.active_issues_count} defects
-            </div>`,
+            buildChunkTooltipElement(document, chunk, color),
             { sticky: true }
           );
 
@@ -425,80 +403,27 @@ export default function MapPage() {
           });
           chunkPolylinesRef.current.set(chunk.chunk_id, polyline);
 
-          // Defect breakdown badges
-          const defectBadges = Object.entries(chunk.issue_types || {})
-            .map(([type, cnt]) => `<span style="font-size:9px;background:#f1f5f9;color:#334155;padding:2px 5px;border-radius:4px;border:1px solid #cbd5e1;font-weight:600">${type.replace(/_/g," ")}: ${cnt}</span>`)
-            .join(" ");
+          const popupHandlers = {
+            onDispatchChunk: handleDispatchChunk,
+            onViewChunkManifest: handleViewChunkManifest,
+          };
 
-          const previewList = (chunk.issues_preview || []).slice(0, 4).map((iss) =>
-            `<div style="font-size:10px;padding:3px 0;border-top:1px solid #f1f5f9;display:flex;justify-content:space-between;align-items:center;">
-              <span style="font-weight:600;color:#1e293b">${iss.issue_id}</span>
-              <span style="color:${SEVERITY_COLORS[iss.severity] || '#64748b'};font-weight:bold;font-size:9px;">${iss.severity}</span>
-            </div>`
-          ).join("");
-
-          const popupContent = `
-            <div style="min-width:240px;font-family:system-ui;padding:2px">
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-                <b style="font-size:13px;color:#0f172a;font-family:monospace">${chunk.chunk_id}</b>
-                <span style="font-size:9px;font-weight:bold;padding:2px 6px;border-radius:9999px;background:${color}20;color:${color};border:1px solid ${color}">
-                  ${chunk.status} · PCI ${chunk.health_score}
-                </span>
-              </div>
-              <div style="font-size:11px;font-weight:600;color:#334155;margin-bottom:2px">${chunk.chunk_name}</div>
-              <div style="font-size:10px;color:#64748b;margin-bottom:6px">Chainage: <b>${chunk.chainage}</b> (500m segment) · Ward: ${chunk.ward}</div>
-              
-              <div style="margin-bottom:6px;background:#f8fafc;padding:5px;border-radius:6px;border:1px solid #e2e8f0;">
-                <div style="display:flex;justify-content:space-between;font-size:10px;margin-bottom:2px">
-                  <span style="color:#64748b">Pavement Condition:</span>
-                  <b style="color:${color}">${chunk.health_score}/100</b>
-                </div>
-                <div style="height:5px;width:100%;background:#e2e8f0;border-radius:3px;overflow:hidden">
-                  <div style="height:100%;width:${chunk.health_score}%;background:${color}"></div>
-                </div>
-              </div>
-
-              <div style="font-size:10px;color:#475569;margin-bottom:4px">
-                <b>${chunk.active_issues_count}</b> active defects detected in this 500m segment
-              </div>
-              ${defectBadges ? `<div style="display:flex;flex-wrap:wrap;gap:3px;margin-bottom:6px">${defectBadges}</div>` : ""}
-              ${previewList ? `<div style="margin-bottom:8px">${previewList}</div>` : ""}
-
-              <div style="display:flex;flex-direction:column;gap:4px;margin-top:6px;">
-                <a href="/issues?chunk=${chunk.chunk_id}" style="display:block;text-align:center;background:#2563eb;color:white;text-decoration:none;font-size:10px;font-weight:bold;padding:5px 8px;border-radius:5px">
-                  Filter All Issues in This Chunk →
-                </a>
-                ${chunk.active_issues_count > 0 ? `
-                  <button onclick="window.__dispatchChunk('${chunk.chunk_id}')" style="background:#059669;color:white;border:none;font-size:10px;font-weight:bold;padding:5px 8px;border-radius:5px;cursor:pointer">
-                    ⚡ Dispatch Remediation Work Order
-                  </button>
-                ` : ''}
-                <button onclick="window.__viewChunkManifest('${chunk.chunk_id}')" style="background:#475569;color:white;border:none;font-size:10px;font-weight:bold;padding:5px 8px;border-radius:5px;cursor:pointer">
-                  📋 Engineering Pavement Manifest
-                </button>
-              </div>
-            </div>
-          `;
-          polyline.bindPopup(popupContent);
+          polyline.bindPopup(
+            buildChunkPopupElement(document, chunk, color, SEVERITY_COLORS, popupHandlers)
+          );
           markersRef.current.push(polyline);
 
           // If defects exist, put a pill/pin marker at the chunk center
           if (chunk.active_issues_count > 0) {
-            const markerHtml = `
-              <div style="background:${color};color:white;border:2px solid white;border-radius:12px;padding:2px 6px;font-size:10px;font-weight:800;font-family:system-ui;box-shadow:0 2px 5px rgba(0,0,0,0.4);display:flex;align-items:center;gap:3px;white-space:nowrap;cursor:pointer">
-                <span>⚠️</span>
-                <span>${chunk.active_issues_count}</span>
-              </div>
-            `;
             const icon = L.divIcon({
               className: "chunk-marker",
-              html: markerHtml,
+              html: buildChunkMarkerElement(document, color, chunk.active_issues_count),
               iconSize: [40, 20],
               iconAnchor: [20, 10],
             });
             const centerMarker = L.marker([chunk.center_lat, chunk.center_lon], { icon })
               .addTo(map)
-              .bindPopup(popupContent);
+              .bindPopup(buildChunkPopupElement(document, chunk, color, SEVERITY_COLORS, popupHandlers));
             markersRef.current.push(centerMarker);
           }
         });
@@ -518,7 +443,7 @@ export default function MapPage() {
     })();
 
     return () => { cancelled = true; };
-  }, [events, issues, busLocations, roadChunks, activeLayer, selectedRoute, selectedChunkId, mapReady]);
+  }, [events, issues, busLocations, roadChunks, activeLayer, selectedRoute, selectedChunkId, mapReady, handleDispatchChunk, handleViewChunkManifest]);
 
   // ── Stats ─────────────────────────────────────────────────────────────────
   const busesWithGPS    = busLocations.filter((b) => b.latitude !== null);
@@ -1141,7 +1066,7 @@ export default function MapPage() {
                                 </td>
                                 <td className="py-2.5 px-3 text-right">
                                   <Link
-                                    href={`/issues/${def.id}`}
+                                    href={safeHref(`/issues/${encodeURIComponent(String(def.id))}`)}
                                     target="_blank"
                                     className="text-blue-600 hover:text-blue-800 font-semibold hover:underline text-[11px]"
                                   >
@@ -1167,7 +1092,7 @@ export default function MapPage() {
             <div className="px-6 py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-between flex-wrap gap-2">
               <div className="flex items-center gap-2">
                 <Link
-                  href={`/issues?chunk=${selectedManifestChunkId}`}
+                  href={safeHref(`/issues?chunk=${encodeURIComponent(String(selectedManifestChunkId || ""))}`)}
                   className="text-xs text-blue-700 hover:text-blue-900 font-bold hover:underline flex items-center gap-1"
                 >
                   <span>Filter in Issues Desk</span>

@@ -12,6 +12,7 @@ const DEMO_PERSONAS = [
 ];
 
 export default function UserProfileChip() {
+  const showDemoPersonas = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
   const [user, setUser] = useState<AuthUser | null>(null);
   const [open, setOpen] = useState(false);
   const [switching, setSwitching] = useState(false);
@@ -91,6 +92,8 @@ export default function UserProfileChip() {
 
       {open && (
         <div className="absolute bottom-full left-0 mb-2 w-56 p-2 rounded-xl bg-[#0c1322] border border-slate-700/80 shadow-2xl z-50 space-y-1 backdrop-blur-md">
+          {showDemoPersonas && (
+          <>
           <div className="px-2 py-1 border-b border-slate-800 text-[10px] text-slate-400 uppercase font-mono font-semibold tracking-wider">
             Switch Operator Persona
           </div>
@@ -114,7 +117,10 @@ export default function UserProfileChip() {
               );
             })}
           </div>
-          <div className="pt-1.5 border-t border-slate-800 flex justify-between gap-2">
+          </>
+          )}
+          <div className={showDemoPersonas ? "pt-1.5 border-t border-slate-800 flex justify-between gap-2" : "flex justify-between gap-2"}>
+            {showDemoPersonas && (
             <Link
               href="/login"
               onClick={() => setOpen(false)}
@@ -122,6 +128,7 @@ export default function UserProfileChip() {
             >
               All Personas
             </Link>
+            )}
             <button
               onClick={handleLogout}
               className="text-[11px] text-rose-400 hover:text-rose-300 px-2 py-1 rounded hover:bg-rose-500/10 transition-colors cursor-pointer"

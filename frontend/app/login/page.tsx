@@ -49,6 +49,7 @@ const DEMO_PERSONAS: Persona[] = [
 
 export default function LoginPage() {
   const router = useRouter();
+  const showDemoPersonas = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -105,7 +106,7 @@ export default function LoginPage() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className={showDemoPersonas ? "grid grid-cols-1 md:grid-cols-2 gap-4" : "max-w-md mx-auto"}>
           {/* Direct Credentials Card */}
           <Card className="p-5 bg-white border border-slate-200">
             <h2 className="text-xs font-bold uppercase tracking-wider text-slate-700 mb-3 pb-2 border-b border-slate-100">
@@ -149,7 +150,8 @@ export default function LoginPage() {
             </form>
           </Card>
 
-          {/* Quick Demo Personas */}
+          {/* Quick Demo Personas (development/demo only when NEXT_PUBLIC_DEMO_MODE=true) */}
+          {showDemoPersonas && (
           <div className="space-y-2">
             <h2 className="text-xs font-bold uppercase tracking-wider text-slate-700 px-1">
               Operator Role Personas
@@ -177,6 +179,7 @@ export default function LoginPage() {
               </button>
             ))}
           </div>
+          )}
         </div>
       </div>
     </div>
