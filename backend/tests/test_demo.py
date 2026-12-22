@@ -83,3 +83,70 @@ async def test_sih_demo_lifecycle_completes_21_steps(client: AsyncClient, demo_a
     assert issues["total"] >= 1
     incidents = (await client.get("/api/incidents", headers=auth_header(demo_admin))).json()
     assert incidents["total"] >= 1
+
+
+@pytest.mark.asyncio
+async def test_continuous_sensing_requires_admin_and_demo_mode(
+    client: AsyncClient,
+    demo_admin: str,
+    authority_token: str,
+    viewer_token: str,
+):
+    # Unauthenticated and non-admin callers must be rejected even if demo_mode=True.
+    prev = settings.demo_mode
+    settings.demo_mode = True
+    try:
+        assert (await client.post("/api/demo/continuous/start")).status_code == 401
+        assert (await client.post("/api/demo/continuous/stop")).status_code == 401
+        assert (await client.post("/api/demo/continuous/start", headers=auth_header(viewer_token))).status_code == 403
+        assert (await client.post("/api/demo/continuous/start", headers=auth_header(authority_token))).status_code == 403
+        assert (await client.post("/api/demo/continuous/stop", headers=auth_header(authority_token))).status_code == 403
+
+        # Invalid interval rejected.
+        bad_interval = await client.post("/api/demo/continuous/start?interval=0.01", headers=auth_header(demo_admin))
+        assert bad_interval.status_code == 422
+
+        # Authorized admin in demo mode can start and stop cleanly.
+        start_res = await client.post("/api/demo/continuous/start?interval=5.0", headers=auth_header(demo_admin))
+        assert start_res.status_code == 200
+        assert start_res.json()["status"] == "started"
+
+        stop_res = await client.post("/api/demo/continuous/stop", headers=auth_header(demo_admin))
+        assert stop_res.status_code == 200
+        assert stop_res.json()["status"] == "stopped"
+    finally:
+        settings.demo_mode = prev
+
+    # When DEMO_MODE=false, even ADMIN cannot invoke mutating demo endpoints.
+    settings.demo_mode = False
+    try:
+        assert (await client.post("/api/demo/continuous/start", headers=auth_header(demo_admin))).status_code == 403
+        assert (await client.post("/api/demo/continuous/stop", headers=auth_header(demo_admin))).status_code == 403
+        assert (await client.post("/api/demo/run", headers=auth_header(demo_admin))).status_code == 403
+        assert (await client.post("/api/demo/step", json={"step": 1}, headers=auth_header(demo_admin))).status_code == 403
+    finally:
+        settings.demo_mode = prev
+
+
+@pytest.mark.asyncio
+async def test_production_blocks_all_demo_endpoints_even_if_demo_flag_set(
+    client: AsyncClient,
+    demo_admin: str,
+    monkeypatch,
+):
+    """PRODUCTION=true must forbid demo endpoints even if settings.demo_mode is toggled True."""
+    monkeypatch.setattr(settings, "production", True)
+    monkeypatch.setattr(settings, "demo_mode", True)
+
+    assert settings.is_demo_allowed is False
+    for method, url, kwargs in (
+        ("post", "/api/demo/seed", {}),
+        ("post", "/api/demo/reset", {}),
+        ("post", "/api/demo/sih", {}),
+        ("post", "/api/demo/run", {}),
+        ("post", "/api/demo/step", {"json": {"step": 1}}),
+        ("post", "/api/demo/continuous/start", {}),
+        ("post", "/api/demo/continuous/stop", {}),
+    ):
+        resp = await getattr(client, method)(url, headers=auth_header(demo_admin), **kwargs)
+        assert resp.status_code == 403, f"Expected 403 for {url}, got {resp.status_code}"

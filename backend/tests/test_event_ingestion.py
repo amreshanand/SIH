@@ -92,17 +92,45 @@ async def test_normal_event_does_not_create_incident(client: AsyncClient, admin_
 
 
 @pytest.mark.asyncio
-async def test_event_duplicate_id_rejected(client: AsyncClient, admin_token):
+async def test_event_duplicate_id_rejected(client: AsyncClient, admin_token, db_session):
+    """Duplicate event_id submissions are idempotent (HTTP 200) and create no duplicate rows."""
+    from sqlalchemy import func, select
+
+    from backend.app.models import AuditLog, Event, Issue, TrafficRecord
+
     payload = _event("EVT-DUP-001", "POTHOLE", 18.53, 73.88)
-    assert (await client.post("/api/events", json=payload, headers=auth_header(admin_token))).status_code == 201
-    try:
-        res = await client.post("/api/events", json=payload, headers=auth_header(admin_token))
-        assert res.status_code in (500, 409)
-    except Exception:
-        # ASGITransport re-raises the unique-violation IntegrityError instead of
-        # mapping it to a 5xx response; the endpoint should catch unique
-        # violations and return a proper 409.
-        pass
+    first = await client.post("/api/events", json=payload, headers=auth_header(admin_token))
+    assert first.status_code == 201, first.text
+    first_body = first.json()
+
+    dup = await client.post("/api/events", json=payload, headers=auth_header(admin_token))
+    assert dup.status_code == 200, dup.text
+    dup_body = dup.json()
+    assert dup_body["id"] == first_body["id"]
+    assert dup_body["event_id"] == "EVT-DUP-001"
+
+    event_count = (
+        await db_session.execute(select(func.count(Event.id)).where(Event.event_id == "EVT-DUP-001"))
+    ).scalar_one()
+    assert event_count == 1
+
+    issue_row = (
+        await db_session.execute(select(Issue).where(Issue.issue_type == "POTHOLE"))
+    ).scalar_one()
+    assert issue_row.observation_count == 1
+
+    traffic_count = (await db_session.execute(select(func.count(TrafficRecord.id)))).scalar_one()
+    assert traffic_count == 1
+
+    audit_count = (
+        await db_session.execute(
+            select(func.count(AuditLog.id)).where(
+                AuditLog.action == "EVENT_CREATED",
+                AuditLog.entity_id == "EVT-DUP-001",
+            )
+        )
+    ).scalar_one()
+    assert audit_count == 1
 
 
 @pytest.mark.asyncio

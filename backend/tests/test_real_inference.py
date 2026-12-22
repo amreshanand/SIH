@@ -17,15 +17,13 @@ import pytest
 from httpx import AsyncClient
 
 from backend.app.core.config import settings
-from tests.conftest import auth_header
 
-EDGE_HEADERS = {"X-API-Key": "urbansense-edge-key-change-me"}
+EDGE_HEADERS = {"X-API-Key": settings.edge_api_key}
 
 
 @pytest.mark.asyncio
 async def test_real_inference_event_persists_track_and_bbox(client: AsyncClient):
     # Use an admin token (authenticated user path is equivalent to edge key).
-    from tests.conftest import mint_token
 
     resp = await client.post(
         "/api/auth/register",

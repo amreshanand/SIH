@@ -57,6 +57,8 @@ def _rewrite_url(base: str, db_name: str, scheme: str) -> str:
 
 os.environ["DATABASE_URL"] = _rewrite_url(_BASE_URL, TEST_DB, "postgresql+asyncpg")
 os.environ["DATABASE_URL_SYNC"] = _rewrite_url(_BASE_URL, TEST_DB, "postgresql")
+os.environ["ENVIRONMENT"] = "testing"
+os.environ["PRODUCTION"] = "false"
 os.environ["DEMO_MODE"] = "false"
 os.environ["SECRET_KEY"] = "test-secret-key-not-for-production"
 os.environ["MODEL_MODE"] = "mock"
