@@ -88,12 +88,30 @@ class ByteTrackEngine:
         self._iou_threshold = iou_threshold
         self._max_lost = max_lost_frames
         self._tracks: dict[int, Track] = {}
+        self._bt_id_map: dict[tuple[int, str], int] = {}
         self._next_id = 1
         self._bytetrack = None
         self._bytetrack_failed = False
         # Cumulative count of distinct objects seen since start, keyed by class.
         # A distinct object is counted once when its track is first spawned.
         self._cumulative: dict[str, int] = {}
+
+    def reset(self) -> None:
+        """Reset all active tracks, ByteTrack identity mappings, and counters."""
+        self._tracks.clear()
+        self._bt_id_map.clear()
+        self._cumulative.clear()
+        self._next_id = 1
+        self._bytetrack_failed = False
+        if self._bytetrack is not None:
+            reset_fn = getattr(self._bytetrack, "reset", None)
+            if callable(reset_fn):
+                try:
+                    reset_fn()
+                except Exception:  # noqa: BLE001
+                    self._bytetrack = None
+            else:
+                self._bytetrack = None
 
     @property
     def active_tracks(self) -> dict[int, Track]:
@@ -164,6 +182,8 @@ class ByteTrackEngine:
             for i, det in enumerate(detections):
                 if i in used_dets:
                     continue
+                if det.class_name != track.class_name:
+                    continue
                 iou = _iou(track.last_bbox, det.bbox)
                 if iou > best_iou:
                     best_iou = iou
@@ -202,16 +222,18 @@ class ByteTrackEngine:
             self._count_class(det.class_name)
 
     def _prune_lost(self) -> None:
-        to_remove = []
-        for tid, track in self._tracks.items():
-            track.lost += 0  # lost increment handled per-frame below
-        # For tracks not seen this frame, increment lost counter.
-        # We track "seen this update" via a per-call set.
-        for tid, track in self._tracks.items():
-            if track.lost >= self._max_lost:
-                to_remove.append(tid)
+        to_remove = [
+            tid for tid, track in self._tracks.items()
+            if track.lost >= self._max_lost
+        ]
+        if not to_remove:
+            return
+        removed = set(to_remove)
         for tid in to_remove:
             del self._tracks[tid]
+        stale_keys = [k for k, v in self._bt_id_map.items() if v in removed]
+        for k in stale_keys:
+            del self._bt_id_map[k]
 
     def process(
         self, detections: list, frames: np.ndarray | None = None
@@ -224,8 +246,6 @@ class ByteTrackEngine:
 
         Returns the same detections list with track_id populated.
         """
-        import time
-
         try:
             # Optionally feed ByteTrack the detections for its internal matching.
             if (
@@ -295,14 +315,14 @@ class ByteTrackEngine:
     def _absorb_bytetrack(self, bt_tracks, detections) -> None:
         """Merge ByteTrack outputs into persistent identity tracks.
 
-        ByteTrack assigns its own ids; we map each ByteTrack bbox to the
-        highest-IoU detection and persist that as the stable track_id.
+        ByteTrack assigns class-agnostic ids; we map each (bt_track_id, class_name)
+        pair to our persistent internal track_id so identities survive across
+        frames without cross-class identity leakage.
         """
         import time
 
         now = time.time()
         used_dets: set[int] = set()
-        bt_map: dict[int, int] = {}  # bytetrack_id -> our track_id
         for bt in bt_tracks:
             try:
                 lx1, ly1, lx2, ly2 = (
@@ -328,12 +348,12 @@ class ByteTrackEngine:
             det = detections[best_idx]
             used_dets.add(best_idx)
             bt_id = int(bt.track_id)
-            if bt_id in bt_map:
-                tid = bt_map[bt_id]
-            else:
+            map_key = (bt_id, det.class_name)
+            tid = self._bt_id_map.get(map_key)
+            if tid is None:
                 tid = self._next_id
                 self._next_id += 1
-                bt_map[bt_id] = tid
+                self._bt_id_map[map_key] = tid
             det.track_id = tid
             if tid in self._tracks:
                 t = self._tracks[tid]

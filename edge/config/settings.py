@@ -145,6 +145,8 @@ class Settings(BaseSettings):
 
     backend_url: str = "http://localhost:8000"
     backend_api_key: str = "urbansense-edge-key-change-me"
+    secret_key: str = ""
+    cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
 
     model_config = {
         "env_file": str(PROJECT_ROOT / ".env"),

@@ -19,8 +19,9 @@ from __future__ import annotations
 
 import asyncio
 import signal
-import time
 import sys
+import time
+import uuid
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -30,26 +31,31 @@ import httpx
 
 from edge.camera.base import VideoSource
 from edge.camera.factory import CameraFactory, CameraSpec
-from edge.config.settings import settings, CameraPosition
+from edge.config.settings import CameraPosition, settings
 from edge.detection.classes import (
-    VEHICLE_CLASSES,
-    PEDESTRIAN_CLASS,
     NEGATIVE_EXCLUSION_CLASSES,
+    PEDESTRIAN_CLASS,
+    VEHICLE_CLASSES,
 )
-from edge.inference.yoloframe import FrameInferenceEngine
-from edge.inference.result import InferenceResult
-from edge.tracking.bytetrack_engine import ByteTrackEngine
-from edge.gps import build_gps_provider, RouteHistory
-from edge.gps.base import GPSData
-from edge.events.engine import Event, EventEngine
-from edge.events.upload_queue import EventUploadQueue
 from edge.edge_state import edge_state
-from edge.streaming.server import MjpegStreamServer
+from edge.events.engine import Event, EventEngine
+from edge.events.upload_queue import EventUploadQueue, prepare_event_payload
 from edge.evidence.capture import EvidenceCapture
+from edge.gps import RouteHistory, build_gps_provider
+from edge.gps.base import GPSData
+from edge.inference.result import InferenceResult
+from edge.inference.yoloframe import FrameInferenceEngine
 from edge.ocr.provider import build_ocr_provider
 from edge.segmentation import RoadSegmenter
-from edge.validation import AreaValidator, TemporalValidator, ConfidenceFusionEngine, FusionFactors
+from edge.streaming.server import MjpegStreamServer
+from edge.tracking.bytetrack_engine import ByteTrackEngine
 from edge.utils.logger import log
+from edge.validation import (
+    AreaValidator,
+    ConfidenceFusionEngine,
+    FusionFactors,
+    TemporalValidator,
+)
 
 # Road-damage classes are all treated as infrastructure issues routed by the
 # backend. Incident classes are emergencies promoted to command-center alerts.
@@ -151,7 +157,13 @@ class EdgePipeline:
         self._last_pedestrian_risk = 0.0
         self._last_rash_driving = 0.0
         self._track_motion: dict[int, dict] = {}
-        self._mjpeg_server = MjpegStreamServer(settings.edge_host, settings.edge_port)
+        self._mjpeg_server = MjpegStreamServer(
+            settings.edge_host,
+            settings.edge_port,
+            api_key=settings.backend_api_key,
+            jwt_secret=settings.secret_key,
+            cors_origins=settings.cors_origins,
+        )
 
     # -------------------------- Cameras --------------------------
     @property
@@ -219,7 +231,7 @@ class EdgePipeline:
             try:
                 src.open()
                 edge_state.component(f"CAMERA-{pos}").mark_online(
-                    f"source={stype}", 
+                    f"source={stype}",
                 )
             except Exception as e:  # noqa: BLE001
                 edge_state.component(f"CAMERA-{pos}").mark_failure(str(e))
@@ -479,7 +491,14 @@ class EdgePipeline:
 
         # Stage 5: Multi-Modal Confidence Fusion (40% YOLO, 20% Track, 15% Temp, 10% Road, 5% GPS, 10% Hist)
         for cand in confirmed_candidates:
-            matching_det = next((d for d in valid_defects if d.track_id == cand.track_id), None)
+            matching_det = next(
+                (
+                    d
+                    for d in valid_defects
+                    if d.track_id == cand.track_id and d.class_name == cand.class_name
+                ),
+                None,
+            )
             if matching_det is None:
                 continue
 
@@ -500,9 +519,14 @@ class EdgePipeline:
                 continue
 
             event = event_engine.process_detection(
-                matching_det, gps,
+                matching_det,
+                gps,
                 frame_width=frame.shape[1],
                 frame_height=frame.shape[0],
+                temporally_confirmed=True,
+                observation_count=cand.frame_count,
+                confirmed_confidence=cand.average_confidence,
+                timestamp=now,
             )
             if event:
                 event.metadata["track_id"] = cand.track_id
@@ -640,7 +664,8 @@ class EdgePipeline:
         )
 
     def _next_event_id(self, prefix: str = "EVT") -> str:
-        return f"{prefix}-{settings.bus_id}-{int(time.time())}"
+        bus_tag = str(settings.bus_id)[:12]
+        return f"{prefix}-{bus_tag}-{uuid.uuid4().hex[:12].upper()}"
 
     def _annotate_frame(self, frame, vehicle_detections, person_detections, defects, gps):
         annotated = frame.copy()
@@ -725,8 +750,11 @@ class EdgePipeline:
             track_id=track_id,
             bbox=tuple(bbox) if bbox else None,
         )
-        event.evidence_url = evidence_path
+        # Never expose local filesystem paths as remote evidence_url before upload succeeds.
+        event.evidence_url = None
         event_dict = event.to_dict()
+        event_dict["evidence_url"] = None
+        event_dict["_local_evidence_path"] = evidence_path
         event_dict["ai_mode"] = "LIVE"
         if bbox:
             event_dict["bbox"] = list(bbox)
@@ -750,37 +778,107 @@ class EdgePipeline:
                  event.event_id, event.event_type, event.severity, event.confidence,
                  event.latitude, event.longitude)
 
-    # -------------------------- upload loop --------------------------
+    # -------------------------- upload helpers & loop --------------------------
+    async def _upload_evidence_file(self, local_path: str) -> tuple[str | None, int | None, str | None]:
+        """Upload a captured local JPEG/WebP file via multipart POST /api/evidence."""
+        assert self._http_client is not None
+        candidate = Path(local_path)
+        if not candidate.is_file() and hasattr(self, "evidence_capture"):
+            archived = self.evidence_capture.archive_dir / candidate.name
+            if archived.is_file():
+                candidate = archived
+        if not candidate.is_file():
+            return None, None, f"Local evidence file not found: {candidate.name}"
+
+        ext = candidate.suffix.lower()
+        content_type = "image/webp" if ext == ".webp" else "image/jpeg"
+        try:
+            image_bytes = candidate.read_bytes()
+        except OSError as exc:
+            return None, None, f"Failed reading local evidence: {exc}"
+
+        base_url = settings.backend_url.rstrip("/")
+        try:
+            resp = await self._http_client.post(
+                f"{base_url}/api/evidence",
+                files={"file": (candidate.name, image_bytes, content_type)},
+                headers=self._auth_headers,
+            )
+            if resp.status_code in (200, 201):
+                data = resp.json()
+                remote_url = data.get("evidence_url")
+                if isinstance(remote_url, str) and remote_url.strip():
+                    return remote_url.strip(), resp.status_code, None
+                return None, 502, "Backend /api/evidence response omitted evidence_url"
+            return None, resp.status_code, f"Evidence upload HTTP {resp.status_code}"
+        except Exception as exc:  # noqa: BLE001
+            return None, None, f"Evidence upload network error: {exc}"
+
+    async def _submit_queued_event(self, event_data: dict) -> bool:
+        """Upload binary evidence (if needed), then submit event JSON to POST /api/events."""
+        assert self._http_client is not None
+        event_id = event_data.get("event_id", "unknown")
+        working = dict(event_data)
+
+        local_path = working.get("_local_evidence_path")
+        if local_path and not working.get("evidence_url"):
+            remote_url, ev_status, ev_err = await self._upload_evidence_file(str(local_path))
+            if not remote_url:
+                if ev_status is not None and 400 <= ev_status < 500:
+                    log.warning("[EVIDENCE] REJECTED %d for %s: %s", ev_status, event_id, ev_err)
+                    self.upload_queue.dead_letter(event_id, ev_err)
+                else:
+                    log.warning("[EVIDENCE] UPLOAD FAILED for %s (%s) — keeping queued", event_id, ev_err)
+                    self.upload_queue.mark_failed(event_id, ev_err)
+                self._session_error_count += 1
+                return False
+            working["evidence_url"] = remote_url
+            self.upload_queue.update_event(event_id, {"evidence_url": remote_url})
+
+        payload = prepare_event_payload(working)
+        base_url = settings.backend_url.rstrip("/")
+        try:
+            resp = await self._http_client.post(
+                f"{base_url}/api/events",
+                json=payload,
+                headers=self._auth_headers,
+            )
+            if resp.status_code in (200, 201):
+                self._session_upload_count += 1
+                return True
+            if 400 <= resp.status_code < 500:
+                log.warning("[UPLOAD] REJECTED %d (won't retry): %s", resp.status_code, event_id)
+                self.upload_queue.dead_letter(event_id, f"Event HTTP {resp.status_code}")
+                self._session_error_count += 1
+                return False
+            log.warning("[UPLOAD] FAILED %d: %s", resp.status_code, event_id)
+            self.upload_queue.mark_failed(event_id, f"Event HTTP {resp.status_code}")
+            return False
+        except Exception as exc:  # noqa: BLE001
+            log.warning("[UPLOAD] ERROR %s: %s", event_id, exc)
+            self.upload_queue.mark_failed(event_id, str(exc))
+            self._session_error_count += 1
+            return False
+
+    async def _flush_upload_batch(self, max_batch: int) -> int:
+        """Dequeue up to `max_batch` ready items, submit them, and mark successes."""
+        batch = self.upload_queue.dequeue_batch(max_batch)
+        if not batch:
+            return 0
+        succeeded = []
+        for event_data in batch:
+            event_id = event_data.get("event_id", "unknown")
+            if await self._submit_queued_event(event_data):
+                succeeded.append(event_id)
+        if succeeded:
+            self.upload_queue.mark_success(succeeded)
+        return len(batch)
+
     async def _upload_loop(self) -> None:
         assert self._http_client is not None
         while self._running:
-            batch = self.upload_queue.dequeue_batch(settings.event_upload_batch_size)
-            if batch:
-                succeeded = []
-                for event_data in batch:
-                    event_id = event_data.get("event_id", "unknown")
-                    try:
-                        resp = await self._http_client.post(
-                            f"{settings.backend_url}/api/events",
-                            json=event_data,
-                            headers=self._auth_headers,
-                        )
-                        if resp.status_code in (200, 201):
-                            succeeded.append(event_id)
-                            self._session_upload_count += 1
-                        elif 400 <= resp.status_code < 500:
-                            log.warning("[UPLOAD] REJECTED %d (won't retry): %s", resp.status_code, event_id)
-                            self.upload_queue.dead_letter(event_id)
-                            self._session_error_count += 1
-                        else:
-                            log.warning("[UPLOAD] FAILED %d: %s", resp.status_code, event_id)
-                            self.upload_queue.mark_failed(event_id)
-                    except Exception as e:
-                        log.warning("[UPLOAD] ERROR %s: %s", event_id, e)
-                        self.upload_queue.mark_failed(event_id)
-                        self._session_error_count += 1
-                if succeeded:
-                    self.upload_queue.mark_success(succeeded)
+            processed = await self._flush_upload_batch(settings.event_upload_batch_size)
+            if processed:
                 if self.upload_queue.pending_count > 0:
                     edge_state.component("BACKEND").mark_degraded(
                         f"pending={self.upload_queue.pending_count} dead={self.upload_queue.dead_letter_count}")
@@ -870,21 +968,8 @@ class EdgePipeline:
         try:
             # Drain any remaining queued events before closing the session.
             for _ in range(60):
-                batch = self.upload_queue.dequeue_batch(settings.event_upload_batch_size)
-                if not batch:
+                if not await self._flush_upload_batch(settings.event_upload_batch_size):
                     break
-                for event_data in batch:
-                    try:
-                        resp = await self._http_client.post(
-                            f"{settings.backend_url}/api/events", json=event_data,
-                            headers=self._auth_headers,
-                        )
-                        if resp.status_code in (200, 201):
-                            self.upload_queue.mark_success([event_data["event_id"]])
-                        elif not (400 <= resp.status_code < 500):
-                            self.upload_queue.mark_failed(event_data["event_id"])
-                    except Exception:
-                        self.upload_queue.mark_failed(event_data["event_id"])
                 await asyncio.sleep(0.2)
             await self._http_client.post(
                 f"{settings.backend_url}/api/sensing/sessions/{session_id}/close",

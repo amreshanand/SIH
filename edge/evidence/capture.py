@@ -61,13 +61,19 @@ class EvidenceCapture:
         annotated = frame.copy()
         h, w = annotated.shape[:2]
 
+        scale = 1.0
         if w > self.max_width:
             scale = self.max_width / w
-            annotated = cv2.resize(annotated, (self.max_width, int(h * scale)))
+            annotated = cv2.resize(
+                annotated, (self.max_width, max(1, int(round(h * scale))))
+            )
         h, w = annotated.shape[:2]
 
         if bbox is not None:
-            bx1, by1, bx2, by2 = bbox
+            bx1 = max(0, min(w - 1, int(round(bbox[0] * scale))))
+            by1 = max(0, min(h - 1, int(round(bbox[1] * scale))))
+            bx2 = max(0, min(w - 1, int(round(bbox[2] * scale))))
+            by2 = max(0, min(h - 1, int(round(bbox[3] * scale))))
             cv2.rectangle(annotated, (bx1, by1), (bx2, by2), (0, 0, 255), 3)
             cv2.putText(
                 annotated,

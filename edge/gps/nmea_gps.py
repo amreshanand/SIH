@@ -14,9 +14,8 @@ from __future__ import annotations
 import re
 import threading
 import time
-from typing import Any
 
-from edge.gps.base import GPSData, GPSProvider
+from edge.gps.base import GPSData, GPSProvider, is_valid_coordinates
 from edge.utils.logger import log
 
 _GGA_RE = re.compile(
@@ -156,6 +155,8 @@ class NMEAGPSProvider(GPSProvider):
             lat = -lat
         if m.group("lon_hem") == "W":
             lon = -lon
+        if not is_valid_coordinates(lat, lon):
+            return None
         satellites = 0
         try:
             satellites = int(m.group("satellites") or 0)
@@ -192,6 +193,8 @@ class NMEAGPSProvider(GPSProvider):
             lat = -lat
         if m.group("lon_hem") == "W":
             lon = -lon
+        if not is_valid_coordinates(lat, lon):
+            return None
         try:
             speed_knots = float(m.group("speed"))
             speed_mps = speed_knots * 0.514444
@@ -207,6 +210,7 @@ class NMEAGPSProvider(GPSProvider):
             speed=round(speed_mps, 1),
             heading=round(course, 1),
             source="NMEA",
+            fixed=True,
         )
 
     def get_location(self) -> GPSData | None:

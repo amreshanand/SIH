@@ -1,7 +1,25 @@
 from __future__ import annotations
 
+import math
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
+from typing import Any
+
+
+def is_valid_coordinates(latitude: Any, longitude: Any) -> bool:
+    """Return True when coordinates are finite, within WGS84 bounds, and non-null-island."""
+    if isinstance(latitude, bool) or isinstance(longitude, bool):
+        return False
+    try:
+        lat = float(latitude)
+        lon = float(longitude)
+    except (TypeError, ValueError):
+        return False
+    if not (math.isfinite(lat) and math.isfinite(lon)):
+        return False
+    if not (-90.0 <= lat <= 90.0 and -180.0 <= lon <= 180.0):
+        return False
+    return not (lat == 0.0 and lon == 0.0)
 
 
 @dataclass

@@ -5,7 +5,7 @@ import math
 import time
 from pathlib import Path
 
-from edge.gps.base import GPSData, GPSProvider
+from edge.gps.base import GPSData, GPSProvider, is_valid_coordinates
 from edge.utils.logger import log
 
 
@@ -51,9 +51,12 @@ class SimulatedGPSProvider(GPSProvider):
         try:
             with open(p) as f:
                 self._stops = json.load(f)
-            if not self._stops or not all("lat" in s and "lon" in s for s in self._stops):
+            if not self._stops or not all(
+                is_valid_coordinates(s.get("lat"), s.get("lon")) for s in self._stops
+            ):
                 log.error("[GPS] Route file has invalid/missing coordinates")
                 self._stops = []
+                self._available = False
                 return
             self._cumulative_m = [0.0]
             run = 0.0
@@ -99,7 +102,6 @@ class SimulatedGPSProvider(GPSProvider):
         while i < len(self._cumulative_m) - 1 and self._cumulative_m[i + 1] < self._progress_m:
             i += 1
         seg_start_m = self._cumulative_m[i]
-        seg_end_m = self._cumulative_m[i + 1]
         stop = self._stops[i]
         next_stop = self._stops[(i + 1) % len(self._stops)]
 
@@ -120,12 +122,16 @@ class SimulatedGPSProvider(GPSProvider):
         except Exception:
             heading = 0.0
 
+        lat_out = round(lat, 6)
+        lon_out = round(lon, 6)
+        valid = self._available and is_valid_coordinates(lat_out, lon_out)
         return GPSData(
-            latitude=round(lat, 6),
-            longitude=round(lon, 6),
+            latitude=lat_out,
+            longitude=lon_out,
             speed=round(self._last_speed, 1),
             heading=round(heading, 1),
             source="SIMULATED",
+            fixed=valid,
         )
 
     def shutdown(self) -> None:

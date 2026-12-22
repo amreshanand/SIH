@@ -5,8 +5,8 @@ import uuid
 from dataclasses import dataclass, field
 from typing import Any
 
-from edge.inference.result import InferenceResult
 from edge.gps.base import GPSData
+from edge.inference.result import InferenceResult
 from edge.utils.logger import log
 
 
@@ -86,10 +86,10 @@ class EventEngine:
         self.min_observations = min_observations
         self.cluster_distance_meters = cluster_distance_meters
         # class -> list of observations (confidence, timestamp, area_ratio).
-        self._pending: dict[str, list[dict[str, Any]]] = {}
-        # class -> last emission time (cooldown so persistent defects aren't
-        # re-reported every min_observations frames).
-        self._last_emit: dict[str, float] = {}
+        self._pending: dict[tuple[str, int | None], list[dict[str, Any]]] = {}
+        # (class_name, track_id) -> last emission time (cooldown so persistent
+        # defects aren't re-reported repeatedly without suppressing distinct tracks).
+        self._last_emit: dict[tuple[str, int | None], float] = {}
         self._event_counter = 0
 
     def process_detection(
@@ -100,51 +100,69 @@ class EventEngine:
         frame_height: int = 480,
         bus_count: int = 1,
         existing_severity: str | None = None,
+        *,
+        temporally_confirmed: bool = False,
+        observation_count: int | None = None,
+        confirmed_confidence: float | None = None,
+        timestamp: float | None = None,
     ) -> Event | None:
-        if detection.confidence < self.min_confidence:
-            return None
-
-        key = detection.class_name
-        now = time.time()
-
-        observations = self._pending.setdefault(key, [])
-        observations.append(
-            {
-                "confidence": detection.confidence,
-                "timestamp": now,
-                "bbox": detection.bbox,
-                "area": detection.area,
-            }
+        effective_conf = (
+            confirmed_confidence
+            if (temporally_confirmed and confirmed_confidence is not None)
+            else detection.confidence
         )
-
-        cutoff = now - self.temporal_window
-        self._pending[key] = [o for o in observations if o["timestamp"] > cutoff]
-
-        if len(self._pending[key]) < self.min_observations:
+        if effective_conf < self.min_confidence:
             return None
 
-        # Cooldown: do not re-emit the same class until the temporal window has
-        # elapsed since the last emission.
-        if now - self._last_emit.get(key, 0.0) < self.temporal_window:
+        key: tuple[str, int | None] = (detection.class_name, detection.track_id)
+        now = timestamp if timestamp is not None else time.time()
+
+        # Cooldown: do not re-emit the same (class, track_id) until temporal_window
+        # elapses since its last emission. Separate track IDs remain independent.
+        last_emit = self._last_emit.get(key)
+        if last_emit is not None and (now - last_emit) < self.temporal_window:
             self._pending[key] = []
             return None
 
-        batch = self._pending[key]
-        avg_conf = sum(o["confidence"] for o in batch) / len(batch)
-        max_area_ratio = max(
-            (o["area"] / (frame_width * frame_height)) for o in batch
-        )
+        if temporally_confirmed:
+            avg_conf = effective_conf
+            obs_count = max(1, int(observation_count)) if observation_count is not None else 1
+            max_area_ratio = detection.area / (frame_width * frame_height)
+        else:
+            observations = self._pending.setdefault(key, [])
+            observations.append(
+                {
+                    "confidence": detection.confidence,
+                    "timestamp": now,
+                    "bbox": detection.bbox,
+                    "area": detection.area,
+                }
+            )
+
+            cutoff = now - self.temporal_window
+            self._pending[key] = [o for o in observations if o["timestamp"] > cutoff]
+
+            if len(self._pending[key]) < self.min_observations:
+                return None
+
+            batch = self._pending[key]
+            avg_conf = sum(o["confidence"] for o in batch) / len(batch)
+            obs_count = len(batch)
+            max_area_ratio = max(
+                (o["area"] / (frame_width * frame_height)) for o in batch
+            )
+
         severity = self.score_severity(
             class_name=detection.class_name,
             confidence=avg_conf,
             area_ratio=max_area_ratio,
-            observation_count=len(batch),
+            observation_count=obs_count,
             bus_count=bus_count,
             existing_severity=existing_severity,
         )
 
         self._event_counter += 1
-        event_id = f"EVT-{int(time.time())}-{self._event_counter:04d}"
+        event_id = f"EVT-{int(now)}-{self._event_counter:04d}-{uuid.uuid4().hex[:8].upper()}"
         lat = gps.latitude if gps else 0.0
         lon = gps.longitude if gps else 0.0
 
@@ -158,7 +176,7 @@ class EventEngine:
             latitude=lat,
             longitude=lon,
             metadata={
-                "observations": len(batch),
+                "observations": obs_count,
                 "bbox": detection.bbox,
                 "track_id": detection.track_id,
                 "source_model": getattr(detection, "source_model", "mock"),
@@ -174,7 +192,7 @@ class EventEngine:
             event.event_type,
             avg_conf,
             severity,
-            len(batch),
+            obs_count,
             detection.track_id,
         )
         return event

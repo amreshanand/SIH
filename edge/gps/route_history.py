@@ -5,7 +5,7 @@ import time
 from collections import deque
 from typing import Any
 
-from edge.gps.base import GPSData
+from edge.gps.base import GPSData, is_valid_coordinates
 
 
 class RouteHistory:
@@ -28,6 +28,8 @@ class RouteHistory:
     def record(self, fix: GPSData) -> None:
         if fix is None:
             return
+        if not is_valid_coordinates(fix.latitude, fix.longitude):
+            return
         point = {
             "latitude": fix.latitude,
             "longitude": fix.longitude,
@@ -35,7 +37,7 @@ class RouteHistory:
             "heading": fix.heading,
             "accuracy": fix.accuracy,
             "source": fix.source,
-            "fixed": fix.fixed,
+            "fixed": bool(fix.fixed),
             "ts": time.time(),
         }
         with self._lock:
