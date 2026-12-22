@@ -2,29 +2,58 @@
 
 from __future__ import annotations
 
+import copy
+import re
+import uuid
+from datetime import datetime, timezone
 from typing import Optional
-from fastapi import APIRouter, Depends, HTTPException, Query
+
+from fastapi import APIRouter, Body, Depends, HTTPException, Query
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from backend.app.api.deps import require_authority
 from backend.app.database.session import get_db
+from backend.app.models import AuditLog, Issue, IssueResolution, User
+from backend.app.services.issue_service import DEPARTMENT_ROUTING
 from backend.app.services.road_chunking_service import road_chunk_service
 
 router = APIRouter(prefix="/chunks", tags=["Road Chunks"])
+
+_CHUNK_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,32}$")
+
+
+def _validate_chunk_id(chunk_id: str) -> str:
+    clean = chunk_id.strip().upper()
+    if not _CHUNK_ID_RE.match(clean):
+        raise HTTPException(status_code=400, detail="Invalid chunk ID format")
+    return clean
+
+
+class ChunkDispatchRequest(BaseModel):
+    notes: Optional[str] = Field(default=None, max_length=500)
 
 
 @router.get("")
 async def list_road_chunks(
     corridor_id: Optional[str] = None,
+    chunk_id: Optional[str] = None,
     status: Optional[str] = None,
     ward: Optional[str] = None,
-    min_issues: Optional[int] = None,
+    min_issues: Optional[int] = Query(default=None, ge=0),
+    skip: int = Query(0, ge=0),
+    limit: Optional[int] = Query(default=None, ge=1, le=500),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
-    """Returns all 500m road chunks with geometry, health scores, and active issue counts."""
+    """Returns persisted 500m road chunks with geometry, health scores, and active issue counts."""
+    clean_chunk_filter = _validate_chunk_id(chunk_id) if chunk_id is not None else None
+
     chunks = await road_chunk_service.get_all_chunks_with_metrics(db)
 
     filtered = chunks
+    if clean_chunk_filter:
+        filtered = [c for c in filtered if c["chunk_id"].upper() == clean_chunk_filter]
     if corridor_id:
         filtered = [c for c in filtered if c["corridor_id"].lower() == corridor_id.lower()]
     if status:
@@ -34,9 +63,12 @@ async def list_road_chunks(
     if min_issues is not None:
         filtered = [c for c in filtered if c["active_issues_count"] >= min_issues]
 
+    total_filtered = len(filtered)
+    paged = filtered[skip : skip + limit] if limit is not None else filtered[skip:]
+
     return {
-        "chunks": filtered,
-        "total": len(filtered),
+        "chunks": paged,
+        "total": total_filtered,
         "total_unfiltered": len(chunks),
     }
 
@@ -78,7 +110,8 @@ async def get_road_chunk(
     db: AsyncSession = Depends(get_db),
 ) -> dict:
     """Returns details and all contained issues for a specific 500m chunk."""
-    chunk = await road_chunk_service.get_chunk_details(chunk_id.upper(), db)
+    clean_chunk_id = _validate_chunk_id(chunk_id)
+    chunk = await road_chunk_service.get_chunk_details(clean_chunk_id, db)
     if not chunk:
         raise HTTPException(status_code=404, detail=f"Road chunk '{chunk_id}' not found")
     return chunk
@@ -87,60 +120,76 @@ async def get_road_chunk(
 @router.post("/{chunk_id}/dispatch")
 async def dispatch_chunk_work_orders(
     chunk_id: str,
+    payload: Optional[ChunkDispatchRequest] = Body(default=None),
     db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_authority),
 ) -> dict:
     """Dispatches municipal remediation work orders for all open defects in this 500m chunk."""
-    chunk = await road_chunk_service.get_chunk_details(chunk_id.upper(), db)
+    clean_chunk_id = _validate_chunk_id(chunk_id)
+
+    user_role = user.role
+    user_dept = user.department
+    user_id = user.id
+
+    chunk = await road_chunk_service.get_chunk_details(clean_chunk_id, db)
     if not chunk:
         raise HTTPException(status_code=404, detail=f"Road chunk '{chunk_id}' not found")
 
-    from backend.app.models import Issue, AuditLog
-    import uuid
-    from datetime import datetime, timezone
-
-    DEPT_MAP = {
-        "POTHOLE": "ROAD_MAINTENANCE",
-        "ROAD_CRACK": "ROAD_MAINTENANCE",
-        "DAMAGED_ROAD": "ROAD_MAINTENANCE",
-        "WATERLOGGING": "DRAINAGE",
-        "STREET_LIGHT": "ELECTRICAL",
-        "MISSING_SIGN": "TRAFFIC_ENGINEERING",
-        "DAMAGED_SIGN": "TRAFFIC_ENGINEERING",
-        "MISSING_CROSSING": "TRAFFIC_ENGINEERING",
-        "MISSING_DIVIDER": "ROAD_MAINTENANCE",
-    }
-
     issues_data = chunk.get("issues", [])
     dispatched_count = 0
-    work_order_id = f"WO-{chunk_id.upper()}-{int(datetime.now(timezone.utc).timestamp())}"
+    out_of_scope_count = 0
+    now = datetime.now(timezone.utc)
+    work_order_id = f"WO-{clean_chunk_id}-{int(now.timestamp())}"
+    dispatch_notes = payload.notes if payload else None
 
     for iss in issues_data:
         stmt = select(Issue).where(Issue.id == iss["id"])
         res = await db.execute(stmt)
         issue_model = res.scalar_one_or_none()
         if issue_model and issue_model.status in ["OPEN", "DETECTED", "CONFIRMED", "REOPENED"]:
-            target_dept = DEPT_MAP.get(issue_model.issue_type, "ROAD_MAINTENANCE")
+            target_dept = issue_model.department or DEPARTMENT_ROUTING.get(issue_model.issue_type, "ROAD_MAINTENANCE")
+            if user_role == "AUTHORITY" and user_dept and target_dept != user_dept:
+                out_of_scope_count += 1
+                continue
+
+            old_status = issue_model.status
             issue_model.status = "ASSIGNED"
             issue_model.department = target_dept
-            if not issue_model.metadata_json:
-                issue_model.metadata_json = {}
-            issue_model.metadata_json["work_order_id"] = work_order_id
-            issue_model.metadata_json["dispatched_at"] = datetime.now(timezone.utc).isoformat()
-            issue_model.metadata_json["chunk_id"] = chunk_id.upper()
+            issue_model.updated_at = now
 
-            audit = AuditLog(
+            meta = copy.deepcopy(issue_model.metadata_json) if isinstance(issue_model.metadata_json, dict) else {}
+            meta["work_order_id"] = work_order_id
+            meta["dispatched_at"] = now.isoformat()
+            meta["chunk_id"] = clean_chunk_id
+            issue_model.metadata_json = meta
+
+            db.add(AuditLog(
                 id=uuid.uuid4(),
-                user_id=None,
+                user_id=user_id,
                 action="WORK_ORDER_DISPATCHED",
                 entity_type="ISSUE",
                 entity_id=issue_model.issue_id,
-                old_value={"status": "OPEN"},
+                old_value={"status": old_status},
                 new_value={"status": "ASSIGNED", "department": target_dept, "work_order_id": work_order_id},
-                metadata_json={"chunk_id": chunk_id.upper()},
-                created_at=datetime.now(timezone.utc),
-            )
-            db.add(audit)
+                metadata_json={"chunk_id": clean_chunk_id, "notes": dispatch_notes},
+                created_at=now,
+            ))
+            db.add(IssueResolution(
+                issue_id=issue_model.id,
+                authority_id=user_id,
+                action="WORK_ORDER_DISPATCHED",
+                from_status=old_status,
+                to_status="ASSIGNED",
+                notes=dispatch_notes,
+            ))
             dispatched_count += 1
+
+    if dispatched_count == 0 and out_of_scope_count > 0 and user_role == "AUTHORITY" and user_dept:
+        await db.rollback()
+        raise HTTPException(
+            status_code=403,
+            detail=f"Not authorized to dispatch issues outside department '{user_dept}'",
+        )
 
     if dispatched_count > 0:
         await db.commit()
@@ -148,11 +197,11 @@ async def dispatch_chunk_work_orders(
     return {
         "status": "success",
         "work_order_id": work_order_id,
-        "chunk_id": chunk_id.upper(),
+        "chunk_id": clean_chunk_id,
         "chunk_name": chunk["chunk_name"],
         "chainage": chunk["chainage"],
         "dispatched_count": dispatched_count,
-        "message": f"Dispatched {dispatched_count} defects in 500m chunk {chunk_id.upper()} to municipal maintenance units.",
+        "message": f"Dispatched {dispatched_count} defects in 500m chunk {clean_chunk_id} to municipal maintenance units.",
     }
 
 
@@ -162,7 +211,8 @@ async def get_chunk_manifest(
     db: AsyncSession = Depends(get_db),
 ) -> dict:
     """Generates an engineering Pavement Distress Manifest for this 500m chunk."""
-    chunk = await road_chunk_service.get_chunk_details(chunk_id.upper(), db)
+    clean_chunk_id = _validate_chunk_id(chunk_id)
+    chunk = await road_chunk_service.get_chunk_details(clean_chunk_id, db)
     if not chunk:
         raise HTTPException(status_code=404, detail=f"Road chunk '{chunk_id}' not found")
 

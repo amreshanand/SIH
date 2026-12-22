@@ -1,21 +1,21 @@
 from __future__ import annotations
 
-import os
-import time
 import uuid
 from datetime import datetime, timezone
-from typing import Optional
 
-from sqlalchemy import func, select, text
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.core.config import settings
 from backend.app.models import Bus, Event, Issue, IssueEvent, IssueResolution
-from backend.app.services.spatial import distance_m_async, postgis_available
-from backend.app.services.geo_validation_service import GeoValidationService
 from backend.app.services.consensus_engine import MultiBusConsensusEngine
+from backend.app.services.geo_validation_service import GeoValidationService
+from backend.app.services.spatial import (
+    find_nearby_issues_postgis,
+    postgis_available,
+    sync_geog_point,
+)
 from backend.app.websocket.manager import ws_manager
-
 
 VALID_TRANSITIONS = {
     "OPEN": ["ASSIGNED", "REOPENED"],
@@ -84,6 +84,9 @@ def haversine_meters(lat1: float, lon1: float, lat2: float, lon2: float) -> floa
 async def create_or_merge_issue(
     event: Event,
     db: AsyncSession,
+    *,
+    auto_commit: bool = True,
+    pending_broadcasts: list[tuple[str, dict]] | None = None,
 ) -> Issue:
     geo_validator = GeoValidationService(cluster_radius_meters=settings.cluster_distance_meters)
     consensus_engine = MultiBusConsensusEngine()
@@ -99,32 +102,60 @@ async def create_or_merge_issue(
     source_model = event_meta.get("source_model")
     fused_score = event.fused_score if event.fused_score is not None else event_meta.get("fused_score", event.confidence * 100)
 
-    # Spatial optimization: Degree bounding-box pre-filter (~150m buffer)
-    # Eliminates full-table candidate scans and scales to millions of issues
-    import math
-    search_buf_m = max(geo_validator.cluster_radius_meters * 3.0, 150.0)
-    lat_delta = search_buf_m / 111_000.0
-    cos_lat = math.cos(math.radians(event.latitude))
-    lon_delta = search_buf_m / (111_000.0 * max(0.1, abs(cos_lat)))
+    active_statuses = ["OPEN", "DETECTED", "CONFIRMED", "ASSIGNED", "IN_PROGRESS", "REOPENED"]
+    candidates: list[tuple[Issue, float]] = []
 
-    existing_issues = await db.execute(
-        select(Issue).where(
-            Issue.issue_type == event.event_type,
-            Issue.status.in_(["OPEN", "DETECTED", "CONFIRMED", "ASSIGNED", "IN_PROGRESS", "REOPENED"]),
-            Issue.latitude.between(event.latitude - lat_delta, event.latitude + lat_delta),
-            Issue.longitude.between(event.longitude - lon_delta, event.longitude + lon_delta),
+    if use_postgis:
+        # True PostGIS ST_DWithin + ST_Distance against GiST-indexed `geog` column
+        search_radius_m = max(geo_validator.cluster_radius_meters, 30.0)
+        nearby = await find_nearby_issues_postgis(
+            db,
+            issue_type=event.event_type,
+            statuses=active_statuses,
+            latitude=event.latitude,
+            longitude=event.longitude,
+            radius_m=search_radius_m,
         )
-    )
-    issues = existing_issues.scalars().all()
+        if nearby:
+            dist_by_id = dict(nearby)
+            fetched = await db.execute(select(Issue).where(Issue.id.in_(list(dist_by_id.keys()))))
+            issues_by_id = {iss.id: iss for iss in fetched.scalars().all()}
+            candidates = [
+                (issues_by_id[iid], d_m) for iid, d_m in nearby if iid in issues_by_id
+            ]
+    else:
+        # Documented Haversine fallback when PostGIS is unavailable: degree bounding-box
+        # SQL pre-filter + in-memory spherical Haversine distance.
+        import math
 
-    for issue in issues:
+        search_buf_m = max(geo_validator.cluster_radius_meters * 3.0, 150.0)
+        lat_delta = search_buf_m / 111_000.0
+        cos_lat = math.cos(math.radians(event.latitude))
+        lon_delta = search_buf_m / (111_000.0 * max(0.1, abs(cos_lat)))
+
+        existing_issues = await db.execute(
+            select(Issue).where(
+                Issue.issue_type == event.event_type,
+                Issue.status.in_(active_statuses),
+                Issue.latitude.between(event.latitude - lat_delta, event.latitude + lat_delta),
+                Issue.longitude.between(event.longitude - lon_delta, event.longitude + lon_delta),
+            )
+        )
+        for iss in existing_issues.scalars().all():
+            candidates.append(
+                (iss, haversine_meters(event.latitude, event.longitude, iss.latitude, iss.longitude))
+            )
+
+    for issue, dist in candidates:
         issue_meta = issue.metadata_json or {}
-        # In-memory Haversine distance avoids N+1 database roundtrips
-        dist = haversine_meters(event.latitude, event.longitude, issue.latitude, issue.longitude)
 
         # Same track on the same bus can merge within a slightly relaxed spatial threshold (e.g. 30m)
         max_dist = geo_validator.cluster_radius_meters
-        if track_id is not None and issue_meta.get("track_id") == track_id and str(issue_meta.get("bus")) == bus_str:
+        same_bus = (
+            bus_str in (issue.distinct_buses_observed or [])
+            or str(issue_meta.get("bus")) == bus_str
+        )
+        if track_id is not None and issue_meta.get("track_id") == track_id and same_bus:
             max_dist = max(geo_validator.cluster_radius_meters, 30.0)
 
         if dist <= max_dist:
@@ -157,7 +188,9 @@ async def create_or_merge_issue(
                 existing_meta["ward"] = event.ward
                 issue.ward = event.ward
             if "chunk_id" not in existing_meta:
-                from backend.app.services.road_chunking_service import road_chunk_service
+                from backend.app.services.road_chunking_service import (
+                    road_chunk_service,
+                )
                 c_meta = road_chunk_service.assign_chunk(issue.latitude, issue.longitude)
                 existing_meta["chunk_id"] = c_meta["chunk_id"]
                 existing_meta["chunk_name"] = c_meta["chunk_name"]
@@ -193,29 +226,28 @@ async def create_or_merge_issue(
                 db=db,
             )
 
-            await db.commit()
-            await db.refresh(issue)
-
-            await ws_manager.broadcast("events", {
-                "type": "issue_updated",
-                "issue_id": issue.issue_id,
-                "observation_count": issue.observation_count,
-                "status": issue.status,
-                "consensus_level": issue.consensus_level,
-                "unique_bus_count": issue.unique_bus_count,
-            })
+            msg = (
+                "events",
+                {
+                    "type": "issue_updated",
+                    "issue_id": issue.issue_id,
+                    "observation_count": issue.observation_count,
+                    "status": issue.status,
+                    "consensus_level": issue.consensus_level,
+                    "unique_bus_count": issue.unique_bus_count,
+                },
+            )
+            if auto_commit:
+                await db.commit()
+                await db.refresh(issue)
+                await ws_manager.broadcast(*msg)
+            else:
+                await db.flush()
+                if pending_broadcasts is not None:
+                    pending_broadcasts.append(msg)
             return issue
 
-    base_counter = int(time.time()) % 100000
-    issue_id = f"RS-2026-{base_counter:06d}"
-    attempts = 0
-    while attempts < 100:
-        existing = await db.execute(select(Issue).where(Issue.issue_id == issue_id))
-        if existing.scalar_one_or_none() is None:
-            break
-        base_counter = (base_counter + 1) % 1000000
-        issue_id = f"RS-2026-{base_counter:06d}"
-        attempts += 1
+    issue_id = f"RS-2026-{uuid.uuid4().hex[:8].upper()}"
 
     # Attach the real evidence path captured by the edge device.
     evidence_urls = [event.evidence_url] if event.evidence_url else []
@@ -262,6 +294,8 @@ async def create_or_merge_issue(
     )
     db.add(new_issue)
     await db.flush()
+    if use_postgis:
+        await sync_geog_point(db, "issues", new_issue.id, new_issue.latitude, new_issue.longitude)
 
     link = IssueEvent(issue_id=new_issue.id, event_id=event.id)
     db.add(link)
@@ -289,20 +323,43 @@ async def create_or_merge_issue(
         to_status="OPEN",
     ))
 
-    await db.commit()
-    await db.refresh(new_issue)
+    new_msg = (
+        "events",
+        {
+            "type": "new_issue",
+            "issue_id": new_issue.issue_id,
+            "issue_type": new_issue.issue_type,
+            "severity": new_issue.severity,
+            "department": new_issue.department,
+        },
+    )
 
-    await ws_manager.broadcast("events", {
-        "type": "new_issue",
-        "issue_id": new_issue.issue_id,
-        "issue_type": new_issue.issue_type,
-        "severity": new_issue.severity,
-        "department": new_issue.department,
-    })
+    from backend.app.services.notification_service import create_incident_notification
 
-    # Notify routed department authorities of the new issue.
-    try:
-        from backend.app.services.notification_service import create_incident_notification
+    if auto_commit:
+        await db.commit()
+        await db.refresh(new_issue)
+        await ws_manager.broadcast(*new_msg)
+        try:
+            await create_incident_notification(
+                issue_id=new_issue.issue_id,
+                issue_type=new_issue.issue_type,
+                severity=new_issue.severity,
+                confidence=new_issue.confidence,
+                latitude=new_issue.latitude,
+                longitude=new_issue.longitude,
+                bus_id=bus_str,
+                department=new_issue.department,
+                db=db,
+            )
+        except Exception as e:
+            import logging
+
+            logging.getLogger(__name__).warning("Issue notification failed: %s", e)
+    else:
+        await db.flush()
+        if pending_broadcasts is not None:
+            pending_broadcasts.append(new_msg)
         await create_incident_notification(
             issue_id=new_issue.issue_id,
             issue_type=new_issue.issue_type,
@@ -310,12 +367,11 @@ async def create_or_merge_issue(
             confidence=new_issue.confidence,
             latitude=new_issue.latitude,
             longitude=new_issue.longitude,
-            bus_id=event.bus_id,
+            bus_id=bus_str,
             department=new_issue.department,
             db=db,
+            auto_commit=False,
+            pending_broadcasts=pending_broadcasts,
         )
-    except Exception as e:
-        import logging
-        logging.getLogger(__name__).warning("Issue notification failed: %s", e)
 
     return new_issue

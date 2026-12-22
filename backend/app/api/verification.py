@@ -42,15 +42,6 @@ async def create_verification(
         db=db,
     )
 
-    await ws_manager.broadcast("events", {
-        "type": "verification",
-        "issue_id": str(payload.issue_id),
-        "bus_id": str(payload.bus_id),
-        "result": payload.detection_result,
-        "confidence": payload.confidence,
-        "issue_status": result.get("issue_status"),
-    })
-
     base = {
         "issue_id": str(payload.issue_id),
         "bus_id": str(payload.bus_id),
@@ -67,6 +58,15 @@ async def create_verification(
             "reason": result.get("reason"),
             "result": "PENDING",
         }
+
+    await ws_manager.broadcast("events", {
+        "type": "verification",
+        "issue_id": str(payload.issue_id),
+        "bus_id": str(payload.bus_id),
+        "result": payload.detection_result,
+        "confidence": payload.confidence,
+        "issue_status": result.get("issue_status"),
+    })
 
     return {
         **base,

@@ -2,14 +2,19 @@ from __future__ import annotations
 
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.api.deps import edge_or_user
 from backend.app.database.session import get_db
 from backend.app.models import Incident
-from backend.app.schemas.incident import IncidentCreate, IncidentListResponse, IncidentResponse
+from backend.app.schemas.incident import (
+    IncidentCreate,
+    IncidentListResponse,
+    IncidentResponse,
+)
 from backend.app.websocket.manager import ws_manager
 
 router = APIRouter(prefix="/incidents", tags=["Incidents"])
@@ -18,9 +23,17 @@ router = APIRouter(prefix="/incidents", tags=["Incidents"])
 @router.post("", response_model=IncidentResponse, status_code=201)
 async def create_incident(
     payload: IncidentCreate,
+    response: Response,
     db: AsyncSession = Depends(get_db),
     _actor: str = Depends(edge_or_user),
 ) -> Incident:
+    existing = (
+        await db.execute(select(Incident).where(Incident.incident_id == payload.incident_id))
+    ).scalar_one_or_none()
+    if existing is not None:
+        response.status_code = 200
+        return existing
+
     incident = Incident(
         incident_id=payload.incident_id,
         incident_type=payload.incident_type,
@@ -36,8 +49,21 @@ async def create_incident(
         vehicle_track_id=payload.vehicle_track_id,
     )
     db.add(incident)
-    await db.commit()
-    await db.refresh(incident)
+    try:
+        await db.commit()
+        await db.refresh(incident)
+    except IntegrityError as exc:
+        await db.rollback()
+        existing = (
+            await db.execute(select(Incident).where(Incident.incident_id == payload.incident_id))
+        ).scalar_one_or_none()
+        if existing is not None:
+            response.status_code = 200
+            return existing
+        raise HTTPException(
+            status_code=422,
+            detail="Incident references an unknown bus_id, camera_id, or vehicle_track_id.",
+        ) from exc
 
     await ws_manager.broadcast("events", {
         "type": "incident_detected",

@@ -2,8 +2,9 @@ from __future__ import annotations
 
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.api.deps import edge_or_user, rate_limit_events
@@ -32,32 +33,45 @@ async def _resolve_bus(db: AsyncSession, bus_ref: str):
     if bus is None:
         bus = (await db.execute(select(Bus).where(Bus.bus_number == str(bus_ref)))).scalar_one_or_none()
         if bus is None:
-            bus = Bus(bus_number=str(bus_ref), status="ACTIVE")
-            db.add(bus)
-            await db.flush()
+            try:
+                async with db.begin_nested():
+                    bus = Bus(bus_number=str(bus_ref), status="ACTIVE")
+                    db.add(bus)
+                    await db.flush()
+            except IntegrityError:
+                bus = (
+                    await db.execute(select(Bus).where(Bus.bus_number == str(bus_ref)))
+                ).scalar_one()
     return bus
 
 
 @router.post("", response_model=EventResponse, status_code=201)
 async def create_event(
     payload: EventCreate,
+    response: Response,
     db: AsyncSession = Depends(get_db),
     _actor: str = Depends(edge_or_user),
     _rl: None = Depends(rate_limit_events),
 ) -> Event:
     from backend.app.core.config import settings as _settings
+    from backend.app.services.audit_service import log_action
+    from backend.app.services.incident_service import create_incident_from_event
+    from backend.app.services.issue_service import (
+        INCIDENT_EVENT_TYPES,
+        create_or_merge_issue,
+    )
+    from backend.app.services.traffic_service import create_traffic_records_for_event
+
     # Reject explicitly-simulated events outside demo mode. Real edge devices
     # never send these; accepting them would silently inject fake data.
     sim_marker = payload.metadata_json.get("simulated") if payload.metadata_json else False
-    if not _settings.demo_mode and (
+    if not _settings.is_demo_allowed and (
         str(payload.source).upper() == "SIMULATED" or sim_marker
     ):
         raise HTTPException(
             status_code=422,
             detail=f"Event {payload.event_id} is marked simulated and is rejected in production.",
         )
-    bus = await _resolve_bus(db, payload.bus_id)
-    import uuid as _uuid
 
     # Real-inference guarantee (Phase 8): outside demo mode a road-damage event
     # MUST carry true YOLO provenance (detection bbox + the model that produced
@@ -65,7 +79,7 @@ async def create_event(
     # data from reaching the issue pipeline.
     merged_meta = payload.to_metadata_json()
     if (
-        not _settings.demo_mode
+        not _settings.is_demo_allowed
         and payload.is_road_damage
         and not payload.has_real_inference()
     ):
@@ -76,6 +90,16 @@ async def create_event(
                 "provenance (bbox, source_model and track_id are required)."
             ),
         )
+
+    # Fast-path idempotent check for duplicate event_id retries.
+    existing = (
+        await db.execute(select(Event).where(Event.event_id == payload.event_id))
+    ).scalar_one_or_none()
+    if existing is not None:
+        response.status_code = 200
+        return existing
+
+    import uuid as _uuid
 
     cam_id = None
     if payload.camera_id:
@@ -97,42 +121,38 @@ async def create_event(
         else merged_meta.get("classification")
     )
 
-    event = Event(
-        event_id=payload.event_id,
-        event_type=payload.event_type,
-        bus_id=bus.id,
-        camera_id=cam_id,
-        severity=payload.severity,
-        confidence=payload.confidence,
-        latitude=payload.latitude,
-        longitude=payload.longitude,
-        evidence_url=payload.evidence_url,
-        metadata_json=merged_meta,
-        classification_json=classification_data,
-        classifier_model_version=(
-            str(classification_data.get("model_version"))
-            if isinstance(classification_data, dict) and classification_data.get("model_version")
-            else None
-        ),
-        source=payload.source,
-        ward=ward,
-        gps_accuracy=gps_accuracy,
-        track_id=track_id,
-        track_age_frames=track_age_frames,
-        consecutive_frames=consecutive_frames,
-        fused_score=fused_score,
-        road_overlap_ratio=road_overlap_ratio,
-    )
-    db.add(event)
-    await db.commit()
-    await db.refresh(event)
-
-    # Traffic telemetry: persist a TrafficRecord so congestion analytics, the
-    # OD matrix and route-delay estimates all have data to render. Best-effort —
-    # a failure here must never reject the event.
+    pending_broadcasts: list[tuple[str, dict]] = []
     try:
-        from backend.app.services.traffic_service import create_traffic_records_for_event
-        from backend.app.models import TrafficRecord
+        bus = await _resolve_bus(db, payload.bus_id)
+        event = Event(
+            event_id=payload.event_id,
+            event_type=payload.event_type,
+            bus_id=bus.id,
+            camera_id=cam_id,
+            severity=payload.severity,
+            confidence=payload.confidence,
+            latitude=payload.latitude,
+            longitude=payload.longitude,
+            evidence_url=payload.evidence_url,
+            metadata_json=merged_meta,
+            classification_json=classification_data,
+            classifier_model_version=(
+                str(classification_data.get("model_version"))
+                if isinstance(classification_data, dict) and classification_data.get("model_version")
+                else None
+            ),
+            source=payload.source,
+            ward=ward,
+            gps_accuracy=gps_accuracy,
+            track_id=track_id,
+            track_age_frames=track_age_frames,
+            consecutive_frames=consecutive_frames,
+            fused_score=fused_score,
+            road_overlap_ratio=road_overlap_ratio,
+        )
+        db.add(event)
+        await db.flush()
+
         road_segment = merged_meta.get("road_segment") or merged_meta.get("route_name")
         await create_traffic_records_for_event(
             event_id=event.event_id,
@@ -142,16 +162,9 @@ async def create_event(
             metadata_json=merged_meta,
             db=db,
             road_segment=road_segment,
-        )
-    except Exception:
-        import logging
-        logging.getLogger(__name__).exception(
-            "Traffic record creation failed for event %s", event.event_id
+            auto_commit=False,
         )
 
-    # Audit: every admitted event is logged for provenance/accountability.
-    try:
-        from backend.app.services.audit_service import log_action
         await log_action(
             user_id=None,
             action="EVENT_CREATED",
@@ -167,12 +180,52 @@ async def create_event(
             },
             db=db,
         )
-        await db.commit()
-    except Exception:
-        import logging
-        logging.getLogger(__name__).exception("Event audit failed for %s", event.event_id)
 
-    await ws_manager.broadcast("events", {
+        if payload.event_type in INCIDENT_EVENT_TYPES:
+            incident = await create_incident_from_event(event, db, auto_commit=False)
+            if incident:
+                pending_broadcasts.append(
+                    (
+                        "events",
+                        {
+                            "type": "new_incident",
+                            "incident_id": incident.incident_id,
+                            "incident_type": incident.incident_type,
+                            "severity": incident.severity,
+                            "plate_text": incident.plate_text,
+                            "latitude": incident.latitude,
+                            "longitude": incident.longitude,
+                            "bus_id": str(incident.bus_id),
+                        },
+                    )
+                )
+        else:
+            await create_or_merge_issue(
+                event,
+                db,
+                auto_commit=False,
+                pending_broadcasts=pending_broadcasts,
+            )
+
+        await db.commit()
+        await db.refresh(event)
+    except IntegrityError as exc:
+        await db.rollback()
+        existing = (
+            await db.execute(select(Event).where(Event.event_id == payload.event_id))
+        ).scalar_one_or_none()
+        if existing is not None:
+            response.status_code = 200
+            return existing
+        raise HTTPException(
+            status_code=409,
+            detail=f"Event {payload.event_id} violated a database constraint.",
+        ) from exc
+    except Exception:
+        await db.rollback()
+        raise
+
+    event_ws_msg: dict = {
         "type": "new_event",
         "event_id": event.event_id,
         "event_type": event.event_type,
@@ -183,41 +236,22 @@ async def create_event(
         "bus_id": str(event.bus_id),
         "source": event.source,
         "timestamp": event.created_at.isoformat(),
-        **({"classification": classification_data} if classification_data is not None else {}),
-    })
+    }
+    if classification_data is not None:
+        event_ws_msg["classification"] = classification_data
 
-    try:
-        from backend.app.services.issue_service import create_or_merge_issue, INCIDENT_EVENT_TYPES
-        if payload.event_type in INCIDENT_EVENT_TYPES:
-            # High-risk events promote to command-center Incident alerts (plate +
-            # GPS + timestamp flow) rather than infrastructure Issues.
-            from backend.app.services.incident_service import create_incident_from_event
-            incident = await create_incident_from_event(event, db)
-            if incident:
-                await ws_manager.broadcast("events", {
-                    "type": "new_incident",
-                    "incident_id": incident.incident_id,
-                    "incident_type": incident.incident_type,
-                    "severity": incident.severity,
-                    "plate_text": incident.plate_text,
-                    "latitude": incident.latitude,
-                    "longitude": incident.longitude,
-                    "bus_id": str(incident.bus_id),
-                })
-        else:
-            issue = await create_or_merge_issue(event, db)
-            if issue:
-                await ws_manager.broadcast("events", {
-                    "type": "issue_updated",
-                    "event_id": event.event_id,
-                    "issue_id": issue.issue_id,
-                    "status": issue.status,
-                    "severity": issue.severity,
-                    "department": issue.department,
-                })
-    except Exception as e:
-        import logging
-        logging.getLogger(__name__).warning("Issue/incident creation failed for event %s: %s", event.event_id, e)
+    await ws_manager.broadcast("events", event_ws_msg)
+    seen_ws: set[tuple] = {("events", "new_event", event.event_id)}
+    for channel, message in pending_broadcasts:
+        key = (
+            channel,
+            message.get("type"),
+            message.get("event_id") or message.get("issue_id") or message.get("incident_id") or message.get("id"),
+        )
+        if key in seen_ws:
+            continue
+        seen_ws.add(key)
+        await ws_manager.broadcast(channel, message)
 
     return event
 

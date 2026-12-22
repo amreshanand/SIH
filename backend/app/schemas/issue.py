@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any, Literal, Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from backend.app.schemas.classification import ClassificationEvidence
 
@@ -48,15 +48,26 @@ class IssueListResponse(BaseModel):
 
 
 class IssueUpdate(BaseModel):
-    status: Optional[str] = None
-    severity: Optional[str] = None
-    department: Optional[str] = None
-    affected_road: Optional[str] = None
+    status: Optional[
+        Literal[
+            "OPEN",
+            "DETECTED",
+            "CONFIRMED",
+            "ASSIGNED",
+            "IN_PROGRESS",
+            "PENDING_VERIFICATION",
+            "RESOLVED",
+            "REOPENED",
+        ]
+    ] = None
+    severity: Optional[Literal["LOW", "MEDIUM", "HIGH", "CRITICAL"]] = None
+    department: Optional[str] = Field(default=None, min_length=1, max_length=100)
+    affected_road: Optional[str] = Field(default=None, min_length=1, max_length=255)
 
 
 class IssueAssignmentCreate(BaseModel):
     authority_id: uuid.UUID
-    notes: Optional[str] = None
+    notes: Optional[str] = Field(default=None, max_length=1000)
 
 
 class IssueAssignmentResponse(BaseModel):

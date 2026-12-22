@@ -16,12 +16,24 @@ reported truthfully via /api/system/health.
 from __future__ import annotations
 
 import math
-from typing import Awaitable, Callable
+import uuid
+from typing import Awaitable, Iterable
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.core.config import settings
+
+_ALLOWED_SPATIAL_TABLES = frozenset(
+    {
+        "events",
+        "issues",
+        "incidents",
+        "gps_points",
+        "traffic_records",
+        "verification_records",
+    }
+)
 
 
 def _haversine_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -35,9 +47,9 @@ def _haversine_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
 
 async def postgis_available(db: AsyncSession) -> bool:
     """Return True if the PostGIS extension is installed in this database."""
-    if not settings.spatial_engine == "auto" and settings.spatial_engine == "postgis":
-        return True
     if settings.spatial_engine == "haversine":
+        return False
+    if db is None or db.bind is None:
         return False
     try:
         # Probe on a separate connection so a failed probe never aborts the
@@ -61,11 +73,9 @@ def distance_m(
     spatial: str = "haversine",
     db: AsyncSession | None = None,
 ) -> float | Awaitable[float]:
-    """Distance in meters. If spatial=='postgis' and a db is provided, uses
-    ST_Distance_Sphere (pure SQL, no PostGIS-specific objects needed for a
-    simple point-to-point distance). Otherwise uses haversine."""
+    """Distance in meters. Uses WGS84 spheroid ST_Distance when PostGIS is active,
+    otherwise falls back to in-process Haversine."""
     if spatial == "postgis" and db is not None:
-        # This path is async; callers should use await distance_m_async().
         return distance_m_async(lat1, lon1, lat2, lon2, db)
     return _haversine_m(lat1, lon1, lat2, lon2)
 
@@ -73,17 +83,105 @@ def distance_m(
 async def distance_m_async(
     lat1: float, lon1: float, lat2: float, lon2: float, db: AsyncSession
 ) -> float:
-    try:
+    if not await postgis_available(db):
+        return _haversine_m(lat1, lon1, lat2, lon2)
+    r = await db.execute(
+        text(
+            "SELECT ST_Distance("
+            "ST_SetSRID(ST_MakePoint(:lon1, :lat1), 4326)::geography, "
+            "ST_SetSRID(ST_MakePoint(:lon2, :lat2), 4326)::geography)"
+        ),
+        {"lon1": lon1, "lat1": lat1, "lon2": lon2, "lat2": lat2},
+    )
+    val = r.scalar()
+    return float(val) if val is not None else _haversine_m(lat1, lon1, lat2, lon2)
+
+
+async def within_m(
+    lat1: float,
+    lon1: float,
+    lat2: float,
+    lon2: float,
+    radius_m: float,
+    db: AsyncSession | None = None,
+) -> bool:
+    """Return True when two WGS84 coordinates are within `radius_m` meters."""
+    if db is not None and await postgis_available(db):
         r = await db.execute(
             text(
-                "SELECT ST_Distance_Sphere("
-                "ST_MakePoint(:lon1, :lat1), ST_MakePoint(:lon2, :lat2))"
+                "SELECT ST_DWithin("
+                "ST_SetSRID(ST_MakePoint(:lon1, :lat1), 4326)::geography, "
+                "ST_SetSRID(ST_MakePoint(:lon2, :lat2), 4326)::geography, "
+                ":radius_m)"
             ),
-            {"lon1": lon1, "lat1": lat1, "lon2": lon2, "lat2": lat2},
+            {"lon1": lon1, "lat1": lat1, "lon2": lon2, "lat2": lat2, "radius_m": radius_m},
         )
-        return float(r.scalar() or _haversine_m(lat1, lon1, lat2, lon2))
-    except Exception:
-        return _haversine_m(lat1, lon1, lat2, lon2)
+        return bool(r.scalar())
+    return _haversine_m(lat1, lon1, lat2, lon2) <= radius_m
+
+
+async def sync_geog_point(
+    db: AsyncSession,
+    table_name: str,
+    record_id: uuid.UUID,
+    latitude: float,
+    longitude: float,
+) -> bool:
+    """Explicitly sync `geog` geography(Point, 4326) when PostGIS + column exist."""
+    if table_name not in _ALLOWED_SPATIAL_TABLES:
+        raise ValueError(f"Unsupported spatial table: {table_name}")
+    if not await postgis_available(db):
+        return False
+    col_check = await db.execute(
+        text(
+            "SELECT 1 FROM information_schema.columns "
+            "WHERE table_schema = 'public' AND table_name = :t AND column_name = 'geog'"
+        ),
+        {"t": table_name},
+    )
+    if not col_check.scalar():
+        return False
+    await db.execute(
+        text(
+            f"UPDATE {table_name} SET geog = "
+            "ST_SetSRID(ST_MakePoint(:lon, :lat), 4326)::geography "
+            "WHERE id = :rid"
+        ),
+        {"lon": longitude, "lat": latitude, "rid": record_id},
+    )
+    return True
+
+
+async def find_nearby_issues_postgis(
+    db: AsyncSession,
+    *,
+    issue_type: str,
+    statuses: Iterable[str],
+    latitude: float,
+    longitude: float,
+    radius_m: float,
+) -> list[tuple[uuid.UUID, float]]:
+    """Query nearby active issues using PostGIS `ST_DWithin` + GiST `geog` index."""
+    res = await db.execute(
+        text(
+            "SELECT id, "
+            "ST_Distance(geog, ST_SetSRID(ST_MakePoint(:lon, :lat), 4326)::geography) AS distance_m "
+            "FROM issues "
+            "WHERE issue_type = :issue_type "
+            "AND status = ANY(:statuses) "
+            "AND geog IS NOT NULL "
+            "AND ST_DWithin(geog, ST_SetSRID(ST_MakePoint(:lon, :lat), 4326)::geography, :radius_m) "
+            "ORDER BY distance_m ASC"
+        ),
+        {
+            "issue_type": issue_type,
+            "statuses": list(statuses),
+            "lon": longitude,
+            "lat": latitude,
+            "radius_m": float(radius_m),
+        },
+    )
+    return [(row[0], float(row[1])) for row in res.fetchall()]
 
 
 async def clustering_available(db: AsyncSession) -> bool:

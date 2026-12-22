@@ -10,8 +10,8 @@ pg_extension catalog; if PostGIS is not installed it logs a notice and adds
 nothing (the application keeps using the haversine fallback), so upgrading on
 a plain database never fails.
 """
-from alembic import op
 import sqlalchemy as sa
+from alembic import op
 
 revision = '3a4b5c6d7e8f'
 down_revision = '2a3b4c5d6e7f'
@@ -38,49 +38,76 @@ def _postgis_installed(connection) -> bool:
         return False
 
 
+def _postgis_available(connection) -> bool:
+    try:
+        row = connection.execute(
+            sa.text("SELECT 1 FROM pg_available_extensions WHERE name = 'postgis'")
+        ).fetchone()
+        return bool(row)
+    except Exception:
+        return False
+
+
+_SYNC_TRIGGER_FN_SQL = """
+CREATE OR REPLACE FUNCTION urbansense_sync_geog() RETURNS trigger AS $$
+BEGIN
+    IF NEW.latitude IS NOT NULL AND NEW.longitude IS NOT NULL THEN
+        NEW.geog := ST_SetSRID(ST_MakePoint(NEW.longitude, NEW.latitude), 4326)::geography;
+    ELSE
+        NEW.geog := NULL;
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+"""
+
+
 def upgrade() -> None:
     bind = op.get_bind()
-    if not _postgis_installed(bind):
-        print("PostGIS extension not detected — skipping geometry columns (haversine fallback in use).")
+    # Check extension catalog availability BEFORE attempting CREATE EXTENSION so
+    # fresh PostGIS-capable databases enable PostGIS automatically instead of
+    # skipping when CREATE EXTENSION hasn't been executed externally yet.
+    if not _postgis_installed(bind) and not _postgis_available(bind):
+        print(
+            "PostGIS extension binaries unavailable on this PostgreSQL server — "
+            "skipping geog columns (runtime Haversine fallback active)."
+        )
         return
 
-    try:
+    if not _postgis_installed(bind):
         op.execute("CREATE EXTENSION IF NOT EXISTS postgis")
-    except Exception as e:
-        print(f"PostGIS extension could not be created at migration time: {e}")
-        return
+        if not _postgis_installed(bind):
+            print("PostGIS extension could not be enabled at migration time.")
+            return
+
+    op.execute(_SYNC_TRIGGER_FN_SQL)
 
     for table in SPATIAL_TABLES:
-        try:
-            op.execute(
-                f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS geog "
-                "geography(Point, 4326)"
-            )
-        except Exception:
-            continue
-        try:
-            op.execute(
-                f"UPDATE {table} SET geog = ST_SetSRID(ST_MakePoint(longitude, latitude), 4326)::geography "
-                f"WHERE geog IS NULL AND longitude IS NOT NULL AND latitude IS NOT NULL"
-            )
-        except Exception:
-            pass
-        try:
-            op.execute(f"CREATE INDEX IF NOT EXISTS ix_{table}_geog_gist ON {table} USING gist (geog)")
-        except Exception:
-            pass
+        op.execute(
+            f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS geog "
+            "geography(Point, 4326)"
+        )
+        op.execute(
+            f"UPDATE {table} SET geog = ST_SetSRID(ST_MakePoint(longitude, latitude), 4326)::geography "
+            "WHERE geog IS NULL AND longitude IS NOT NULL AND latitude IS NOT NULL"
+        )
+        op.execute(
+            f"CREATE INDEX IF NOT EXISTS ix_{table}_geog_gist ON {table} USING gist (geog)"
+        )
+        op.execute(f"DROP TRIGGER IF EXISTS trg_{table}_sync_geog ON {table}")
+        op.execute(
+            f"CREATE TRIGGER trg_{table}_sync_geog "
+            f"BEFORE INSERT OR UPDATE OF latitude, longitude ON {table} "
+            "FOR EACH ROW EXECUTE FUNCTION urbansense_sync_geog()"
+        )
 
 
 def downgrade() -> None:
     bind = op.get_bind()
     if not _postgis_installed(bind):
         return
-    for table in SPATIAL_TABLES:
-        try:
-            op.execute(f"DROP INDEX IF EXISTS ix_{table}_geog_gist")
-        except Exception:
-            pass
-        try:
-            op.execute(f"ALTER TABLE {table} DROP COLUMN IF EXISTS geog")
-        except Exception:
-            pass
+    for table in reversed(SPATIAL_TABLES):
+        op.execute(f"DROP TRIGGER IF EXISTS trg_{table}_sync_geog ON {table}")
+        op.execute(f"DROP INDEX IF EXISTS ix_{table}_geog_gist")
+        op.execute(f"ALTER TABLE {table} DROP COLUMN IF EXISTS geog")
+    op.execute("DROP FUNCTION IF EXISTS urbansense_sync_geog()")

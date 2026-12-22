@@ -13,11 +13,18 @@ Each chunk carries:
 from __future__ import annotations
 
 import math
+import re
+import uuid
 from typing import Any, Optional
-from sqlalchemy import select
+
+from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.models.issue import Issue
+from backend.app.models.road_chunk import RoadChunk
+
+CHUNK_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,32}$")
 
 
 def haversine_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -268,6 +275,74 @@ class RoadChunkService:
 
         self.chunks = chunks
 
+    async def ensure_chunks_persisted(self, db: AsyncSession) -> list[dict[str, Any]]:
+        """Persist the 500m corridor chunks in `road_chunks` if empty and return ordered chunk dicts."""
+        existing_cnt = (await db.execute(select(func.count(RoadChunk.id)))).scalar_one()
+        if existing_cnt == 0 and self.chunks:
+            stmt = (
+                pg_insert(RoadChunk)
+                .values(
+                    [
+                        {
+                            "id": uuid.uuid4(),
+                            "chunk_id": c["chunk_id"],
+                            "corridor_id": c["corridor_id"],
+                            "corridor_name": c["corridor_name"],
+                            "chunk_name": c["chunk_name"],
+                            "chainage": c["chainage"],
+                            "chainage_start_m": c["chainage_start_m"],
+                            "chainage_end_m": c["chainage_end_m"],
+                            "length_m": c["length_m"],
+                            "start_lat": c["start_lat"],
+                            "start_lon": c["start_lon"],
+                            "end_lat": c["end_lat"],
+                            "end_lon": c["end_lon"],
+                            "center_lat": c["center_lat"],
+                            "center_lon": c["center_lon"],
+                            "ward": c["ward"],
+                            "polyline": c["polyline"],
+                        }
+                        for c in self.chunks
+                    ]
+                )
+                .on_conflict_do_nothing(index_elements=["chunk_id"])
+            )
+            await db.execute(stmt)
+            await db.commit()
+
+        rows = (
+            await db.execute(
+                select(RoadChunk).order_by(
+                    RoadChunk.corridor_id.asc(),
+                    RoadChunk.chainage_start_m.asc(),
+                    RoadChunk.chunk_id.asc(),
+                )
+            )
+        ).scalars().all()
+        if not rows:
+            return list(self.chunks)
+        return [
+            {
+                "chunk_id": r.chunk_id,
+                "corridor_id": r.corridor_id,
+                "corridor_name": r.corridor_name,
+                "chunk_name": r.chunk_name,
+                "chainage": r.chainage,
+                "chainage_start_m": r.chainage_start_m,
+                "chainage_end_m": r.chainage_end_m,
+                "length_m": r.length_m,
+                "start_lat": r.start_lat,
+                "start_lon": r.start_lon,
+                "end_lat": r.end_lat,
+                "end_lon": r.end_lon,
+                "center_lat": r.center_lat,
+                "center_lon": r.center_lon,
+                "ward": r.ward,
+                "polyline": r.polyline,
+            }
+            for r in rows
+        ]
+
     def assign_chunk(self, lat: float, lon: float) -> dict[str, Any]:
         """Maps any coordinate point (lat, lon) to its closest 500m road chunk."""
         best_chunk: dict[str, Any] | None = None
@@ -299,6 +374,7 @@ class RoadChunkService:
 
     async def get_all_chunks_with_metrics(self, db: AsyncSession) -> list[dict[str, Any]]:
         """Returns all 500m chunks enriched with live active issues & PCI health scores."""
+        ordered_chunks = await self.ensure_chunks_persisted(db)
         # Query active issues from DB
         stmt = select(Issue).where(
             Issue.status.in_(["OPEN", "DETECTED", "CONFIRMED", "ASSIGNED", "IN_PROGRESS", "REOPENED"])
@@ -307,7 +383,7 @@ class RoadChunkService:
         issues = list(res.scalars().all())
 
         # Group issues by chunk_id
-        chunk_issues_map: dict[str, list[Issue]] = {c["chunk_id"]: [] for c in self.chunks}
+        chunk_issues_map: dict[str, list[Issue]] = {c["chunk_id"]: [] for c in ordered_chunks}
 
         for issue in issues:
             assigned_chunk_id: Optional[str] = None
@@ -325,7 +401,7 @@ class RoadChunkService:
         # Build output enriched with health scores
         enriched: list[dict[str, Any]] = []
 
-        for chunk in self.chunks:
+        for chunk in ordered_chunks:
             c_issues = chunk_issues_map.get(chunk["chunk_id"], [])
             crit = sum(1 for i in c_issues if i.severity == "CRITICAL")
             high = sum(1 for i in c_issues if i.severity == "HIGH")

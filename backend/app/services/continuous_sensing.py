@@ -9,18 +9,20 @@ from __future__ import annotations
 import asyncio
 import logging
 import random
-import time
+import uuid
 from datetime import datetime, timezone
 from typing import Optional
 
-from sqlalchemy import select, func
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.app.core.config import settings
 from backend.app.database.session import async_session_factory
-from backend.app.models import Bus, Event, GPSPoint, Issue
-from backend.app.services.issue_service import create_or_merge_issue, INCIDENT_EVENT_TYPES
+from backend.app.models import Bus, Event, GPSPoint, Issue, Route
 from backend.app.services.incident_service import create_incident_from_event
+from backend.app.services.issue_service import (
+    INCIDENT_EVENT_TYPES,
+    create_or_merge_issue,
+)
 from backend.app.services.verification_service import process_verification
 from backend.app.websocket.manager import ws_manager
 
@@ -101,11 +103,47 @@ class ContinuousSensingService:
             "step_counter": self._step_counter,
         }
 
-    async def _ensure_bus(self, db: AsyncSession, bus_number: str) -> Bus:
+    async def _resolve_route_id(
+        self,
+        db: AsyncSession,
+        route_ref: str | uuid.UUID | None = None,
+    ) -> uuid.UUID | None:
+        """Resolve a route UUID or route_name to an existing Route.id, or None."""
+        if route_ref is not None:
+            parsed_uuid: uuid.UUID | None = None
+            if isinstance(route_ref, uuid.UUID):
+                parsed_uuid = route_ref
+            elif isinstance(route_ref, str) and route_ref.strip():
+                try:
+                    parsed_uuid = uuid.UUID(route_ref.strip())
+                except ValueError:
+                    parsed_uuid = None
+
+            if parsed_uuid is not None:
+                res = await db.execute(select(Route.id).where(Route.id == parsed_uuid))
+                return res.scalar_one_or_none()
+
+            if isinstance(route_ref, str) and route_ref.strip():
+                res = await db.execute(
+                    select(Route.id).where(Route.route_name == route_ref.strip())
+                )
+                return res.scalar_one_or_none()
+            return None
+
+        res = await db.execute(select(Route.id).order_by(Route.created_at.asc()).limit(1))
+        return res.scalar_one_or_none()
+
+    async def _ensure_bus(
+        self,
+        db: AsyncSession,
+        bus_number: str,
+        route_ref: str | uuid.UUID | None = None,
+    ) -> Bus:
         res = await db.execute(select(Bus).where(Bus.bus_number == bus_number))
         bus = res.scalar_one_or_none()
         if not bus:
-            bus = Bus(bus_number=bus_number, status="ACTIVE", route_id="PUNE-BRT-1")
+            resolved_route_id = await self._resolve_route_id(db, route_ref)
+            bus = Bus(bus_number=bus_number, status="ACTIVE", route_id=resolved_route_id)
             db.add(bus)
             await db.flush()
         return bus
@@ -164,21 +202,31 @@ class ContinuousSensingService:
                     )
                     issue_to_verify = open_issues_res.scalar_one_or_none()
                     if issue_to_verify:
+                        det_result = random.choice(["CLEAR", "DETECTED", "CLEAR"])
+                        evidence_url = (
+                            "/evidence/pothole_detected_2.jpg"
+                            if det_result == "DETECTED"
+                            else None
+                        )
                         verify_res = await process_verification(
                             issue_id=issue_to_verify.id,
                             bus_id=bus.id,
                             latitude=issue_to_verify.latitude,
                             longitude=issue_to_verify.longitude,
-                            detection_result=random.choice(["CLEAR", "DETECTED", "CLEAR"]),
+                            detection_result=det_result,
                             confidence=0.92,
+                            evidence_url=evidence_url,
                             db=db,
                         )
-                        self._verifications_run += 1
+                        if verify_res.get("status") not in ("deduplicated", "issue_not_found"):
+                            self._verifications_run += 1
                         await ws_manager.broadcast("events", {
                             "type": "verification",
                             "issue_id": issue_to_verify.issue_id,
                             "bus": bus.bus_number,
-                            "result": verify_res.get("detection_result"),
+                            "result": det_result,
+                            "verification_outcome": verify_res.get("result"),
+                            "status": verify_res.get("status"),
                             "unique_clear": verify_res.get("unique_clear_count", 0),
                             "unique_detected": verify_res.get("unique_detected_count", 0),
                             "issue_status": verify_res.get("issue_status"),
@@ -187,8 +235,7 @@ class ContinuousSensingService:
                         return
 
                 # 3. Create Continuous Detection Event
-                event_suffix = f"{int(time.time() * 1000) % 100000:05d}"
-                event_id = f"EVT-LIVE-{event_suffix}"
+                event_id = f"EVT-LIVE-{uuid.uuid4().hex[:10].upper()}"
 
                 event = Event(
                     event_id=event_id,

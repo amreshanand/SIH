@@ -1,15 +1,16 @@
 from __future__ import annotations
 
+import re
 from datetime import datetime, timezone
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.app.api.deps import require_auth, require_authority
+from backend.app.api.deps import require_authority
 from backend.app.database.session import get_db
-from backend.app.models import Issue, IssueResolution, User
+from backend.app.models import Issue, IssueAssignment, IssueResolution, User
 from backend.app.schemas.classification import (
     ClassificationEvidence,
     ClassificationReviewRequest,
@@ -22,11 +23,15 @@ from backend.app.schemas.issue import (
     IssueResponse,
     IssueUpdate,
 )
-from backend.app.services.issue_service import get_valid_transitions, validate_transition
 from backend.app.services.audit_service import log_action
+from backend.app.services.issue_service import (
+    get_valid_transitions,
+    validate_transition,
+)
 from backend.app.websocket.manager import ws_manager
 
 router = APIRouter(prefix="/issues", tags=["Issues"])
+_CHUNK_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,32}$")
 
 
 async def _resolve_issue(db: AsyncSession, ref: str):
@@ -78,14 +83,44 @@ async def list_issues(
         q = q.where(Issue.department == department)
         count_q = count_q.where(Issue.department == department)
 
+    from backend.app.services.road_chunking_service import road_chunk_service
+
+    if chunk_id is not None:
+        clean_chunk = chunk_id.strip().upper()
+        if not _CHUNK_ID_RE.match(clean_chunk):
+            raise HTTPException(status_code=400, detail="Invalid chunk ID format")
+
+        # Handle any legacy/test ORM rows created without `metadata_json["chunk_id"]`
+        # cleanly BEFORE running SQL count and pagination.
+        untagged_rows = (
+            await db.execute(
+                select(Issue.id, Issue.latitude, Issue.longitude).where(
+                    or_(
+                        Issue.metadata_json.is_(None),
+                        ~Issue.metadata_json.has_key("chunk_id"),
+                    )
+                )
+            )
+        ).all()
+        extra_matching_ids = [
+            row[0]
+            for row in untagged_rows
+            if road_chunk_service.assign_chunk(row[1], row[2])["chunk_id"].upper() == clean_chunk
+        ]
+
+        chunk_sql_filter = func.upper(Issue.metadata_json["chunk_id"].astext) == clean_chunk
+        if extra_matching_ids:
+            chunk_sql_filter = or_(chunk_sql_filter, Issue.id.in_(extra_matching_ids))
+        q = q.where(chunk_sql_filter)
+        count_q = count_q.where(chunk_sql_filter)
+
     total_result = await db.execute(count_q)
     total = total_result.scalar() or 0
 
-    q = q.order_by(Issue.created_at.desc()).offset(skip).limit(limit)
+    q = q.order_by(Issue.created_at.desc(), Issue.id.asc()).offset(skip).limit(limit)
     result = await db.execute(q)
     issues = list(result.scalars().all())
 
-    from backend.app.services.road_chunking_service import road_chunk_service
     for issue in issues:
         meta = issue.metadata_json or {}
         c_id = meta.get("chunk_id")
@@ -100,10 +135,6 @@ async def list_issues(
         issue.chunk_name = c_name
         issue.chunk_chainage = c_chain
 
-    if chunk_id:
-        issues = [i for i in issues if (i.chunk_id or "").upper() == chunk_id.upper()]
-        total = len(issues)
-
     return {"issues": issues, "total": total}
 
 
@@ -113,7 +144,7 @@ async def get_issue(issue_id: str, db: AsyncSession = Depends(get_db)) -> Issue:
     if not issue:
         raise HTTPException(status_code=404, detail=f"Issue {issue_id} not found")
 
-    from backend.app.models import IssueEvent, Event
+    from backend.app.models import Event, IssueEvent
     # Fetch up to 3 distinct evidence frames linked to this issue via events
     stmt = (
         select(Event.evidence_url)
@@ -254,18 +285,46 @@ async def get_issue_resolution_history(
     }
 
 
+def _assert_issue_department_scope(user: User, issue: Issue) -> None:
+    """Enforce department ownership scope for AUTHORITY users when both are scoped."""
+    if (
+        user.role == "AUTHORITY"
+        and user.department
+        and issue.department
+        and issue.department != user.department
+    ):
+        raise HTTPException(
+            status_code=403,
+            detail=f"Not authorized to modify issue in department '{issue.department}'",
+        )
+
+
 @router.patch("/{issue_id}", response_model=IssueResponse)
 async def update_issue(
     issue_id: str,
     payload: IssueUpdate,
     db: AsyncSession = Depends(get_db),
-    _user: User = Depends(require_auth),
+    user: User = Depends(require_authority),
 ) -> Issue:
     issue = await _resolve_issue(db, issue_id)
     if not issue:
         raise HTTPException(status_code=404, detail=f"Issue {issue_id} not found")
 
+    _assert_issue_department_scope(user, issue)
+
     update_data = payload.model_dump(exclude_unset=True)
+
+    if (
+        user.role == "AUTHORITY"
+        and user.department
+        and "department" in update_data
+        and update_data["department"]
+        and update_data["department"] != user.department
+    ):
+        raise HTTPException(
+            status_code=403,
+            detail="Authority users cannot reassign an issue to another department",
+        )
 
     if "status" in update_data and update_data["status"] != issue.status:
         if not validate_transition(issue.status, update_data["status"]):
@@ -280,11 +339,8 @@ async def update_issue(
         setattr(issue, key, value)
     issue.updated_at = datetime.now(timezone.utc)
 
-    await db.commit()
-    await db.refresh(issue)
-
     await log_action(
-        user_id=_user.id,
+        user_id=user.id,
         action="STATUS_CHANGED",
         entity_type="ISSUE",
         entity_id=issue.issue_id,
@@ -297,9 +353,10 @@ async def update_issue(
         action="STATUS_CHANGED",
         from_status=old_status,
         to_status=issue.status,
-        authority_id=_user.id,
+        authority_id=user.id,
     ))
     await db.commit()
+    await db.refresh(issue)
 
     await ws_manager.broadcast("events", {
         "type": "issue_updated",
@@ -316,7 +373,7 @@ async def assign_issue(
     issue_id: str,
     payload: IssueAssignmentCreate,
     db: AsyncSession = Depends(get_db),
-    _user: User = Depends(require_auth),
+    user: User = Depends(require_authority),
 ) -> "IssueAssignment":
     from backend.app.models import IssueAssignment
 
@@ -324,10 +381,29 @@ async def assign_issue(
     if not issue:
         raise HTTPException(status_code=404, detail=f"Issue {issue_id} not found")
 
+    _assert_issue_department_scope(user, issue)
+
     if not validate_transition(issue.status, "ASSIGNED"):
         raise HTTPException(
             status_code=400,
             detail=f"Cannot assign issue in status {issue.status}",
+        )
+
+    assignee_res = await db.execute(select(User).where(User.id == payload.authority_id))
+    assignee = assignee_res.scalar_one_or_none()
+    if not assignee:
+        raise HTTPException(status_code=404, detail="Target authority user not found")
+    if assignee.role not in ("ADMIN", "AUTHORITY"):
+        raise HTTPException(status_code=400, detail="Target user does not hold an authority role")
+    if (
+        user.role == "AUTHORITY"
+        and user.department
+        and assignee.department
+        and assignee.department != user.department
+    ):
+        raise HTTPException(
+            status_code=403,
+            detail="Not authorized to assign issues to an authority in another department",
         )
 
     assignment = IssueAssignment(
@@ -341,11 +417,9 @@ async def assign_issue(
     old_status = issue.status
     issue.status = "ASSIGNED"
     issue.updated_at = datetime.now(timezone.utc)
-    await db.commit()
-    await db.refresh(assignment)
 
     await log_action(
-        user_id=payload.authority_id,
+        user_id=user.id,
         action="ASSIGNED",
         entity_type="ISSUE",
         entity_id=issue.issue_id,
@@ -363,6 +437,7 @@ async def assign_issue(
         notes=payload.notes,
     ))
     await db.commit()
+    await db.refresh(assignment)
 
     await ws_manager.broadcast("events", {
         "type": "issue_assigned",
@@ -383,6 +458,8 @@ async def review_issue_classification(
     issue = await _resolve_issue(db, issue_id)
     if not issue:
         raise HTTPException(status_code=404, detail=f"Issue {issue_id} not found")
+
+    _assert_issue_department_scope(user, issue)
 
     if not issue.classification_json:
         raise HTTPException(

@@ -7,7 +7,6 @@ incidents table so authority dashboards and the alert flow see them immediately.
 """
 from __future__ import annotations
 
-import uuid
 from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import select
@@ -16,7 +15,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.app.models import Event, Incident
 
 
-async def create_incident_from_event(event: Event, db: AsyncSession) -> Incident | None:
+async def create_incident_from_event(
+    event: Event,
+    db: AsyncSession,
+    *,
+    auto_commit: bool = True,
+) -> Incident | None:
     """Create an Incident for a high-risk event unless a recent matching one
     already exists (same bus + type within 10 min, or same tracked vehicle via
     track_id)."""
@@ -74,6 +78,9 @@ async def create_incident_from_event(event: Event, db: AsyncSession) -> Incident
         },
     )
     db.add(incident)
-    await db.commit()
-    await db.refresh(incident)
+    if auto_commit:
+        await db.commit()
+        await db.refresh(incident)
+    else:
+        await db.flush()
     return incident

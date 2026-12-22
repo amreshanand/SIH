@@ -8,7 +8,6 @@ have something to render.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -55,6 +54,8 @@ async def create_traffic_records_for_event(
     metadata_json: dict[str, Any] | None,
     db: AsyncSession,
     road_segment: str | None = None,
+    *,
+    auto_commit: bool = True,
 ) -> TrafficRecord | None:
     """Create a TrafficRecord from an ingested event.
 
@@ -107,6 +108,9 @@ async def create_traffic_records_for_event(
         bus_speed=average_speed,
     )
     db.add(record)
+    if not auto_commit:
+        await db.flush()
+        return record
     try:
         await db.commit()
         return record

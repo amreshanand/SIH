@@ -5,26 +5,28 @@ from fastapi import APIRouter
 from backend.app.api import (
     admin,
     analytics,
-    authorities,
     auth,
+    authorities,
     buses,
+    chunks,
     dashboard,
     demo,
     events,
+    evidence,
     incidents,
+    issues,
     notifications,
+    sensing,
     streaming,
     traffic,
     verification,
-    issues,
-    sensing,
-    chunks,
 )
 from backend.app.websocket import handlers as ws_handlers
 
 api_router = APIRouter(prefix="/api")
 
 api_router.include_router(events.router)
+api_router.include_router(evidence.router)
 api_router.include_router(issues.router)
 api_router.include_router(chunks.router)
 api_router.include_router(incidents.router)
