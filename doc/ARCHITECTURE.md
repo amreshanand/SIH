@@ -461,10 +461,12 @@ When `DEMO_MODE=true`, the demo run endpoint bypasses authentication entirely.
 The seed endpoint requires admin auth regardless. This allows the demo to run
 without token management during presentations.
 
-### Edge API Key
+### Edge API Key & Browser Auth Separation
 
-Edge devices authenticate to the backend using a shared API key
-(`edge_api_key` in config), separate from the user JWT system.
+Edge devices authenticate to the backend using the `X-API-Key` header (`EDGE_API_KEY` on backend, `BACKEND_API_KEY` on edge), strictly separated from human browser JWT authentication:
+- **Browser clients** authenticate solely via `Authorization: Bearer <jwt>` (`/api/auth/login`). `EDGE_API_KEY` must never be placed in `NEXT_PUBLIC_*` variables or browser code.
+- **Device-only endpoints** (`/api/sensing/sessions/{start,update,close}`) enforce `require_edge_device` (`X-API-Key` only; rejects Bearer JWTs).
+- **Dual-consumer endpoints** (`/api/events`, `/api/incidents`, `/api/verification`, `/api/buses/{id}/telemetry`) enforce `edge_or_user` using constant-time `hmac.compare_digest`, rejecting conflicting `Authorization` + `X-API-Key` headers and blocking `X-API-Key` requests carrying browser Fetch/CORS headers (`Origin`, `Sec-Fetch-Site`, `Sec-Fetch-Mode`).
 
 ---
 

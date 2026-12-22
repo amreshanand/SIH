@@ -1,0 +1,407 @@
+# SINGULARITY – MASTER PROJECT CONTEXT
+## Smart India Hackathon 2026
+
+This document contains the central context of our SIH project. Any AI assistant working on this project must read and understand this document before answering questions, suggesting changes, or modifying code.
+
+---
+
+# 1. PROJECT IDENTITY
+
+**Team Name:** SINGULARITY
+
+**Competition:** Smart India Hackathon 2026
+
+**Problem Statement ID:** SIH26124
+
+**Project Title:** AI-Powered Mobile Urban Intelligence Platform Using Public Transport Fleet
+
+**Project Type:** AI / ML + Computer Vision + IoT + GIS + Full-Stack Development.
+
+## 2. PROJECT OBJECTIVE
+
+We are developing an AI-powered urban intelligence platform that transforms existing public transport buses into mobile urban sensing units.
+
+The system uses bus-mounted cameras and GPS to continuously monitor roads, detect infrastructure problems, identify traffic conditions and generate geographical intelligence.
+
+The objective is to help municipal and traffic authorities monitor urban infrastructure more efficiently using existing public transport infrastructure.
+
+## 3. CORE FUNCTIONALITY
+
+The proposed system includes:
+
+### Road Infrastructure Monitoring
+- Pothole detection.
+- Damaged road detection.
+- Waterlogging detection.
+- Missing road divider detection.
+- Damaged or missing traffic signboard detection.
+- Missing or damaged zebra crossing detection.
+
+### Traffic Intelligence
+- Vehicle detection.
+- Vehicle classification.
+- Vehicle counting.
+- Traffic density estimation.
+- Traffic congestion monitoring.
+- Traffic heatmaps.
+- Route delay estimation.
+- Origin-destination analysis.
+
+### Road Safety
+- Pedestrian detection.
+- Vulnerable pedestrian situation detection.
+- Rash driving detection.
+- Hit-and-run investigation support.
+- Vehicle number plate recognition.
+
+### Centralized Intelligence Platform
+- Real-time GIS dashboard.
+- GPS-based incident mapping.
+- Fleet monitoring.
+- Incident management.
+- Authority assignment.
+- Road-condition analytics.
+- Geographical heatmaps.
+- Historical incident tracking.
+
+Important: These are project capabilities and objectives. Never assume every feature has already been implemented.
+
+---
+
+# 4. SYSTEM ARCHITECTURE
+
+The project follows a distributed architecture with five major layers.
+
+1. Bus Camera and GPS Layer.
+2. Edge AI Processing Layer.
+3. Centralized Backend Layer.
+4. Database and GIS Layer.
+5. Frontend and Authority Dashboard Layer.
+
+### Main Data Flow
+
+Bus Camera
+→ Video Frame Extraction
+→ Image Preprocessing
+→ YOLO Object Detection
+→ ByteTrack Object Tracking
+→ Temporal Validation
+→ GPS and Timestamp Integration
+→ Event Generation
+→ Backend API
+→ PostgreSQL/PostGIS
+→ WebSocket Broadcasting
+→ Frontend GIS Dashboard
+→ Authority Incident Management.
+
+This is the intended system architecture. Verify actual source code before claiming that the complete pipeline works.
+
+---
+
+# 5. TECHNOLOGY STACK
+
+## Frontend
+- Next.js 16
+- React.js
+- TypeScript
+- Tailwind CSS
+- Leaflet.js
+- Recharts
+
+## Backend
+- Python
+- FastAPI
+- SQLAlchemy
+- JWT Authentication
+- WebSockets
+
+## Database
+- PostgreSQL
+- PostGIS
+
+## AI / Computer Vision
+- YOLO
+- OpenCV
+- ByteTrack
+- PaddleOCR
+- PyTorch
+
+## Deployment / Infrastructure
+- Docker
+- Docker Compose
+- GitHub Actions
+- Render
+
+Treat this as the established project technology stack. Inspect dependency files and source code to verify actual usage and versions.
+
+---
+
+# 6. REPOSITORY STRUCTURE
+
+The repository currently has the following top-level structure:
+
+SIH/
+│
+├── .github/
+├── backend/
+├── benchmarks/
+├── data/
+├── edge/
+├── frontend/
+├── models/
+├── scripts/
+│
+├── .dockerignore
+├── .env.example
+├── .gitignore
+│
+├── ARCHITECTURE.md
+├── CURRENT_STATE.md
+├── docker-compose.yml
+│
+├── Dockerfile.backend
+├── Dockerfile.edge
+├── Dockerfile.frontend
+│
+├── FINAL_IMPLEMENTATION_PLAN.md
+├── README.md
+└── render.yaml
+
+### Directory Responsibilities
+
+- backend/: FastAPI server, APIs, database operations and event management.
+- frontend/: Next.js dashboard and user interface.
+- edge/: Camera input, AI inference, tracking and event generation.
+- models/: AI model weights and configurations.
+- data/: Datasets, videos and sample data.
+- benchmarks/: Model and application performance evaluation.
+- scripts/: Utility, automation and development scripts.
+- .github/: GitHub workflows and automation.
+
+These responsibilities describe the intended architecture, not verified file-level implementation.
+
+---
+
+# 7. IMPORTANT PROJECT CONCEPT – ROAD CHUNKING
+
+One of our proposed architectural innovations is dividing city roads into smaller geographical segments.
+
+The preferred initial concept discussed was approximately 100-metre road chunks rather than treating an entire road as one unit.
+
+Each chunk can maintain:
+- Road condition score.
+- Pothole count.
+- Defect frequency.
+- Detection history.
+- Last inspection timestamp.
+- Traffic density.
+- Maintenance priority.
+
+This allows multiple bus detections to be aggregated into localized road-condition intelligence.
+
+Do not assume road chunking is implemented without inspecting the code.
+
+---
+
+# 8. BACKEND RESPONSIBILITIES
+
+The backend is the central coordination layer.
+
+Its intended responsibilities include:
+
+- REST API management.
+- Edge device communication.
+- User authentication.
+- JWT authorization.
+- Database integration.
+- Event validation.
+- Duplicate incident handling.
+- GPS data processing.
+- Geospatial queries.
+- Incident lifecycle management.
+- WebSocket broadcasting.
+- Dashboard analytics.
+- Fleet information management.
+
+PostgreSQL stores application information, while PostGIS provides spatial querying capabilities.
+
+---
+
+# 9. EDGE AI RESPONSIBILITIES
+
+The edge application is intended to process bus camera footage.
+
+Expected processing sequence:
+
+1. Receive camera stream.
+2. Extract video frames.
+3. Preprocess images.
+4. Run YOLO detection.
+5. Track objects using ByteTrack.
+6. Validate repeated detections.
+7. Attach GPS coordinates.
+8. Attach timestamp and bus ID.
+9. Generate event payload.
+10. Upload event to the backend.
+
+PaddleOCR is intended for vehicle number plate text extraction.
+
+OpenCV is used for video and image processing.
+
+Do not claim a model is operational simply because model weights exist.
+
+---
+
+# 10. FRONTEND RESPONSIBILITIES
+
+The frontend is the authority-facing platform.
+
+Its intended modules include:
+
+- Main dashboard.
+- Live GIS map.
+- Bus fleet monitoring.
+- Road defect monitoring.
+- Traffic analytics.
+- Congestion heatmaps.
+- Incident management.
+- Evidence visualization.
+- Authority assignment.
+- Historical reporting.
+
+Leaflet handles map visualization.
+
+Recharts handles analytical charts.
+
+Next.js and React manage the application interface.
+
+---
+
+# 11. PREVIOUSLY ESTABLISHED PROJECT DECISIONS
+
+Preserve these decisions unless explicitly instructed otherwise:
+
+1. Use existing public transport buses as mobile sensing units.
+2. Prefer processing relevant video locally instead of continuously uploading entire raw video streams.
+3. Use a centralized FastAPI backend.
+4. Use PostgreSQL with PostGIS for geospatial data.
+5. Use WebSockets for real-time updates.
+6. Use Leaflet for GIS visualization.
+7. Use approximately 100-metre road segmentation as the initial proposed chunking concept.
+8. Maintain separate frontend, backend and edge services.
+9. Use Docker for service packaging and deployment.
+10. Prioritize a technically feasible, demonstrable SIH prototype.
+
+---
+
+# 12. DEVELOPMENT PRINCIPLES
+
+When working on this repository:
+
+- Understand the existing code before changing anything.
+- Preserve existing architecture unless a change is necessary.
+- Do not unnecessarily introduce new technologies.
+- Do not create duplicate functionality.
+- Maintain consistent API schemas.
+- Maintain consistent database models.
+- Keep frontend and backend integration synchronized.
+- Handle network failures and disconnected edge devices.
+- Validate GPS coordinates and detection payloads.
+- Avoid duplicate incidents.
+- Maintain security and proper authentication.
+- Write maintainable, modular code.
+- Test changes before claiming completion.
+- Update documentation after significant changes.
+
+---
+
+# 13. AI ASSISTANT WORKING INSTRUCTIONS
+
+Any AI assistant working on this project must follow these rules.
+
+### Context Understanding
+
+Before answering:
+1. Read this entire document.
+2. Read relevant project documentation.
+3. Inspect relevant source code.
+4. Consider previous decisions and corrections available in the conversation.
+5. Identify the actual state of implementation.
+
+### Technical Accuracy
+
+Always distinguish:
+
+- CONFIRMED: Verified in source code or actual test results.
+- PARTIALLY IMPLEMENTED: Some functionality exists but is incomplete.
+- PLANNED: Present in documentation or implementation plans only.
+- MOCKED: Uses sample or hardcoded data.
+- UNVERIFIED: Cannot be confirmed with available evidence.
+- NOT IMPLEMENTED: No implementation found after appropriate inspection.
+
+Never confuse planned functionality with working functionality.
+
+### Coding Instructions
+
+When asked to implement something:
+1. Inspect existing files.
+2. Understand dependencies.
+3. Identify affected modules.
+4. Propose a minimal and appropriate implementation.
+5. Preserve existing conventions.
+6. Implement the changes.
+7. Run relevant tests.
+8. Report modified files and test results.
+
+Do not modify unrelated modules.
+
+### Response Style
+
+Respond like a senior software architect and engineering teammate.
+
+Provide:
+- Direct technical explanations.
+- Practical recommendations.
+- Accurate code.
+- Architecture-aware suggestions.
+- Evidence-based findings.
+- Clear implementation steps.
+
+Avoid generic advice and unsupported claims.
+
+---
+
+# 14. CURRENT PROJECT STATUS
+
+IMPORTANT: The actual implementation status must be updated as development progresses.
+
+Do not assume the project is complete based on this document.
+
+Use the following sources to determine the latest status:
+
+- CURRENT_STATE.md
+- ARCHITECTURE.md
+- FINAL_IMPLEMENTATION_PLAN.md
+- Actual source code.
+- Test results.
+- Recent development notes.
+
+If information is unavailable, explicitly state that it has not been verified.
+
+---
+
+# 15. HOW TO START A NEW CHAT
+
+When this document is uploaded to a new ChatGPT conversation, first read it completely.
+
+Then respond by:
+1. Confirming your understanding of the project.
+2. Summarizing the architecture.
+3. Identifying any missing context.
+4. Asking what specific task should be continued.
+
+Do not restart the project design or suggest a completely different technology stack without a technical reason.
+
+**CORE PROJECT DEFINITION:**
+
+SINGULARITY is an AI-powered mobile urban intelligence platform that converts public transport buses into distributed sensing units, enabling automated road-condition monitoring, traffic intelligence, GPS-based incident reporting and centralized GIS-based urban management.
