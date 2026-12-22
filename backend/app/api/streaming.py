@@ -4,14 +4,16 @@ import logging
 import math
 import time
 from datetime import datetime, timedelta, timezone
+
 from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from backend.app.api.deps import require_authority
 from backend.app.core.config import settings
 from backend.app.database.session import get_db
-from backend.app.models import Bus, Event, Incident, SensingSession
+from backend.app.models import Bus, Event, Incident, SensingSession, User
 
 logger = logging.getLogger(__name__)
 
@@ -90,8 +92,8 @@ def _fallback_feed(seed: int) -> list[dict]:
 
 
 @router.get("/camera")
-async def stream_camera():
-    """Camera streaming is handled by the edge pipeline, not the backend."""
+async def stream_camera(_user: User = Depends(require_authority)):
+    """Camera streaming endpoint — restricted to authenticated authority/admin roles."""
     source = settings.video_source or "phone"
     return JSONResponse(
         status_code=501,
