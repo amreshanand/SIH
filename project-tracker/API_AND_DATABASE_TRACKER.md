@@ -1,0 +1,95 @@
+# API AND DATABASE TRACKER — SINGULARITY (SIH 2026)
+
+---
+
+## 1. API Inventory (55 REST Routes + 4 WebSocket Channels + 1 Static Mount)
+
+*(Test Status `NOT RUN` reflects local audit host limitations; existing test file coverage is noted in parentheses.)*
+
+| API ID | Method | Endpoint | Module | Authentication | Purpose | Frontend / Edge Consumer | Test Status |
+|---|---|---|---|---|---|---|---|
+| API-SYS-01 | `GET` | `/health` | `app/__init__.py:128` | None | Shallow Docker/Render liveness check | `Dockerfile.backend`, `render.yaml` | `NOT RUN` |
+| API-SYS-02 | `GET` | `/` | `app/__init__.py:132` | None | Root metadata | Manual / curl | `NOT RUN` |
+| API-SYS-03 | `MOUNT` | `/data/evidence` | `app/__init__.py:166` | **None** | Static evidence files (`settings.resolve_path(settings.evidence_dir)`) | Frontend `getEvidenceImageUrl` (`/data/evidence/...`) & Edge E2E | `PASSED` *(test_evidence_upload.py HTTP 200)* |
+| API-EVD-01 | `POST` | `/api/evidence` | `api/evidence.py:100` | **`require_edge_device`** (`X-API-Key` non-browser) | Authenticated multipart JPEG/WebP upload (size/magic/Pillow validated, atomic write) | Edge (`EdgePipeline._upload_evidence_file`) | `PASSED` *(test_evidence_upload.py 7/7 + E2E)* |
+| API-SYS-04 | `GET` | `/api/system/spatial` | `api/health.py:15` | None | PostGIS extension & `geog` column inspection | `/system` (`getSpatialStatus`) | `NOT RUN` |
+| API-SYS-05 | `GET` | `/api/system/models` | `api/health.py:83` | None | Weight file existence & V2/V3/V4 metadata | `/system` (`getSystemModels`) | `NOT RUN` *(covered in `test_classification_v2/v4.py`)* |
+| API-SYS-06 | `GET` | `/api/system/health` | `api/health.py:184` | None | DB check, PostGIS probe, capabilities, operational state | `/system`, `/settings`, `SystemStatusBadge` | `NOT RUN` *(mocked in `test_phase0_health.py`)* |
+| API-AUTH-01 | `POST` | `/api/auth/login` | `api/auth.py:25` | None (rate-limited) | Issue 24h HS256 JWT | `/login`, `UserProfileChip` | `PASSED` *(test_auth_security.py + live E2E)* |
+| API-AUTH-02 | `POST` | `/api/auth/register` | `api/auth.py:57` | None (rate-limited) | Register `VIEWER` user (`RegisterRequest` `min_length=8` password, `min_length=3` username) | None in FE | `PASSED` *(test_auth_security.py + live E2E)* |
+| API-ADM-01 | `GET` | `/api/admin/users` | `api/admin.py:69` | `require_admin` | Paginated user list | `/admin` (`getUsers`) | `PASSED` *(test_admin.py + test_auth_security.py)* |
+| API-ADM-02 | `POST` | `/api/admin/users` | `api/admin.py:82` | `require_admin` | Create user (`min_length=8`) + `AuditLog` | `/admin` (`createUser`) | `PASSED` *(test_admin.py + live E2E)* |
+| API-ADM-03 | `PATCH` | `/api/admin/users/{user_id}/role` | `api/admin.py:113` | `require_admin` | Update user role (guards self/last admin) | `/admin` (`updateUserRole`) | `PASSED` *(test_admin.py)* |
+| API-ADM-04 | `GET` | `/api/admin/audit-logs` | `api/admin.py:162` | `require_admin` | Filterable audit log table | `/audit-logs` (`getAuditLogs`) | `PASSED` *(test_admin.py + live E2E)* |
+| API-EVT-01 | `POST` | `/api/events` | `api/events.py:44` | `edge_or_user` + rate limit | Atomic single-tx ingestion -> event/traffic/audit/issue/incident/notification + idempotent HTTP `200` duplicate retry | `edge/main.py` (`evidence_url` aligned; `/live` synthetic loop removed) | `PASSED` *(test_event_ingestion 7/7 + test_p1_03_ingestion_atomicity 5/5)* |
+| API-EVT-02 | `GET` | `/api/events` | `api/events.py:225` | None | Filtered event list | `/`, `/map`, `/traffic`, `/analytics`, `useWebSocket` | `NOT RUN` *(covered in `test_event_ingestion.py`)* |
+| API-EVT-03 | `GET` | `/api/events/{event_id}` | `api/events.py:268` | None | Single event lookup | Manual | `NOT RUN` |
+| API-ISS-01 | `GET` | `/api/issues` | `api/issues.py:49` | None | Filtered issue list (SQL `chunk_id` filter before `COUNT`/`OFFSET`/`LIMIT`; `400` bad `chunk_id`; omits `evidence_urls`) | `/`, `/issues`, `/map`, `/consensus`, `/verification`, `/authorities`, `/analytics` | `PASSED` *(test_issue_lifecycle.py + test_p1_04_postgis_and_chunks.py)* |
+| API-ISS-02 | `GET` | `/api/issues/{issue_id}` | `api/issues.py:110` | None | Issue detail with evidence URLs & chunk info | `/issues/[id]`, `/live` | `NOT RUN` *(covered in `test_issue_lifecycle.py`)* |
+| API-ISS-03 | `GET` | `/api/issues/{issue_id}/timeline` | `api/issues.py:165` | None | Events + assignments + verifications timeline | Defined in `lib/api.ts:209` (**unused in UI**) | `NOT RUN` |
+| API-ISS-04 | `GET` | `/api/issues/{issue_id}/resolution-history` | `api/issues.py:218` | None | `IssueResolution` log | `/issues/[id]` | `NOT RUN` |
+| API-ISS-05 | `PATCH` | `/api/issues/{issue_id}` | `api/issues.py:272` | **`require_authority`** + dept scope | Transition issue status / department | `/issues/[id]`, `/live` | `PASSED` *(test_issue_lifecycle.py 10/10 + live E2E)* |
+| API-ISS-06 | `POST` | `/api/issues/{issue_id}/assign` | `api/issues.py:341` | **`require_authority`** + dept scope + target validation | Assign issue to authority | `/issues/[id]` | `PASSED` *(test_issue_lifecycle.py 10/10 + live E2E)* |
+| API-ISS-07 | `POST` | `/api/issues/{issue_id}/classification-review` | `api/issues.py:420` | `require_authority` + dept scope | Confirm/override/reject V2–V4 classifier | `/issues/[id]`, `/verification` | `PASSED` *(test_classification_v2/v4 + test_issue_lifecycle)* |
+| API-CHK-01 | `GET` | `/api/chunks` | `api/chunks.py:40` | None | List persisted 206 Pune 500m chunks + PCI metrics (supports `chunk_id`, `skip`, `limit`, `400` invalid ID) | `/map`, `/analytics` | `PASSED` *(test_p1_04_postgis_and_chunks.py)* |
+| API-CHK-02 | `GET` | `/api/chunks/summary` | `api/chunks.py:78` | None | Network PCI & corridor summary | `/map`, `/analytics` | `NOT RUN` *(0% test coverage)* |
+| API-CHK-03 | `GET` | `/api/chunks/{chunk_id}` | `api/chunks.py:109` | None | Chunk details + active issues (`400` bad format / `404` missing) | Internal / API | `PASSED` *(test_p1_04_postgis_and_chunks.py 400/404)* |
+| API-CHK-04 | `POST` | `/api/chunks/{chunk_id}/dispatch` | `api/chunks.py:102` | **`require_authority`** + dept scope | Batch-assign open issues in chunk (deep-copy JSONB persistence) | `/map`, `/issues` | `PASSED` *(test_chunks_security 3/3 + test_p0_06_reliability nested JSONB)* |
+| API-CHK-05 | `GET` | `/api/chunks/{chunk_id}/manifest` | `api/chunks.py:159` | None | Chunk maintenance manifest | `/map` modal | `NOT RUN` *(0% test coverage)* |
+| API-INC-01 | `POST` | `/api/incidents` | `api/incidents.py:19` | `edge_or_user` | Create safety incident idempotently (HTTP `200` on dup `incident_id`, `422` on bad FK) | Backend / Edge | `PASSED` *(test_p1_03_ingestion_atomicity 5/5)* |
+| API-INC-02 | `GET` | `/api/incidents` | `api/incidents.py:53` | None | List incidents | `/`, `/incidents` | `NOT RUN` |
+| API-INC-03 | `GET` | `/api/incidents/{incident_id}` | `api/incidents.py:85` | None | Single incident detail | `/incidents/[id]` | `NOT RUN` *(0% test coverage)* |
+| API-BUS-01 | `POST` | `/api/buses` | `api/buses.py:88` | `require_admin` | Register bus | `/fleet` | `NOT RUN` *(0% test coverage)* |
+| API-BUS-02 | `GET` | `/api/buses` | `api/buses.py:101` | None | List fleet buses | `/fleet`, `/map`, `/verification` | `NOT RUN` |
+| API-BUS-03 | `GET` | `/api/buses/locations` | `api/buses.py:109` | None | Latest GPS point per bus (string `max()` bug) | `/fleet`, `/map` | `NOT RUN` *(0% test coverage)* |
+| API-BUS-04 | `GET` | `/api/buses/{bus_id}` | `api/buses.py:117` | None | Bus by UUID (rejects `bus_number`) | API | `NOT RUN` |
+| API-BUS-05 | `GET` | `/api/buses/{bus_id}/location` | `api/buses.py:130` | None | Bus location by UUID or `bus_number` | Unused `lib/api.ts:248` | `NOT RUN` |
+| API-BUS-06 | `POST` | `/api/buses/{bus_id}/telemetry` | `api/buses.py:151` | `edge_or_user` | Store `GPSPoint` + WS `buses` broadcast | `/fleet` ping button | `NOT RUN` *(covered in `test_event_ingestion.py`)* |
+| API-BUS-07 | `GET` | `/api/buses/{bus_id}/cameras` | `api/buses.py:209` | None | Bus cameras by UUID | `/fleet` | `NOT RUN` *(0% test coverage)* |
+| API-BUS-08 | `POST` | `/api/buses/routes` | `api/buses.py:220` | `require_admin` | Create transit route | Admin / Seed | `NOT RUN` *(0% test coverage)* |
+| API-BUS-09 | `GET` | `/api/buses/routes/all` | `api/buses.py:240` | None | List all routes | `/fleet`, `/map` | `NOT RUN` *(0% test coverage)* |
+| API-DSH-01 | `GET` | `/api/dashboard/stats` | `api/dashboard.py:14` | None | Aggregate counts | `/` (`getDashboardStats`) | `NOT RUN` *(0% test coverage)* |
+| API-TRF-01 | `GET` | `/api/traffic` | `api/traffic.py:15` | None | List `TrafficRecord`s | `/traffic` | `NOT RUN` *(0% test coverage)* |
+| API-TRF-02 | `GET` | `/api/traffic/heatmap` | `api/traffic.py:54` | None | Segment-aggregated congestion heatmap | `/traffic` | `NOT RUN` *(0% test coverage)* |
+| API-VER-01 | `POST` | `/api/verification` | `api/verification.py:22` | `edge_or_user` + rate limit | Submit CLEAR/DETECTED observation (no GPS proximity check) | `/verification` | `NOT RUN` *(covered in `test_verification.py`)* |
+| API-VER-02 | `GET` | `/api/verification/issue/{issue_id}` | `api/verification.py:83` | None | Verification history for issue | `/issues/[id]`, `/verification` | `NOT RUN` |
+| API-NOT-01 | `GET` | `/api/notifications` | `api/notifications.py:17` | `require_auth` (`user_id == user.id`) | User notifications + unread count | `NotificationBell` | `PASSED` *(test_notifications_idor.py 3/3 + live E2E)* |
+| API-NOT-02 | `PATCH` | `/api/notifications/{notification_id}/read` | `api/notifications.py:39` | **`require_auth` + `user_id == user.id` ownership** | Mark own notification read | `NotificationBell` | `PASSED` *(test_notifications_idor.py 3/3 + live E2E)* |
+| API-NOT-03 | `POST` | `/api/notifications/read-all` | `api/notifications.py:63` | `require_auth` (`user_id == user.id`) | Mark all user notifications read | `NotificationBell` | `PASSED` *(test_notifications_idor.py 3/3)* |
+| API-ANA-01..08 | `GET` | `/api/analytics/{insights,road-health,route-performance,od-matrix,route-delays,infrastructure,defect-trends,classification-summary}` | `api/analytics.py:15-232` | None | Fleet analytics, OD matrix, route delays, deficiency & classifier summaries | `/analytics` | `NOT RUN` *(only 4 of 8 covered in tests)* |
+| API-AUT-01 | `GET` | `/api/authorities` | `api/authorities.py:13` | None | List `AUTHORITY` users | `/issues/[id]` | `NOT RUN` *(0% test coverage)* |
+| API-STR-01 | `GET` | `/api/stream/camera` | `api/streaming.py:94` | **`require_authority`** (`AUTHORITY`/`ADMIN`) | Guarded camera descriptor (`501` if unconfigured) | `/command-center` | `PASSED` *(unit check `BUG-016`; live cam `501` stub)* |
+| API-STR-02..03 | `GET` | `/api/stream/{status,fleet}` | `api/streaming.py:139-352` | None | `status` uses `math.sin`; `fleet` returns `DEMO_FLEET` fallback | `/command-center`, `/live` | `NOT RUN` *(unauthenticated mock fallbacks remain under `FE-BACK-002`)* |
+| API-SEN-01..05 | `POST`/`GET` | `/api/sensing/sessions/{start,update,close}` + `GET /sessions[/active]` | `api/sensing.py:39-175` | **`require_edge_device`** (POSTs — `X-API-Key` only, non-browser) / None (GETs) | Track edge sensing runs | `edge/main.py` | `PASSED` *(test_auth_security.py + live `Origin` 403)* |
+| API-DEM-01..09 | `POST`/`GET` | `/api/demo/{seed,reset,sih,status,step,run,continuous/start,continuous/stop,continuous/status}` | `api/demo.py:392-519` | All 7 mutating POSTs=`require_admin+demo_guard`; GET `status,continuous/status`=read-only None | Deterministic 21-step demo + continuous synthetic loop (`ContinuousSensingService` verified) | `/demo`, `/settings`, `TopHeader` | `PASSED` *(test_demo 6/6 + test_p0_06_reliability 3/3 + live 403)* |
+| API-WS-01..04 | `WS` | `/api/ws/{events,camera/{id},buses,notifications}` | `websocket/handlers.py` | **Header or first-frame JSON `{type:"auth",token}`** (no URL tokens; `VIEWER` denied on `/camera/{id}`; Edge `X-API-Key` non-browser `/camera/{id}` only; `/notifications` scoped to `notifications:{user.id}`) | Authenticated live event, camera, bus, per-user notification push | `wsClientController` / `useWebSocket` | `PASSED` *(test_p1_05_websocket_security.py `7/7` + test_websocket.py `3/3`)* |
+
+---
+
+## 2. Database Inventory (19 SQLAlchemy Tables & 10 Alembic Revisions)
+
+**Engine & Dialect:** PostgreSQL 16 (`postgresql+asyncpg`, `pool_size=5`, `max_overflow=10`). **SQLite is incompatible** (`postgresql.UUID`, `postgresql.JSONB` used throughout). **Zero `ondelete` cascades** exist on any FK.
+
+| Table | Purpose | Key Fields | Relationships / Foreign Keys | Spatial Data | Indexes | Migration Status |
+|---|---|---|---|---|---|---|
+| `users` | Auth & RBAC (`ADMIN`, `AUTHORITY`, `VIEWER`) | `id` (UUID PK), `username` (uniq), `password_hash`, `role`, `department` | Referenced by `notifications`, `issue_assignments`, `issue_resolutions`, `audit_logs` | None | Unique on `username` | Applied in `191f9df4f7fe` |
+| `notifications` | In-app alerts | `id`, `user_id` (FK `users.id`), `notification_type`, `title`, `body`, `metadata_json` (JSONB), `read` | FK -> `users.id` | None | PK | `191f9df4f7fe` |
+| `routes` | Transit routes | `id`, `route_name` (uniq), `start_stop`, `end_stop`, `stops` (JSONB), `distance_km`, `scheduled_duration_min` | `1:N` -> `buses` | None | Unique `route_name` | `191f9df4f7fe` |
+| `buses` | Municipal fleet | `id`, `bus_number` (uniq), `route_id` (FK `routes.id`), `status` | FK -> `routes.id`; `1:N` -> `cameras`, `gps_points`, `events` | None | Unique `bus_number` | `191f9df4f7fe` |
+| `cameras` | Bus hardware cams | `id`, `bus_id` (FK `buses.id`), `position`, `status`, `stream_url` | FK -> `buses.id` | None | PK | `191f9df4f7fe` |
+| `gps_points` | Fleet GPS telemetry | `id`, `bus_id` (FK `buses.id`), `latitude`, `longitude`, `speed`, `heading`, **`timestamp` (`String(50)`)** | FK -> `buses.id` | `Float` lat/lon; PostGIS `geog` in `3a4b5c6d7e8f` (unwritten) | `ix_gps_points_geog_gist` (if PostGIS enabled) | `191f9df4f7fe`, `3a4b5c6d7e8f` *(timestamp type bug)* |
+| `events` | Edge AI detections | `id`, `event_id` (uniq), `event_type`, `bus_id` (FK), `camera_id` (FK), `severity`, `confidence`, `latitude`, `longitude`, `metadata_json`, `classification_json`, `classifier_model_version`, `ward`, `gps_accuracy`, `track_id` (`Int` vs `BigInt`), `track_age_frames`, `consecutive_frames`, `fused_score`, `road_overlap_ratio` | FK -> `buses.id`, `cameras.id` | `Float` lat/lon; PostGIS `geog` in `3a4b5c6d7e8f` (unwritten) | `ix_events_event_id` + dup `ix_events_event_id_unique`, `event_type`, `ward`, `classifier_model_version` | `191f9df4f7fe`..`9b0c1d2e3f4a` *(track_id & dup index drift)* |
+| `issues` | Clustered defects | `id`, `issue_id` (uniq), `issue_type`, `severity`, `confidence`, `latitude`, `longitude`, `first_seen`, `last_seen`, `observation_count`, `department`, `status`, `metadata_json`, `classification_json`, `classifier_model_version`, `ward`, `consensus_level`, `fused_confidence_score`, `unique_bus_count`, `distinct_buses_observed` (JSONB), `road_mask_overlap_ratio`, `track_age_frames` | Linked via `issue_events`, `issue_assignments`, `issue_resolutions`, `verification_records` | `Float` lat/lon; PostGIS `geog` in `3a4b5c6d7e8f` (unwritten) | `issue_id`, `issue_type`, `severity`, `status`, `ward`, `consensus` (name drift), `classifier_model_version` | `191f9df4f7fe`..`9b0c1d2e3f4a` |
+| `issue_events` | M:N link issue<->event | `id`, `issue_id` (FK `issues.id`), `event_id` (FK `events.id`), `created_at` | FKs -> `issues.id`, `events.id` | None | PK | `191f9df4f7fe` |
+| `issue_assignments` | Authority assignments | `id`, `issue_id` (FK), `authority_id` (FK `users.id`), `notes`, `status` | FKs -> `issues.id`, `users.id` | None | PK | `191f9df4f7fe` |
+| `issue_resolutions` | Status/review log | `id`, `issue_id` (FK), `authority_id` (FK), `action`, `from_status`, `to_status`, `notes`, `created_at` | FKs -> `issues.id`, `users.id` | None | `issue_id` | `6a7b8c9d0e1f` |
+| `incidents` | Safety incidents | `id`, `incident_id` (uniq), `incident_type`, `bus_id` (FK), `camera_id` (FK), `severity`, `confidence`, `latitude`, `longitude`, `plate_text`, `plate_confidence`, `evidence_url`, `vehicle_track_id` (FK), `status`, `metadata_json` | FKs -> `buses.id`, `cameras.id`, `vehicle_tracks.id` | `Float` lat/lon; PostGIS `geog` in `3a4b5c6d7e8f` (unwritten) | `incident_id` + dup `ix_incidents_incident_id_unique`, `incident_type` | `191f9df4f7fe`, `3a4b5c6d7e8f`, `5a6b7c8d9e0f` |
+| `vehicle_tracks` | **Dead table** | `id`, `track_id`, `bus_id` (FK), `camera_id` (FK), `vehicle_class`, `trajectory` (JSONB), `speed_estimate`, `frame_count` | FKs -> `buses.id`, `cameras.id` | None | PK | `191f9df4f7fe` *(never written/queried)* |
+| `traffic_records` | Traffic snapshots | `id`, `bus_id` (FK), `latitude`, `longitude`, `road_segment`, `vehicle_count`, `vehicle_distribution` (JSONB), `average_speed`, `congestion_score`, `bus_speed` | FK -> `buses.id` | `Float` lat/lon; PostGIS `geog` in `3a4b5c6d7e8f` (unwritten) | `geog_gist` (if PostGIS enabled) | `191f9df4f7fe`, `3a4b5c6d7e8f` |
+| `evidence` | **Dead table** | `id`, `event_id` (FK), `incident_id` (FK), `file_path`, `file_size`, `image_width`, `image_height`, `metadata_json` | FKs -> `events.id`, `incidents.id` | None | PK | `191f9df4f7fe` *(never written/queried)* |
+| `verification_records` | Multi-bus verification | `id`, `issue_id` (FK), `bus_id` (FK), `timestamp`, `latitude`, `longitude`, `detection_result`, `confidence`, `evidence_url`, `result` | FKs -> `issues.id`, `buses.id` | `Float` lat/lon; PostGIS `geog` in `3a4b5c6d7e8f` (unwritten) | `geog_gist` (if PostGIS enabled) | `191f9df4f7fe`, `3a4b5c6d7e8f` |
+| `audit_logs` | Immutable audit log | `id`, `user_id` (FK `users.id`), `action`, `entity_type`, `entity_id`, `old_value`, `new_value`, `metadata_json`, `created_at` | FK -> `users.id` | None | `action`, `entity_type`, `entity_id` | `2a3b4c5d6e7f` |
+| `sensing_sessions` | Edge run sessions | `id`, `session_id` (uniq), `bus_id` (`String(64)` — **no FK!**), `camera_id`, `started_at`, `ended_at`, `gps_source`, `ai_mode`, `model_name`, `frame_count`, `event_count`, `upload_count`, `error_count`, `status`, `metadata_json` | None (`bus_id` is string) | None | `session_id`, `bus_id`, `started_at` (migration-only) | `4b2c3d4e5f6a` *(updated_at nullable drift)* |
+| `road_chunks` | Persisted 500m road segments | `id`, `chunk_id` (uniq), `corridor_id`, `corridor_name`, `chunk_name`, `chainage`, `chainage_start_m`, `chainage_end_m`, `length_m`, `start_lat/lon`, `end_lat/lon`, `center_lat/lon`, `ward`, `polyline` (JSONB) | None | `Float` coords; PostGIS `geog_line` `LineString(4326)` in `a1b2c3d4e5f6` (when PostGIS available) | `chunk_id` (uniq), `corridor_id`, `ward`, `geog_line` GiST (PostGIS) | `a1b2c3d4e5f6` |
+
+**Alembic Revision Chain (Linear, Single Head):** `191f9df4f7fe` -> `2a3b4c5d6e7f` -> `3a4b5c6d7e8f` *(fixed ordering)* -> `4b2c3d4e5f6a` -> `5a6b7c8d9e0f` -> `6a7b8c9d0e1f` -> `7a8b9c0d1e2f` -> `8a9b0c1d2e3f` -> `9b0c1d2e3f4a` -> `a1b2c3d4e5f6` (HEAD).
