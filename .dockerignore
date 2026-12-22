@@ -1,13 +1,18 @@
-# Both Dockerfiles share this root as build context. A single .dockerignore
-# must NOT exclude directories any Dockerfile COPYs (frontend/, data/, edge/).
+# All Dockerfiles share the repository root as build context.
+# Do NOT exclude directories COPY'd by any image (backend/, edge/, frontend/, data/, models/).
 .git
 .env
+.env.*
+!.env.example
+.venv/
+venv/
+env/
 **/__pycache__
 **/*.pyc
 **/node_modules
 .next
 next-env.d.ts
-models/
+models/runs/
 docs/
 .benchmarks
 .pytest_cache

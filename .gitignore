@@ -21,8 +21,8 @@ out/
 
 # Environment
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
 
 # IDE
 .vscode/
@@ -35,12 +35,14 @@ out/
 .DS_Store
 Thumbs.db
 
-# Data (large files)
+# Data (large files / runtime outputs)
 data/videos/*.mp4
 data/videos/*.avi
 data/videos/*.mov
 data/evidence/*.jpg
 data/evidence/*.png
+data/evidence/*.webp
+data/evidence/*.tmp
 !data/videos/.gitkeep
 !data/evidence/.gitkeep
 !data/gps/.gitkeep
@@ -68,6 +70,15 @@ logs/
 # Database
 *.db
 *.sqlite3
+
+# Caches & test outputs
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.test-build/
+test-results/
+playwright-report/
+coverage/
 
 # Docker
 docker-compose.override.yml

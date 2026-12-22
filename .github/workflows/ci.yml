@@ -30,9 +30,13 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
+      ENVIRONMENT: testing
+      PRODUCTION: "false"
+      DEMO_MODE: "false"
       DATABASE_URL: postgresql+asyncpg://urbansense:urbansense@127.0.0.1:5432/urbansense_test
-      JWT_SECRET_KEY: ci-secret-key
-      DEMO_MODE: "true"
+      SECRET_KEY: ci-test-secret-key-not-for-production-use-only
+      EDGE_API_KEY: ci-test-edge-key-not-for-production-use-only
+      PYTHONPATH: ..
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
