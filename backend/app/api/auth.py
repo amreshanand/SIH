@@ -16,6 +16,11 @@ class LoginRequest(BaseModel):
     password: str = Field(min_length=1, max_length=256)
 
 
+class RegisterRequest(BaseModel):
+    username: str = Field(min_length=3, max_length=100)
+    password: str = Field(min_length=8, max_length=256)
+
+
 class LoginResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
@@ -31,8 +36,10 @@ async def login(payload: LoginRequest, db: AsyncSession = Depends(get_db)) -> Lo
     if not user or not bcrypt.verify(payload.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Invalid credentials")
 
+    from datetime import datetime, timedelta, timezone
+
     import jwt
-    from datetime import datetime, timezone, timedelta
+
     from backend.app.core.config import settings
 
     token = jwt.encode(
@@ -51,7 +58,7 @@ async def login(payload: LoginRequest, db: AsyncSession = Depends(get_db)) -> Lo
 
 
 @router.post("/register", status_code=201)
-async def register(payload: LoginRequest, db: AsyncSession = Depends(get_db)) -> dict:
+async def register(payload: RegisterRequest, db: AsyncSession = Depends(get_db)) -> dict:
     from backend.app.core.security import bcrypt_compat as bcrypt
 
     existing = await db.execute(select(User).where(User.username == payload.username))

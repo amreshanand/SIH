@@ -1,20 +1,30 @@
 from __future__ import annotations
 
-import json
 import uuid
-import time
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import select, func, delete, text
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.app.models import (
-    Bus, Camera, Event, Issue, IssueEvent, IssueAssignment,
-    Incident, VehicleTrack, TrafficRecord, Evidence,
-    VerificationRecord, Notification, User, Route, GPSPoint, SensingSession,
-)
 from backend.app.core.config import settings
-
+from backend.app.models import (
+    Bus,
+    Camera,
+    Event,
+    Evidence,
+    GPSPoint,
+    Incident,
+    Issue,
+    IssueAssignment,
+    IssueEvent,
+    Notification,
+    Route,
+    SensingSession,
+    TrafficRecord,
+    User,
+    VehicleTrack,
+    VerificationRecord,
+)
 
 DEMO_ROUTES = [
     {
@@ -299,6 +309,11 @@ async def seed_traffic_records(
 
 
 async def seed_demo_data(db: AsyncSession, force: bool = False) -> dict:
+    if settings.production:
+        raise RuntimeError(
+            "Refusing to seed predictable demo accounts or synthetic data when PRODUCTION=true."
+        )
+
     if not force:
         existing = await db.execute(select(func.count(Bus.id)))
         if existing.scalar() > 0:
@@ -380,7 +395,7 @@ async def seed_demo_data(db: AsyncSession, force: bool = False) -> dict:
 
     for i, item in enumerate(DEMO_EVENTS_AND_ISSUES):
         etype, sev, conf, lat, lon, status, dept, obs, desc = item
-        
+
         evt_url = None
 
         # Event record
@@ -415,7 +430,7 @@ async def seed_demo_data(db: AsyncSession, force: bool = False) -> dict:
             department=dept,
             status=status,
             metadata_json={
-                "title": desc, 
+                "title": desc,
                 "road_corridor": DEMO_ROUTES[i % len(DEMO_ROUTES)]["route_name"],
                 "evidence_urls": urls
             },

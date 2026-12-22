@@ -28,8 +28,9 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     log.info_ctx(
         "backend starting",
         project=settings.project_name,
+        environment=settings.environment,
         debug=settings.debug,
-        demo_mode=settings.demo_mode,
+        demo_mode=settings.is_demo_allowed,
         database=(settings.database_url.split("@")[-1] if "@" in settings.database_url else settings.database_url),
         cors_origins=cors_list,
         production=settings.production,
@@ -48,6 +49,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     # Startup database-connectivity check
     try:
         from sqlalchemy import text
+
         from backend.app.database.session import engine
         async with engine.connect() as conn:
             await conn.execute(text("SELECT 1"))
@@ -59,40 +61,68 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         else:
             log.warning("Database connectivity check failed: %s", exc.__class__.__name__)
 
-    # Safe asynchronous schema verification and demo data seeding
-    import asyncio
-    async def _init_database():
-        try:
-            import backend.app.models  # noqa: F401 - Register all models into Base.metadata
-            from backend.app.database.session import engine, Base, async_session_factory
-            from backend.app.seed.demo_data import seed_demo_data
-            async with engine.begin() as conn:
-                await conn.run_sync(Base.metadata.create_all)
-            async with async_session_factory() as db:
-                await seed_demo_data(db)
-            log.info("Database schema verified and demo data populated.")
-        except Exception as exc:
-            err_msg = str(exc)
-            if "password authentication failed" in err_msg.lower() or "invalidpassword" in err_msg.lower():
-                log.error("Database authentication failed. Check DATABASE_URL and Docker Postgres credentials.")
-            else:
-                log.warning("Database init/seed background notice: %s", str(exc))
+    if settings.production:
+        # Production requires schema migrations via Alembic (docker-entrypoint.sh) and
+        # an explicitly provisioned ADMIN account — never create_all or demo seeding.
+        from backend.app.database.session import async_session_factory
+        from backend.app.seed.admin_bootstrap import ensure_production_admin
 
-    asyncio.create_task(_init_database())
+        async with async_session_factory() as db:
+            await ensure_production_admin(db)
+    else:
+        # Non-production local dev convenience: verify schema and seed demo data
+        # ONLY when DEMO_MODE is explicitly enabled outside testing.
+        import asyncio
 
-    # Start continuous event streaming when demo mode is active
-    if settings.demo_mode:
+        async def _init_dev_database():
+            try:
+                import backend.app.models  # noqa: F401 - Register all models into Base.metadata
+                from backend.app.database.session import (
+                    Base,
+                    async_session_factory,
+                    engine,
+                )
+
+                async with engine.begin() as conn:
+                    await conn.run_sync(Base.metadata.create_all)
+                if settings.is_demo_allowed and settings.environment != "testing":
+                    from backend.app.seed.demo_data import seed_demo_data
+
+                    async with async_session_factory() as db:
+                        await seed_demo_data(db)
+                    log.info("Development schema verified and demo data populated.")
+                else:
+                    log.info("Development schema verified (demo seeding disabled).")
+            except Exception as exc:
+                err_msg = str(exc)
+                if "password authentication failed" in err_msg.lower() or "invalidpassword" in err_msg.lower():
+                    log.error("Database authentication failed. Check DATABASE_URL and Docker Postgres credentials.")
+                else:
+                    log.warning("Database init/seed background notice: %s", exc.__class__.__name__)
+
+        asyncio.create_task(_init_dev_database())
+
+    # Start continuous event streaming only when demo mode is active in non-production
+    if settings.is_demo_allowed:
         from backend.app.services.continuous_sensing import continuous_sensing_service
         continuous_sensing_service.start(interval_seconds=5.0)
 
     yield
 
-    if settings.demo_mode:
+    if settings.is_demo_allowed:
         try:
-            from backend.app.services.continuous_sensing import continuous_sensing_service
+            from backend.app.services.continuous_sensing import (
+                continuous_sensing_service,
+            )
             continuous_sensing_service.stop()
         except Exception:
             pass
+
+    try:
+        from backend.app.websocket.manager import ws_manager
+        await ws_manager.close_all()
+    except Exception:
+        pass
 
     log.info("backend shutting down")
 
@@ -122,7 +152,7 @@ def create_app() -> FastAPI:
         allow_origins=origin_list,
         allow_credentials=False,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"],
-        allow_headers=["Content-Type", "Authorization", "X-API-Key"],
+        allow_headers=["Content-Type", "Authorization"],
     )
 
     @application.get("/health")
@@ -144,9 +174,10 @@ def create_app() -> FastAPI:
     from backend.app.api.health import router as health_router
     application.include_router(health_router)
 
-    from fastapi.staticfiles import StaticFiles
     import os
-    evidence_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "data", "evidence"))
+
+    from fastapi.staticfiles import StaticFiles
+    evidence_dir = str(settings.resolve_path(settings.evidence_dir))
     if not os.path.exists(evidence_dir):
         os.makedirs(evidence_dir, exist_ok=True)
     application.mount("/data/evidence", StaticFiles(directory=evidence_dir), name="evidence")

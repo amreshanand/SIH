@@ -2,25 +2,32 @@ from __future__ import annotations
 
 import asyncio
 import time
-import uuid
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
-from sqlalchemy import select, text, func
+from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.api.deps import require_admin
 from backend.app.core.config import settings
 from backend.app.database.session import get_db
 from backend.app.models import (
-    Bus, Camera, Event, Issue, User, GPSPoint, IssueEvent, VerificationRecord,
-    IssueAssignment, Incident,
+    Bus,
+    Event,
+    Incident,
+    Issue,
+    IssueAssignment,
+    IssueEvent,
+    User,
 )
 from backend.app.seed.demo_data import seed_demo_data
-from backend.app.services.issue_service import create_or_merge_issue, INCIDENT_EVENT_TYPES
-from backend.app.services.verification_service import process_verification
 from backend.app.services.incident_service import create_incident_from_event
+from backend.app.services.issue_service import (
+    INCIDENT_EVENT_TYPES,
+    create_or_merge_issue,
+)
+from backend.app.services.verification_service import process_verification
 from backend.app.websocket.manager import ws_manager
 
 router = APIRouter(prefix="/demo", tags=["Demo"])
@@ -30,14 +37,14 @@ async def _demo_enabled() -> None:
     """Demo endpoints are disabled in production.
 
     They are scripted deterministic demonstrations intended only for SIH
-    presentations. When DEMO_MODE=false (production default) every route in
-    this router returns 403. This does NOT affect real edge ingestion, which
-    goes through /api/events.
+    presentations in non-production environments. When PRODUCTION=true or
+    DEMO_MODE=false every guarded route in this router returns 403. This does
+    NOT affect real edge ingestion, which goes through /api/events.
     """
-    if not settings.demo_mode:
+    if not settings.is_demo_allowed:
         raise HTTPException(
             status_code=403,
-            detail="Demo API is disabled. Set DEMO_MODE=true to enable scripted demonstrations.",
+            detail="Demo API is disabled in production or when DEMO_MODE=false.",
         )
 
 
@@ -365,12 +372,14 @@ async def _execute_step(db: AsyncSession, step_def: dict, ctx: StepContext) -> d
             })
 
     elif action == "NOTIFICATION":
-        await ws_manager.broadcast("notifications", {
-            "type": "notification",
-            "step": step_num,
-            "title": "NEW HIGH PRIORITY ISSUE: POTHOLE",
-            "body": "University Road, Pune | Department: ROAD_MAINTENANCE",
-        })
+        if ctx.authority is not None:
+            await ws_manager.broadcast(f"notifications:{ctx.authority.id}", {
+                "type": "notification",
+                "step": step_num,
+                "user_id": str(ctx.authority.id),
+                "title": "NEW HIGH PRIORITY ISSUE: POTHOLE",
+                "body": "University Road, Pune | Department: ROAD_MAINTENANCE",
+            })
 
     elif action == "STATUS":
         if ctx.created_issue_id and step_num in (18, 20):
@@ -452,8 +461,12 @@ async def demo_status(db: AsyncSession = Depends(get_db)) -> dict:
 
 
 @router.post("/step")
-async def run_single_step(payload: StepRequest, db: AsyncSession = Depends(get_db),
-                          _admin: User = Depends(require_admin)) -> dict:
+async def run_single_step(
+    payload: StepRequest,
+    db: AsyncSession = Depends(get_db),
+    _admin: User = Depends(require_admin),
+    _g: None = demo_guard,
+) -> dict:
     """Execute a single lifecycle step (1..21). Enables START/NEXT controls."""
     if payload.step < 1 or payload.step > len(DEMO_LIFECYCLE):
         return {"status": "invalid_step", "step": payload.step,
@@ -468,7 +481,11 @@ async def run_single_step(payload: StepRequest, db: AsyncSession = Depends(get_d
 
 
 @router.post("/run")
-async def run_demo(db: AsyncSession = Depends(get_db), _admin: User = Depends(require_admin)) -> dict:
+async def run_demo(
+    db: AsyncSession = Depends(get_db),
+    _admin: User = Depends(require_admin),
+    _g: None = demo_guard,
+) -> dict:
     """Fast-forward / full run: execute the entire 21-step lifecycle."""
     ctx = await _load_context(db)
     steps_completed = []
@@ -489,14 +506,21 @@ async def run_demo(db: AsyncSession = Depends(get_db), _admin: User = Depends(re
 
 
 @router.post("/continuous/start")
-async def start_continuous_sensing(interval: float = 5.0) -> dict:
+async def start_continuous_sensing(
+    interval: float = Query(default=5.0, ge=1.0, le=300.0),
+    _admin: User = Depends(require_admin),
+    _g: None = demo_guard,
+) -> dict:
     from backend.app.services.continuous_sensing import continuous_sensing_service
     continuous_sensing_service.start(interval_seconds=interval)
     return {"status": "started", **continuous_sensing_service.status()}
 
 
 @router.post("/continuous/stop")
-async def stop_continuous_sensing() -> dict:
+async def stop_continuous_sensing(
+    _admin: User = Depends(require_admin),
+    _g: None = demo_guard,
+) -> dict:
     from backend.app.services.continuous_sensing import continuous_sensing_service
     continuous_sensing_service.stop()
     return {"status": "stopped", **continuous_sensing_service.status()}

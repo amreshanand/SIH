@@ -1,13 +1,13 @@
 """System health + truthful capability status endpoints."""
-from pathlib import Path
 import time
+from pathlib import Path
 
 from fastapi import APIRouter, Depends
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.app.database.session import get_db
 from backend.app.core.config import settings
+from backend.app.database.session import get_db
 
 router = APIRouter(tags=["System"])
 
@@ -183,7 +183,6 @@ async def system_models() -> dict:
 
 @router.get("/api/system/health")
 async def system_health(db: AsyncSession = Depends(get_db)) -> dict:
-    import os
     db_ok = False
     db_latency_ms = 0
     try:
@@ -216,7 +215,7 @@ async def system_health(db: AsyncSession = Depends(get_db)) -> dict:
 
     operational_state = compute_operational_state(
         db_ok=db_ok,
-        demo_mode=settings.demo_mode,
+        demo_mode=settings.is_demo_allowed,
         vehicle_model_available=vehicle_model_available,
         road_damage_model_available=road_damage_model_available,
         gps_simulated=gps_simulated,
@@ -245,7 +244,7 @@ async def system_health(db: AsyncSession = Depends(get_db)) -> dict:
         "road_damage_model_available": road_damage_model_available,
         "postgis_available": postgis_ok,
         "gps_mode": settings.gps_mode,
-        "demo_mode": settings.demo_mode,
+        "demo_mode": settings.is_demo_allowed,
         "debug": settings.debug,
         "bus_id": settings.bus_id,
         "camera": settings.camera_position,

@@ -3,13 +3,13 @@ from __future__ import annotations
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select, func
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.api.deps import require_auth
 from backend.app.database.session import get_db
 from backend.app.models import Notification, User
-from backend.app.schemas.notification import NotificationListResponse, NotificationResponse
+from backend.app.schemas.notification import NotificationListResponse
 
 router = APIRouter(prefix="/notifications", tags=["Notifications"])
 
@@ -39,13 +39,18 @@ async def list_notifications(
 async def mark_read(
     notification_id: str,
     db: AsyncSession = Depends(get_db),
-    _user: User = Depends(require_auth),
+    user: User = Depends(require_auth),
 ) -> dict:
     try:
         nid = uuid.UUID(notification_id)
     except ValueError:
         raise HTTPException(status_code=400, detail="Invalid notification ID")
-    result = await db.execute(select(Notification).where(Notification.id == nid))
+    result = await db.execute(
+        select(Notification).where(
+            Notification.id == nid,
+            Notification.user_id == user.id,
+        )
+    )
     notif = result.scalar_one_or_none()
     if not notif:
         raise HTTPException(status_code=404, detail="Notification not found")
