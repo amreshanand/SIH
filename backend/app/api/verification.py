@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.api.deps import edge_or_user, rate_limit_verification
 from backend.app.database.session import get_db
-from backend.app.models import Issue, VerificationRecord
+from backend.app.models import Bus, Issue, VerificationRecord
 from backend.app.schemas.verification import VerificationCreate, VerificationResponse
 from backend.app.services.verification_service import process_verification
 from backend.app.websocket.manager import ws_manager
@@ -31,9 +31,21 @@ async def create_verification(
     if not issue:
         raise HTTPException(status_code=404, detail="Issue not found")
 
+    bus: Bus | None = None
+    try:
+        bus_uuid = payload.bus_id if isinstance(payload.bus_id, uuid.UUID) else uuid.UUID(str(payload.bus_id))
+    except ValueError:
+        bus_uuid = None
+    if bus_uuid is not None:
+        bus = (await db.execute(select(Bus).where(Bus.id == bus_uuid))).scalar_one_or_none()
+    if bus is None:
+        bus = (await db.execute(select(Bus).where(Bus.bus_number == str(payload.bus_id)))).scalar_one_or_none()
+    if not bus:
+        raise HTTPException(status_code=404, detail=f"Bus {payload.bus_id} not found")
+
     result = await process_verification(
         issue_id=payload.issue_id,
-        bus_id=payload.bus_id,
+        bus_id=bus.id,
         latitude=payload.latitude,
         longitude=payload.longitude,
         detection_result=payload.detection_result,
@@ -44,7 +56,7 @@ async def create_verification(
 
     base = {
         "issue_id": str(payload.issue_id),
-        "bus_id": str(payload.bus_id),
+        "bus_id": str(bus.id),
         "detection_result": payload.detection_result,
         "confidence": payload.confidence,
         "latitude": payload.latitude,

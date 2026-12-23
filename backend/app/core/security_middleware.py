@@ -5,17 +5,25 @@ called directly in tests via their service layer, which bypass HTTP anyway).
 """
 from __future__ import annotations
 
-import time
-from collections import defaultdict, deque
+import re
+import uuid
 
-from fastapi import Request
+from fastapi import HTTPException, Request
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import Response
+
+from backend.app.core.config import settings
+from backend.app.core.ratelimit import SlidingWindowLimiter
+
+_REQ_ID_RE = re.compile(r"^[A-Za-z0-9_.-]{1,64}$")
 
 
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next) -> Response:
+        raw_id = request.headers.get("X-Request-ID", "")
+        request_id = raw_id if _REQ_ID_RE.match(raw_id) else uuid.uuid4().hex[:16]
         response = await call_next(request)
+        response.headers["X-Request-ID"] = request_id
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["X-XSS-Protection"] = "1; mode=block"
@@ -26,27 +34,19 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
 
 
 class AuthRateLimitMiddleware(BaseHTTPMiddleware):
-    """Per-IP rate limiting for login/register endpoints.
+    """Per-IP rate limiting for login/register endpoints using SlidingWindowLimiter.
 
-    Kept at the middleware layer (not endpoint deps) so that the endpoint
-    signatures stay callable directly in integration tests.
+    Kept per-middleware-instance at the ASGI layer so tests constructing a fresh
+    `create_app()` remain isolated while sharing the single bounded limiter impl.
     """
 
     def __init__(self, app):
         super().__init__(app)
-        self._hits: dict[tuple[str, str], deque] = defaultdict(deque)
-        self._limits = {"login": 5, "register": 5}
-        self._window = 60.0
-
-    def _check(self, key: tuple[str, str]) -> None:
-        now = time.time()
-        limit = self._limits.get(key[1], 5)
-        q = self._hits[key]
-        while q and now - q[0] > self._window:
-            q.popleft()
-        if len(q) >= limit:
-            raise TooManyRequests()
-        q.append(now)
+        limit = settings.login_rate_limit_per_minute
+        self._limiters = {
+            "login": SlidingWindowLimiter(limit),
+            "register": SlidingWindowLimiter(limit),
+        }
 
     async def dispatch(self, request: Request, call_next) -> Response:
         if request.method == "OPTIONS":
@@ -61,10 +61,12 @@ class AuthRateLimitMiddleware(BaseHTTPMiddleware):
         try:
             if action:
                 host = request.client.host if request.client else "unknown"
-                self._check((host, action))
+                self._limiters[action].check(host)
             return await call_next(request)
-        except TooManyRequests:
-            return Response(status_code=429, content="Rate limit exceeded")
+        except HTTPException as exc:
+            if exc.status_code == 429:
+                return Response(status_code=429, content="Rate limit exceeded")
+            raise
 
 
 class TooManyRequests(Exception):

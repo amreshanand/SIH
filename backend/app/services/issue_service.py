@@ -7,7 +7,14 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.core.config import settings
-from backend.app.models import Bus, Event, Issue, IssueEvent, IssueResolution
+from backend.app.models import (
+    Bus,
+    Event,
+    Issue,
+    IssueEvent,
+    IssueResolution,
+    TrafficRecord,
+)
 from backend.app.services.consensus_engine import MultiBusConsensusEngine
 from backend.app.services.geo_validation_service import GeoValidationService
 from backend.app.services.spatial import (
@@ -79,6 +86,35 @@ def haversine_meters(lat1: float, lon1: float, lat2: float, lon2: float) -> floa
     dlam = math.radians(lon2 - lon1)
     a = math.sin(dphi / 2) ** 2 + math.cos(phi1) * math.cos(phi2) * math.sin(dlam / 2) ** 2
     return R * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+
+
+async def _compute_repair_priority(
+    db: AsyncSession,
+    severity: str,
+    latitude: float,
+    longitude: float,
+) -> tuple[float, float]:
+    """Compute congestion-weighted repair priority from local TrafficRecords."""
+    base_weight = {"CRITICAL": 80.0, "HIGH": 60.0, "MEDIUM": 40.0, "LOW": 20.0}.get(severity, 30.0)
+    rows = (
+        await db.execute(
+            select(TrafficRecord.latitude, TrafficRecord.longitude, TrafficRecord.congestion_score)
+            .where(
+                TrafficRecord.latitude.between(latitude - 0.01, latitude + 0.01),
+                TrafficRecord.longitude.between(longitude - 0.01, longitude + 0.01),
+            )
+            .order_by(TrafficRecord.created_at.desc())
+            .limit(20)
+        )
+    ).all()
+    nearby = [
+        float(score)
+        for r_lat, r_lon, score in rows
+        if score is not None and haversine_meters(latitude, longitude, r_lat, r_lon) <= 500.0
+    ]
+    avg_congestion = round(sum(nearby) / len(nearby), 1) if nearby else 0.0
+    priority_score = round(min(100.0, base_weight + avg_congestion * 0.2), 1)
+    return priority_score, avg_congestion
 
 
 async def create_or_merge_issue(
@@ -255,6 +291,9 @@ async def create_or_merge_issue(
     from backend.app.services.road_chunking_service import road_chunk_service
     chunk_meta = road_chunk_service.assign_chunk(event.latitude, event.longitude)
     in_corridor = bool(chunk_meta.get("in_corridor"))
+    repair_priority, avg_congestion = await _compute_repair_priority(
+        db, event.severity, event.latitude, event.longitude
+    )
 
     new_issue = Issue(
         issue_id=issue_id,
@@ -292,6 +331,8 @@ async def create_or_merge_issue(
             "chunk_chainage": chunk_meta.get("chainage") if in_corridor else None,
             "corridor_name": chunk_meta.get("corridor_name") if in_corridor else None,
             "in_corridor": in_corridor,
+            "congestion_score": avg_congestion,
+            "repair_priority_score": repair_priority,
         },
     )
     db.add(new_issue)

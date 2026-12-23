@@ -77,6 +77,22 @@ class EventCreate(BaseModel):
     def _normalize_type(cls, v: str) -> str:
         return normalize_event_type(v)
 
+    @field_validator("metadata_json")
+    @classmethod
+    def _validate_metadata_classification(
+        cls, v: Optional[dict[str, Any]]
+    ) -> Optional[dict[str, Any]]:
+        if v is None:
+            return None
+        if "classification" in v and v["classification"] is not None:
+            if not isinstance(v["classification"], dict):
+                raise ValueError("metadata_json.classification must be an object")
+            validated = ClassificationEvidence.model_validate(v["classification"])
+            copied = dict(v)
+            copied["classification"] = validated.model_dump()
+            return copied
+        return v
+
     @field_validator("bbox")
     @classmethod
     def _validate_bbox(cls, v: Optional[list[int]]) -> Optional[list[int]]:

@@ -133,14 +133,21 @@ async def list_bus_locations(db: AsyncSession = Depends(get_db)) -> list[dict]:
     return [_bus_location(bus, latest_events.get(bus.id), latest_gps.get(bus.id)) for bus in buses]
 
 
+async def _resolve_bus_by_ref(bus_ref: str, db: AsyncSession) -> Bus | None:
+    try:
+        bid = uuid.UUID(bus_ref)
+    except ValueError:
+        bid = None
+    if bid is not None:
+        bus = (await db.execute(select(Bus).where(Bus.id == bid))).scalar_one_or_none()
+        if bus is not None:
+            return bus
+    return (await db.execute(select(Bus).where(Bus.bus_number == str(bus_ref)))).scalar_one_or_none()
+
+
 @router.get("/{bus_id}", response_model=BusResponse)
 async def get_bus(bus_id: str, db: AsyncSession = Depends(get_db)) -> Bus:
-    try:
-        bid = uuid.UUID(bus_id)
-    except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid bus ID")
-    result = await db.execute(select(Bus).where(Bus.id == bid))
-    bus = result.scalar_one_or_none()
+    bus = await _resolve_bus_by_ref(bus_id, db)
     if not bus:
         raise HTTPException(status_code=404, detail=f"Bus {bus_id} not found")
     return bus
@@ -227,11 +234,10 @@ async def ingest_telemetry(
 
 @router.get("/{bus_id}/cameras", response_model=list[CameraResponse])
 async def get_bus_cameras(bus_id: str, db: AsyncSession = Depends(get_db)) -> list[Camera]:
-    try:
-        bid = uuid.UUID(bus_id)
-    except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid bus ID")
-    result = await db.execute(select(Camera).where(Camera.bus_id == bid))
+    bus = await _resolve_bus_by_ref(bus_id, db)
+    if not bus:
+        raise HTTPException(status_code=404, detail=f"Bus {bus_id} not found")
+    result = await db.execute(select(Camera).where(Camera.bus_id == bus.id))
     return list(result.scalars().all())
 
 

@@ -174,3 +174,42 @@ async def test_conflicting_bus_observations_require_clear_threshold_and_write_ti
         )
     ).scalars().all()
     assert any(row.to_status == "RESOLVED" for row in timeline)
+
+
+@pytest.mark.asyncio
+async def test_edge_bus_number_verification_and_unknown_bus_404(
+    client: AsyncClient, db_session
+):
+    from tests.conftest import create_bus_in_db
+
+    b_edge = await create_bus_in_db("BUS-EDGE-VER-1")
+    issue = await _mk_issue(db_session, issue_id="RS-VER-EDGE-NUM", status="PENDING_VERIFICATION")
+
+    res = await client.post(
+        "/api/verification",
+        json={
+            "issue_id": str(issue.id),
+            "bus_id": b_edge.bus_number,
+            "latitude": 18.5201,
+            "longitude": 73.8601,
+            "detection_result": "CLEAR",
+            "confidence": 0.9,
+        },
+        headers={"X-API-Key": settings.edge_api_key},
+    )
+    assert res.status_code == 201
+    assert res.json()["bus_id"] == str(b_edge.id)
+
+    missing = await client.post(
+        "/api/verification",
+        json={
+            "issue_id": str(issue.id),
+            "bus_id": "BUS-DOES-NOT-EXIST",
+            "latitude": 18.5201,
+            "longitude": 73.8601,
+            "detection_result": "CLEAR",
+            "confidence": 0.9,
+        },
+        headers={"X-API-Key": settings.edge_api_key},
+    )
+    assert missing.status_code == 404

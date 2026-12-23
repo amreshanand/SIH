@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import case, func, select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.database.session import get_db
@@ -21,40 +21,9 @@ async def insights(
 
 @router.get("/road-health")
 async def road_health(db: AsyncSession = Depends(get_db)) -> dict:
-    result = await db.execute(
-        select(
-            Issue.department,
-            func.count(Issue.id).label("issue_count"),
-            # Weighted severity in SQL: avg() is invalid on a varchar column.
-            func.avg(
-                case(
-                    (Issue.severity == "LOW", 1),
-                    (Issue.severity == "MEDIUM", 2),
-                    (Issue.severity == "HIGH", 3),
-                    (Issue.severity == "CRITICAL", 4),
-                    else_=2,
-                )
-            ).label("avg_severity"),
-        )
-        .where(Issue.status.in_(["OPEN", "ASSIGNED", "IN_PROGRESS", "REOPENED"]))
-        .group_by(Issue.department)
-    )
-    rows = result.all()
+    from backend.app.services.insights import road_health as _road_health
 
-    roads = []
-    for row in rows:
-        dept = row.department or "UNKNOWN"
-        count = row.issue_count
-        avg_severity = float(row.avg_severity or 0)
-        base_health = max(0, 100 - (count * 12) - (avg_severity - 2) * 5)
-        roads.append({
-            "department": dept,
-            "issue_count": count,
-            "health_score": min(100, base_health),
-        })
-
-    roads.sort(key=lambda x: x["health_score"])
-
+    roads = await _road_health(db)
     return {"roads": roads, "note": "Prototype analytical score — not an official standard"}
 
 

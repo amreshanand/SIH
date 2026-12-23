@@ -23,6 +23,7 @@ import sys
 import time
 import uuid
 from pathlib import Path
+from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -31,6 +32,7 @@ import httpx
 
 from edge.camera.base import VideoSource
 from edge.camera.factory import CameraFactory, CameraSpec
+from edge.camera.stabilizer import FrameStabilizer
 from edge.config.settings import CameraPosition, settings
 from edge.detection.classes import (
     NEGATIVE_EXCLUSION_CLASSES,
@@ -42,7 +44,7 @@ from edge.events.engine import Event, EventEngine
 from edge.events.upload_queue import EventUploadQueue, prepare_event_payload
 from edge.evidence.capture import EvidenceCapture
 from edge.gps import RouteHistory, build_gps_provider
-from edge.gps.base import GPSData
+from edge.gps.base import GPSData, is_valid_coordinates
 from edge.inference.result import InferenceResult
 from edge.inference.yoloframe import FrameInferenceEngine
 from edge.ocr.provider import build_ocr_provider
@@ -152,11 +154,14 @@ class EdgePipeline:
         self.confidence_fusion = ConfidenceFusionEngine()
 
         self._vehicle_counts: dict[str, int] = {}
+        self._traffic_density: float = 0.0
         self._http_client: httpx.AsyncClient | None = None
         self._auth_headers = {"X-API-Key": settings.backend_api_key}
         self._last_pedestrian_risk = 0.0
         self._last_rash_driving = 0.0
         self._track_motion: dict[int, dict] = {}
+        self._clear_verifications_sent: dict[str, float] = {}
+        self.stabilizer = FrameStabilizer(enabled=settings.stabilization_enabled)
         self._mjpeg_server = MjpegStreamServer(
             settings.edge_host,
             settings.edge_port,
@@ -461,6 +466,9 @@ class EdgePipeline:
         ret, frame = source.read()
         if not ret or frame is None:
             return
+        stabilizer = getattr(self, "stabilizer", None)
+        if stabilizer is not None and getattr(stabilizer, "enabled", False):
+            frame, _ = stabilizer.stabilize(frame)
         self._frame_count += 1
         self._total_frames += 1
         now = time.time()
@@ -517,6 +525,9 @@ class EdgePipeline:
 
         # ---- Cascaded Precision Validation (Road Mask + Area + Temporal + Confidence Fusion) ----
         road_mask = self.road_segmenter.get_drivable_mask(frame)
+        road_px = max(1, int((road_mask > 0).sum()))
+        road_ratio = road_px / max(1, road_mask.shape[0] * road_mask.shape[1])
+        self._traffic_density = round(len(vehicle_detections) / max(0.15, road_ratio), 2)
         event_engine = self._event_engine_for(camera_pos)
 
         valid_defects: list[InferenceResult] = []
@@ -595,8 +606,10 @@ class EdgePipeline:
                 event.metadata["bbox"] = list(matching_det.bbox)
                 self._queue_event(event, annotated, matching_det)
 
-        # ---- Pedestrian proximity risk (real, rule-based) ----
-        self._detect_pedestrian_risk(vehicle_detections, person_detections, gps, frame, annotated, camera_pos)
+        # ---- Pedestrian proximity risk (road-zone aware) ----
+        self._detect_pedestrian_risk(
+            vehicle_detections, person_detections, gps, frame, annotated, camera_pos, road_mask=road_mask
+        )
 
         # ---- Rash-driving (real, rule-based on tracked motion) ----
         if settings.rash_driving_enabled:
@@ -604,8 +617,16 @@ class EdgePipeline:
 
         self._publish_frame(annotated)
 
-    def _detect_pedestrian_risk(self, vehicles, persons, gps, frame, annotated, camera_pos) -> None:
+    def _detect_pedestrian_risk(
+        self, vehicles, persons, gps, frame, annotated, camera_pos, *, road_mask=None
+    ) -> None:
+        frame_w = frame.shape[1] if frame is not None and frame.size > 0 else 640
+        max_px = min(100.0, 0.16 * frame_w)
         for det in persons:
+            if road_mask is not None and not self.road_segmenter.is_on_drivable_road(det.bbox, road_mask)[0]:
+                # Check relaxed 20% overlap for curb-stepping pedestrians
+                if self.road_segmenter.compute_overlap_ratio(det.bbox, road_mask) < 0.20:
+                    continue
             for veh in vehicles:
                 if veh.track_id is None or det.track_id is None:
                     continue
@@ -614,7 +635,7 @@ class EdgePipeline:
                 py = (det.bbox[1] + det.bbox[3]) / 2
                 vy = (veh.bbox[1] + veh.bbox[3]) / 2
                 dist = ((px - vx) ** 2 + (py - vy) ** 2) ** 0.5
-                if dist < 100:
+                if dist < max_px:
                     if time.time() - self._last_pedestrian_risk < settings.event_temporal_window:
                         return
                     self._last_pedestrian_risk = time.time()
@@ -624,6 +645,7 @@ class EdgePipeline:
                             "pedestrian_track": det.track_id,
                             "vehicle_track": veh.track_id,
                             "proximity_px": round(dist, 1),
+                            "road_zone_verified": road_mask is not None,
                         },
                         plate_bbox=veh.bbox,
                         camera_pos=camera_pos,
@@ -675,6 +697,7 @@ class EdgePipeline:
                         "track_id": tid,
                         "speed_px_s": round(speed, 1),
                         "prev_speed_px_s": round(prev_speed, 1),
+                        "ego_gps_speed_kmh": round(float(gps.speed), 1) if gps and gps.speed is not None else None,
                     },
                     plate_bbox=det.bbox,
                     camera_pos=camera_pos,
@@ -717,9 +740,9 @@ class EdgePipeline:
                 "gps_source": gps.source if gps else "UNKNOWN",
                 "plate_text": plate_text,
                 "plate_confidence": plate_conf,
-                "ai_mode": "LIVE",
+                "ai_mode": self._ai_mode_label(),
                 "model_name": settings.yolo_model_path,
-                "inference_time_ms": round(self._inference_latency_ms, 1),
+                "inference_time_ms": round(getattr(self, "_inference_latency_ms", 0.0), 1),
                 **metadata,
             },
         )
@@ -921,6 +944,73 @@ class EdgePipeline:
             self._session_error_count += 1
             return False
 
+    async def verify_nearby_issues(
+        self,
+        issues: list[dict[str, Any]],
+        gps: GPSData | None,
+        observed_defect_types: set[str],
+        *,
+        cooldown_seconds: float = 60.0,
+    ) -> int:
+        """Submit CLEAR verification when bus passes an active issue without observing the defect."""
+        if (
+            not settings.auto_clear_verification_enabled
+            or self._http_client is None
+            or gps is None
+            or not gps.fixed
+            or not is_valid_coordinates(gps.latitude, gps.longitude)
+        ):
+            return 0
+
+        from math import atan2, cos, radians, sin, sqrt
+
+        def _dist_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+            p1, p2 = radians(lat1), radians(lat2)
+            a = sin(radians(lat2 - lat1) / 2) ** 2 + cos(p1) * cos(p2) * sin(radians(lon2 - lon1) / 2) ** 2
+            return 6371000.0 * 2 * atan2(sqrt(a), sqrt(1 - a))
+
+        sent = 0
+        now = time.time()
+        observed_upper = {str(t).upper() for t in observed_defect_types}
+        sent_cache = getattr(self, "_clear_verifications_sent", {})
+        base_url = settings.backend_url.rstrip("/")
+
+        for iss in issues:
+            iid = iss.get("id")
+            ilat, ilon = iss.get("latitude"), iss.get("longitude")
+            itype = str(iss.get("issue_type") or "").upper()
+            istatus = str(iss.get("status") or "").upper()
+            if not iid or ilat is None or ilon is None:
+                continue
+            if istatus not in {"OPEN", "ASSIGNED", "IN_PROGRESS", "PENDING_VERIFICATION"}:
+                continue
+            if itype in observed_upper:
+                continue
+            if _dist_m(gps.latitude, gps.longitude, float(ilat), float(ilon)) > settings.clear_verification_radius_m:
+                continue
+            if now - sent_cache.get(str(iid), 0.0) < cooldown_seconds:
+                continue
+            try:
+                resp = await self._http_client.post(
+                    f"{base_url}/api/verification",
+                    json={
+                        "issue_id": str(iid),
+                        "bus_id": settings.bus_id,
+                        "latitude": gps.latitude,
+                        "longitude": gps.longitude,
+                        "detection_result": "CLEAR",
+                        "confidence": 0.85,
+                    },
+                    headers=self._auth_headers,
+                )
+                if resp.status_code in (200, 201):
+                    sent_cache[str(iid)] = now
+                    self._clear_verifications_sent = sent_cache
+                    sent += 1
+            except Exception as exc:  # noqa: BLE001
+                log.debug("[VERIFICATION] auto-CLEAR failed for %s: %s", iid, exc)
+        return sent
+
     async def _flush_upload_batch(self, max_batch: int) -> int:
         """Dequeue up to `max_batch` ready items, submit them, and mark successes."""
         batch = self.upload_queue.dequeue_batch(max_batch)
@@ -980,6 +1070,7 @@ class EdgePipeline:
                             "models": self._inference_availability(),
                             "edge_state": edge_state.snapshot(),
                             "vehicle_counts": dict(self._vehicle_counts),
+                            "traffic_density": getattr(self, "_traffic_density", 0.0),
                             "cumulative_track_counts": cumulative,
                             "vehicle_count": cumulative.get("car", 0)
                             + cumulative.get("truck", 0)

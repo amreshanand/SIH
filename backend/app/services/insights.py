@@ -120,20 +120,36 @@ async def verification_metrics(db: AsyncSession) -> dict:
 
 
 async def road_health(db: AsyncSession) -> list[dict]:
+    from sqlalchemy import case
+
     rows = await db.execute(
-        select(Issue.department, func.count(Issue.id))
+        select(
+            Issue.department,
+            func.count(Issue.id).label("issue_count"),
+            func.avg(
+                case(
+                    (Issue.severity == "LOW", 1),
+                    (Issue.severity == "MEDIUM", 2),
+                    (Issue.severity == "HIGH", 3),
+                    (Issue.severity == "CRITICAL", 4),
+                    else_=2,
+                )
+            ).label("avg_severity"),
+        )
         .where(Issue.status.in_(ACTIVE_ISSUE_STATUSES))
         .group_by(Issue.department)
     )
     out = []
-    for dept, count in rows.all():
-        # Transparent heuristic: fewer active issues → healthier network.
-        health = max(0, 100 - count * 12)
-        # Weight by severity of active issues in that department.
+    for row in rows.all():
+        dept = row.department or "UNKNOWN"
+        count = int(row.issue_count or 0)
+        avg_severity = float(row.avg_severity or 2.0)
+        # Severity-weighted network health heuristic shared across /road-health & /insights.
+        health = max(0.0, 100.0 - (count * 12.0) - (avg_severity - 2.0) * 5.0)
         out.append({
-            "department": dept or "UNKNOWN",
+            "department": dept,
             "issue_count": count,
-            "health_score": min(100, health),
+            "health_score": min(100, round(health, 1)),
         })
     out.sort(key=lambda x: x["health_score"])
     return out

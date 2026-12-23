@@ -46,7 +46,10 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 class Settings(BaseSettings):
     project_name: str = "UrbanSense AI"
     debug: bool = True
-    model_mode: ModelMode = ModelMode.MOCK
+    model_mode: ModelMode = ModelMode.REAL
+    stabilization_enabled: bool = False
+    auto_clear_verification_enabled: bool = True
+    clear_verification_radius_m: float = 50.0
 
     edge_host: str = "0.0.0.0"
     edge_port: int = 8001

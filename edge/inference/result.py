@@ -1,7 +1,16 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from enum import Enum
 from typing import Any
+
+
+class InferenceMode(str, Enum):
+    REAL_MODEL_INFERENCE = "REAL_MODEL_INFERENCE"
+    PRETRAINED_MODEL_INFERENCE = "PRETRAINED_MODEL_INFERENCE"
+    SYNTHETIC_TEST_DETECTION = "SYNTHETIC_TEST_DETECTION"
+    DEMO_SIMULATION = "DEMO_SIMULATION"
+    MODEL_UNAVAILABLE = "MODEL_UNAVAILABLE"
 
 
 @dataclass

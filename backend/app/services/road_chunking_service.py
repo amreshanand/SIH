@@ -23,6 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.models.issue import Issue
 from backend.app.models.road_chunk import RoadChunk
+from backend.app.models.traffic import TrafficRecord
 
 CHUNK_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,32}$")
 
@@ -381,19 +382,24 @@ class RoadChunkService:
         }
 
     async def get_all_chunks_with_metrics(self, db: AsyncSession) -> list[dict[str, Any]]:
-        """Returns all 500m chunks enriched with live active issues & PCI health scores."""
+        """Returns all chunks enriched with active/historical defects, inspection time & traffic density."""
         ordered_chunks = await self.ensure_chunks_persisted(db)
-        # Query active issues from DB
-        stmt = select(Issue).where(
-            Issue.status.in_(["OPEN", "DETECTED", "CONFIRMED", "ASSIGNED", "IN_PROGRESS", "REOPENED"])
-        )
-        res = await db.execute(stmt)
-        issues = list(res.scalars().all())
+        active_statuses = {"OPEN", "DETECTED", "CONFIRMED", "ASSIGNED", "IN_PROGRESS", "REOPENED"}
 
-        # Group issues by chunk_id
+        res = await db.execute(select(Issue))
+        all_issues = list(res.scalars().all())
+        traffic_rows = (
+            await db.execute(
+                select(TrafficRecord).order_by(TrafficRecord.created_at.desc()).limit(500)
+            )
+        ).scalars().all()
+
         chunk_issues_map: dict[str, list[Issue]] = {c["chunk_id"]: [] for c in ordered_chunks}
+        chunk_hist_count: dict[str, int] = {c["chunk_id"]: 0 for c in ordered_chunks}
+        chunk_last_inspection: dict[str, Any] = {c["chunk_id"]: None for c in ordered_chunks}
+        chunk_traffic: dict[str, list[TrafficRecord]] = {c["chunk_id"]: [] for c in ordered_chunks}
 
-        for issue in issues:
+        for issue in all_issues:
             assigned_chunk_id: Optional[str] = None
             if issue.metadata_json and isinstance(issue.metadata_json, dict):
                 assigned_chunk_id = issue.metadata_json.get("chunk_id")
@@ -402,26 +408,38 @@ class RoadChunkService:
             # coordinates do not silently degrade Pune corridor health scores.
             if not assigned_chunk_id or assigned_chunk_id not in chunk_issues_map:
                 assigned = self.assign_chunk(issue.latitude, issue.longitude)
-                if assigned.get("in_corridor"):
-                    assigned_chunk_id = assigned["chunk_id"]
-                else:
-                    assigned_chunk_id = None
+                assigned_chunk_id = assigned["chunk_id"] if assigned.get("in_corridor") else None
 
             if assigned_chunk_id in chunk_issues_map:
-                chunk_issues_map[assigned_chunk_id].append(issue)
+                chunk_hist_count[assigned_chunk_id] += 1
+                ts = issue.last_seen or issue.created_at
+                cur = chunk_last_inspection[assigned_chunk_id]
+                if ts is not None and (cur is None or ts > cur):
+                    chunk_last_inspection[assigned_chunk_id] = ts
+                if issue.status in active_statuses:
+                    chunk_issues_map[assigned_chunk_id].append(issue)
 
-        # Build output enriched with health scores
+        for rec in traffic_rows:
+            assigned = self.assign_chunk(rec.latitude, rec.longitude)
+            if assigned.get("in_corridor") and assigned["chunk_id"] in chunk_traffic:
+                cid = assigned["chunk_id"]
+                chunk_traffic[cid].append(rec)
+                cur = chunk_last_inspection[cid]
+                if rec.created_at is not None and (cur is None or rec.created_at > cur):
+                    chunk_last_inspection[cid] = rec.created_at
+
         enriched: list[dict[str, Any]] = []
 
         for chunk in ordered_chunks:
-            c_issues = chunk_issues_map.get(chunk["chunk_id"], [])
+            cid = chunk["chunk_id"]
+            c_issues = chunk_issues_map.get(cid, [])
+            c_traffic = chunk_traffic.get(cid, [])
             crit = sum(1 for i in c_issues if i.severity == "CRITICAL")
             high = sum(1 for i in c_issues if i.severity == "HIGH")
             med = sum(1 for i in c_issues if i.severity == "MEDIUM")
             low = sum(1 for i in c_issues if i.severity == "LOW")
 
             # Pavement Condition Index (PCI) / Health calculation
-            # Perfect score is 100; defects reduce health based on severity weight
             penalty = crit * 25 + high * 15 + med * 8 + low * 4
             health_score = max(0, 100 - penalty)
 
@@ -434,17 +452,35 @@ class RoadChunkService:
             else:
                 status = "POOR"
 
-            # Count by defect taxonomy
             types_count: dict[str, int] = {}
             for i in c_issues:
                 t = i.issue_type
                 types_count[t] = types_count.get(t, 0) + 1
+
+            avg_cong = (
+                round(sum(t.congestion_score for t in c_traffic) / len(c_traffic), 1)
+                if c_traffic
+                else 0.0
+            )
+            avg_veh = (
+                round(sum(t.vehicle_count for t in c_traffic) / len(c_traffic), 1)
+                if c_traffic
+                else 0.0
+            )
+            last_insp = chunk_last_inspection.get(cid)
+            maintenance_priority_score = round(penalty + avg_cong * 0.4, 1)
 
             enriched.append({
                 **chunk,
                 "health_score": health_score,
                 "status": status,
                 "active_issues_count": len(c_issues),
+                "historical_defect_count": chunk_hist_count.get(cid, 0),
+                "last_inspection_at": last_insp.isoformat() if last_insp else None,
+                "traffic_sample_count": len(c_traffic),
+                "traffic_density_avg": avg_veh,
+                "congestion_score_avg": avg_cong,
+                "maintenance_priority_score": maintenance_priority_score,
                 "severity_breakdown": {
                     "CRITICAL": crit,
                     "HIGH": high,
