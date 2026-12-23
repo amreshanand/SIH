@@ -136,3 +136,41 @@ async def test_open_issue_detected_promotes_to_pending_verification(client: Asyn
     res = await _post(client, admin_token, {**_v(buses[1].id, "DETECTED"), "issue_id": str(issue.id)})
     assert res.status_code == 201
     assert res.json()["issue_status"] == "PENDING_VERIFICATION"
+
+
+@pytest.mark.asyncio
+async def test_conflicting_bus_observations_require_clear_threshold_and_write_timeline(
+    client: AsyncClient, admin_token, db_session
+):
+    from sqlalchemy import select
+
+    from tests.conftest import create_bus_in_db
+
+    b1 = await create_bus_in_db("VER-CONF-01")
+    b2 = await create_bus_in_db("VER-CONF-02")
+    b3 = await create_bus_in_db("VER-CONF-03")
+    b4 = await create_bus_in_db("VER-CONF-04")
+    issue = await _mk_issue(db_session, issue_id="RS-VER-CONFLICT", status="PENDING_VERIFICATION")
+
+    # Bus 1 DETECTED, Bus 2+3 CLEAR -> still 2 CLEAR (< 3 threshold): must NOT auto-resolve yet
+    await _post(client, admin_token, {**_v(b1.id, "DETECTED"), "issue_id": str(issue.id)})
+    await _post(client, admin_token, {**_v(b2.id, "CLEAR"), "issue_id": str(issue.id)})
+    mid = await _post(client, admin_token, {**_v(b3.id, "CLEAR"), "issue_id": str(issue.id)})
+    assert mid.status_code == 201
+    if CLEAR_THRESHOLD == 3:
+        assert mid.json()["issue_status"] != "RESOLVED"
+
+    # Bus 4 CLEAR reaches 3 independent CLEAR buses -> RESOLVED + timeline row written
+    fin = await _post(client, admin_token, {**_v(b4.id, "CLEAR"), "issue_id": str(issue.id)})
+    assert fin.status_code == 201
+    assert fin.json()["unique_clear_count"] >= 3
+    assert fin.json()["issue_status"] == "RESOLVED"
+
+    from backend.app.models import IssueResolution
+
+    timeline = (
+        await db_session.execute(
+            select(IssueResolution).where(IssueResolution.issue_id == issue.id)
+        )
+    ).scalars().all()
+    assert any(row.to_status == "RESOLVED" for row in timeline)

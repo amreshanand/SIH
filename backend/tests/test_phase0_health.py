@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import tempfile
 from pathlib import Path
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock
 
 import pytest
 from fastapi.testclient import TestClient
@@ -29,7 +29,6 @@ from backend.app.services.operational_state import (
     OPERATIONAL_STATES,
     compute_operational_state,
 )
-
 
 # ==============================================================================
 # Group 1: Pure-function unit tests (no network, no disk, no DB)
@@ -293,6 +292,7 @@ class TestCorsAndConfig:
         """Database auth errors must produce safe actionable message without leaking password."""
         from backend.app.core.logging_setup import get_logger
         logger = get_logger("urbansense")
+        assert logger is not None
 
         error_message = "password authentication failed for user 'urbansense'"
         assert "password authentication failed" in error_message.lower()

@@ -2,12 +2,16 @@ from __future__ import annotations
 
 import enum
 import uuid
+from typing import TYPE_CHECKING
 
-from sqlalchemy import Float, ForeignKey, Integer, String, Text
+from sqlalchemy import Float, ForeignKey, Integer, String
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from backend.app.database.base import BaseModel, TimestampMixin
+
+if TYPE_CHECKING:
+    from backend.app.models.event import Event
 
 
 class BusStatus(str, enum.Enum):

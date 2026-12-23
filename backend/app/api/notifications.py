@@ -22,7 +22,7 @@ async def list_notifications(
     q = select(Notification).where(Notification.user_id == user.id)
     total_q = select(func.count(Notification.id)).where(Notification.user_id == user.id)
     unread_q = select(func.count(Notification.id)).where(
-        Notification.user_id == user.id, Notification.read == False
+        Notification.user_id == user.id, Notification.read.is_(False)
     )
 
     total = (await db.execute(total_q)).scalar() or 0
@@ -66,7 +66,7 @@ async def mark_all_read(
 ) -> dict:
     from sqlalchemy import update
     await db.execute(
-        update(Notification).where(Notification.user_id == user.id, Notification.read == False).values(read=True)
+        update(Notification).where(Notification.user_id == user.id, Notification.read.is_(False)).values(read=True)
     )
     await db.commit()
     return {"status": "all_read"}

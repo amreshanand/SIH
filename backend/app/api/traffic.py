@@ -40,6 +40,7 @@ async def list_traffic(
                 "vehicle_count": r.vehicle_count,
                 "vehicle_distribution": r.vehicle_distribution,
                 "average_speed": r.average_speed,
+                "bus_speed": r.bus_speed,
                 "congestion_score": r.congestion_score,
                 "latitude": r.latitude,
                 "longitude": r.longitude,

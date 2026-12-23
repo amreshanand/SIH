@@ -14,13 +14,18 @@ from __future__ import annotations
 
 import csv
 import json
-import os
 from pathlib import Path
+
 import pytest
 
-from edge.segmentation import RoadSegmenter
-from edge.validation import AreaValidator, TemporalValidator, ConfidenceFusionEngine, FusionFactors
 from edge.inference.result import InferenceResult
+from edge.segmentation import RoadSegmenter
+from edge.validation import (
+    AreaValidator,
+    ConfidenceFusionEngine,
+    FusionFactors,
+    TemporalValidator,
+)
 
 
 @pytest.fixture
@@ -47,7 +52,6 @@ def test_real_world_benchmark_precision_and_fpr(benchmark_pipeline):
     3. Negative manhole covers / repaired patches (out of road mask or wrong aspect)
     4. Transient sensor noise (tracks that drop after 2-3 frames)
     """
-    segmenter = benchmark_pipeline["segmenter"]
     area_validator = benchmark_pipeline["area_validator"]
     temporal_validator = benchmark_pipeline["temporal_validator"]
     fusion_engine = benchmark_pipeline["fusion_engine"]
@@ -244,7 +248,7 @@ def test_real_world_benchmark_precision_and_fpr(benchmark_pipeline):
     with open(report_path, "w") as f:
         json.dump(report_data, f, indent=2)
 
-    print(f"\n[Benchmark Results]")
+    print("\n[Benchmark Results]")
     print(f"  Precision:           {precision * 100:.1f}% (Target: >= 90.0%)")
     print(f"  False Positive Rate: {false_positive_rate * 100:.1f}% (Target: <= 5.0%)")
     print(f"  Recall:              {recall * 100:.1f}%")

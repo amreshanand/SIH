@@ -19,15 +19,19 @@ Requirements (Phase 5):
 
 from __future__ import annotations
 
+import logging
 from datetime import datetime, timezone
-from typing import Dict, List, Optional, Tuple
+from typing import List, Tuple
+
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.app.models import Event, Issue, IssueEvent, IssueResolution, VerificationRecord
-from backend.app.websocket.manager import ws_manager
+from backend.app.models import (
+    Issue,
+    IssueResolution,
+    VerificationRecord,
+)
 from backend.app.services.audit_service import log_action
-import logging
 
 log = logging.getLogger(__name__)
 

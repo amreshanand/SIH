@@ -343,8 +343,14 @@ class RoadChunkService:
             for r in rows
         ]
 
-    def assign_chunk(self, lat: float, lon: float) -> dict[str, Any]:
-        """Maps any coordinate point (lat, lon) to its closest 500m road chunk."""
+    def assign_chunk(
+        self,
+        lat: float,
+        lon: float,
+        *,
+        max_snap_distance_m: float = 500.0,
+    ) -> dict[str, Any]:
+        """Maps any coordinate point (lat, lon) to its closest road chunk with corridor check."""
         best_chunk: dict[str, Any] | None = None
         min_distance = float("inf")
 
@@ -362,6 +368,7 @@ class RoadChunkService:
             best_chunk = self.chunks[0]
             min_distance = 0.0
 
+        dist_rounded = round(min_distance, 1)
         return {
             "chunk_id": best_chunk["chunk_id"],
             "chunk_name": best_chunk["chunk_name"],
@@ -369,7 +376,8 @@ class RoadChunkService:
             "corridor_id": best_chunk["corridor_id"],
             "chainage": best_chunk["chainage"],
             "ward": best_chunk["ward"],
-            "distance_to_chunk_m": round(min_distance, 1),
+            "distance_to_chunk_m": dist_rounded,
+            "in_corridor": min_distance <= max_snap_distance_m,
         }
 
     async def get_all_chunks_with_metrics(self, db: AsyncSession) -> list[dict[str, Any]]:
@@ -390,10 +398,14 @@ class RoadChunkService:
             if issue.metadata_json and isinstance(issue.metadata_json, dict):
                 assigned_chunk_id = issue.metadata_json.get("chunk_id")
 
-            # Fallback to coordinate spatial assignment
+            # Fallback to corridor-bounded spatial assignment so far-off test/external
+            # coordinates do not silently degrade Pune corridor health scores.
             if not assigned_chunk_id or assigned_chunk_id not in chunk_issues_map:
                 assigned = self.assign_chunk(issue.latitude, issue.longitude)
-                assigned_chunk_id = assigned["chunk_id"]
+                if assigned.get("in_corridor"):
+                    assigned_chunk_id = assigned["chunk_id"]
+                else:
+                    assigned_chunk_id = None
 
             if assigned_chunk_id in chunk_issues_map:
                 chunk_issues_map[assigned_chunk_id].append(issue)
@@ -478,19 +490,24 @@ class RoadChunkService:
         for i in issues:
             c_id = i.metadata_json.get("chunk_id") if (i.metadata_json and isinstance(i.metadata_json, dict)) else None
             if not c_id:
-                c_id = self.assign_chunk(i.latitude, i.longitude)["chunk_id"]
+                assigned = self.assign_chunk(i.latitude, i.longitude)
+                c_id = assigned["chunk_id"] if assigned.get("in_corridor") else None
             if c_id == chunk_id:
                 chunk_issues.append({
                     "id": str(i.id),
                     "issue_id": i.issue_id,
                     "issue_type": i.issue_type,
                     "severity": i.severity,
+                    "confidence": i.confidence,
                     "status": i.status,
                     "department": i.department,
                     "latitude": i.latitude,
                     "longitude": i.longitude,
+                    "first_seen": i.first_seen.isoformat() if i.first_seen else None,
+                    "last_seen": i.last_seen.isoformat() if i.last_seen else None,
                     "created_at": i.created_at.isoformat() if i.created_at else None,
                     "observation_count": i.observation_count,
+                    "metadata_json": i.metadata_json,
                 })
 
         return {

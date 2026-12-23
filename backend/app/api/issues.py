@@ -56,6 +56,7 @@ async def list_issues(
     issue_type: Optional[str] = None,
     severity: Optional[str] = None,
     department: Optional[str] = None,
+    consensus_level: Optional[str] = None,
     chunk_id: Optional[str] = None,
     skip: int = Query(0, ge=0),
     limit: int = Query(150, ge=1, le=1000),
@@ -65,8 +66,9 @@ async def list_issues(
     count_q = select(func.count(Issue.id))
 
     if status:
-        q = q.where(Issue.status == status)
-        count_q = count_q.where(Issue.status == status)
+        norm_status = status.strip().upper()
+        q = q.where(Issue.status == norm_status)
+        count_q = count_q.where(Issue.status == norm_status)
     if issue_type:
         from backend.app.schemas.event import normalize_event_type
         norm_type = normalize_event_type(issue_type)
@@ -77,11 +79,16 @@ async def list_issues(
             q = q.where(Issue.issue_type == issue_type)
             count_q = count_q.where(Issue.issue_type == issue_type)
     if severity:
-        q = q.where(Issue.severity == severity)
-        count_q = count_q.where(Issue.severity == severity)
+        norm_sev = severity.strip().upper()
+        q = q.where(Issue.severity == norm_sev)
+        count_q = count_q.where(Issue.severity == norm_sev)
     if department:
         q = q.where(Issue.department == department)
         count_q = count_q.where(Issue.department == department)
+    if consensus_level:
+        norm_consensus = consensus_level.strip().upper()
+        q = q.where(Issue.consensus_level == norm_consensus)
+        count_q = count_q.where(Issue.consensus_level == norm_consensus)
 
     from backend.app.services.road_chunking_service import road_chunk_service
 
@@ -102,11 +109,11 @@ async def list_issues(
                 )
             )
         ).all()
-        extra_matching_ids = [
-            row[0]
-            for row in untagged_rows
-            if road_chunk_service.assign_chunk(row[1], row[2])["chunk_id"].upper() == clean_chunk
-        ]
+        extra_matching_ids = []
+        for row in untagged_rows:
+            assigned = road_chunk_service.assign_chunk(row[1], row[2])
+            if assigned.get("in_corridor") and assigned["chunk_id"].upper() == clean_chunk:
+                extra_matching_ids.append(row[0])
 
         chunk_sql_filter = func.upper(Issue.metadata_json["chunk_id"].astext) == clean_chunk
         if extra_matching_ids:
@@ -121,19 +128,44 @@ async def list_issues(
     result = await db.execute(q)
     issues = list(result.scalars().all())
 
+    from backend.app.models import Event, IssueEvent
+
+    evidence_by_issue: dict = {}
+    if issues:
+        issue_uuids = [issue.id for issue in issues]
+        ev_stmt = (
+            select(IssueEvent.issue_id, Event.evidence_url)
+            .join(Event, IssueEvent.event_id == Event.id)
+            .where(IssueEvent.issue_id.in_(issue_uuids))
+            .where(Event.evidence_url.is_not(None))
+            .order_by(IssueEvent.created_at)
+        )
+        for iss_uuid, url in (await db.execute(ev_stmt)).all():
+            bucket = evidence_by_issue.setdefault(iss_uuid, [])
+            if url and url not in bucket and len(bucket) < 3:
+                bucket.append(url)
+
     for issue in issues:
         meta = issue.metadata_json or {}
         c_id = meta.get("chunk_id")
         c_name = meta.get("chunk_name")
         c_chain = meta.get("chunk_chainage")
-        if not c_id:
+        if not c_id and not (meta.get("in_corridor") is False):
             assigned = road_chunk_service.assign_chunk(issue.latitude, issue.longitude)
-            c_id = assigned["chunk_id"]
-            c_name = assigned["chunk_name"]
-            c_chain = assigned["chainage"]
+            if assigned.get("in_corridor"):
+                c_id = assigned["chunk_id"]
+                c_name = assigned["chunk_name"]
+                c_chain = assigned["chainage"]
         issue.chunk_id = c_id
         issue.chunk_name = c_name
         issue.chunk_chainage = c_chain
+
+        # Hydrate up to 3 distinct evidence URLs from linked events + issue metadata.
+        urls = list(evidence_by_issue.get(issue.id, []))
+        for u in meta.get("evidence_urls", []) or []:
+            if u and u not in urls and len(urls) < 3:
+                urls.append(u)
+        issue.evidence_urls = urls
 
     return {"issues": issues, "total": total}
 
@@ -179,11 +211,12 @@ async def get_issue(issue_id: str, db: AsyncSession = Depends(get_db)) -> Issue:
     c_id = meta.get("chunk_id")
     c_name = meta.get("chunk_name")
     c_chain = meta.get("chunk_chainage")
-    if not c_id:
+    if not c_id and not (meta.get("in_corridor") is False):
         assigned = road_chunk_service.assign_chunk(issue.latitude, issue.longitude)
-        c_id = assigned["chunk_id"]
-        c_name = assigned["chunk_name"]
-        c_chain = assigned["chainage"]
+        if assigned.get("in_corridor"):
+            c_id = assigned["chunk_id"]
+            c_name = assigned["chunk_name"]
+            c_chain = assigned["chainage"]
     issue.chunk_id = c_id
     issue.chunk_name = c_name
     issue.chunk_chainage = c_chain
@@ -195,16 +228,11 @@ async def get_issue(issue_id: str, db: AsyncSession = Depends(get_db)) -> Issue:
 
 @router.get("/{issue_id}/timeline")
 async def get_issue_timeline(issue_id: str, db: AsyncSession = Depends(get_db)) -> dict:
-    from backend.app.models import IssueAssignment, IssueEvent, VerificationRecord
+    from backend.app.models import IssueAssignment, VerificationRecord
 
     issue = await _resolve_issue(db, issue_id)
     if not issue:
         raise HTTPException(status_code=404, detail=f"Issue {issue_id} not found")
-
-    events_r = await db.execute(
-        select(IssueEvent).where(IssueEvent.issue_id == issue.id).order_by(IssueEvent.created_at)
-    )
-    issue_events = list(events_r.scalars().all())
 
     assignments_r = await db.execute(
         select(IssueAssignment).where(IssueAssignment.issue_id == issue.id).order_by(IssueAssignment.created_at)

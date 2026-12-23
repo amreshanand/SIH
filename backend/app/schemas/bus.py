@@ -1,24 +1,36 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
-from typing import Any, Optional
+from datetime import datetime, timezone
+from typing import Any, Literal, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class BusCreate(BaseModel):
-    bus_number: str
+    bus_number: str = Field(min_length=1, max_length=50)
     route_id: Optional[uuid.UUID] = None
-    status: str = "ACTIVE"
+    status: Literal["ACTIVE", "INACTIVE", "MAINTENANCE"] = "ACTIVE"
 
 
 class TelemetryCreate(BaseModel):
-    latitude: float
-    longitude: float
-    speed: Optional[float] = None
-    heading: Optional[float] = None
-    timestamp: Optional[str] = None
+    model_config = ConfigDict(allow_inf_nan=False)
+
+    latitude: float = Field(ge=-90.0, le=90.0)
+    longitude: float = Field(ge=-180.0, le=180.0)
+    speed: Optional[float] = Field(default=None, ge=0.0)
+    heading: Optional[float] = Field(default=None, ge=0.0, le=360.0)
+    timestamp: Optional[str] = Field(default=None, max_length=50)
+
+    @field_validator("timestamp")
+    @classmethod
+    def _normalize_timestamp(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return None
+        parsed = datetime.fromisoformat(v.replace("Z", "+00:00"))
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        return parsed.astimezone(timezone.utc).isoformat()
 
 
 class BusResponse(BaseModel):

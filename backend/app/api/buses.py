@@ -1,14 +1,14 @@
 from __future__ import annotations
 
 import uuid
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from datetime import datetime, timezone
-
-from backend.app.api.deps import require_admin, edge_or_user
+from backend.app.api.deps import edge_or_user, require_admin
 from backend.app.database.session import get_db
 from backend.app.models import Bus, Camera, Event, GPSPoint, Route, User
 from backend.app.schemas.bus import (
@@ -25,35 +25,47 @@ from backend.app.websocket.manager import ws_manager
 router = APIRouter(prefix="/buses", tags=["Buses"])
 
 
-async def _latest_gps_locations(db: AsyncSession) -> dict[uuid.UUID, GPSPoint]:
-    """Most recent GPSPoint per bus."""
-    latest = (
-        select(GPSPoint.bus_id, func.max(GPSPoint.timestamp).label("last_ts"))
-        .group_by(GPSPoint.bus_id)
-        .subquery()
-    )
-    result = await db.execute(
-        select(GPSPoint).join(
-            latest,
-            (GPSPoint.bus_id == latest.c.bus_id) & (GPSPoint.timestamp == latest.c.last_ts),
+async def _latest_gps_locations(
+    db: AsyncSession,
+    bus_id: uuid.UUID | None = None,
+) -> dict[uuid.UUID, GPSPoint]:
+    """Most recent GPSPoint per bus using deterministic window ranking."""
+    ranked = select(
+        GPSPoint.id.label("pid"),
+        func.row_number()
+        .over(
+            partition_by=GPSPoint.bus_id,
+            order_by=(GPSPoint.timestamp.desc(), GPSPoint.id.desc()),
         )
+        .label("rn"),
     )
+    if bus_id is not None:
+        ranked = ranked.where(GPSPoint.bus_id == bus_id)
+    ranked_sq = ranked.subquery()
+    stmt = select(GPSPoint).join(ranked_sq, (GPSPoint.id == ranked_sq.c.pid) & (ranked_sq.c.rn == 1))
+    result = await db.execute(stmt)
     return {p.bus_id: p for p in result.scalars().all()}
 
 
-async def _latest_event_locations(db: AsyncSession) -> dict[uuid.UUID, Event]:
-    """Most recent Event per bus (fallback GPS source)."""
-    latest = (
-        select(Event.bus_id, func.max(Event.created_at).label("last_ts"))
-        .group_by(Event.bus_id)
-        .subquery()
-    )
-    result = await db.execute(
-        select(Event).join(
-            latest,
-            (Event.bus_id == latest.c.bus_id) & (Event.created_at == latest.c.last_ts),
+async def _latest_event_locations(
+    db: AsyncSession,
+    bus_id: uuid.UUID | None = None,
+) -> dict[uuid.UUID, Event]:
+    """Most recent Event per bus (fallback GPS source) with deterministic ranking."""
+    ranked = select(
+        Event.id.label("eid"),
+        func.row_number()
+        .over(
+            partition_by=Event.bus_id,
+            order_by=(Event.created_at.desc(), Event.id.desc()),
         )
+        .label("rn"),
     )
+    if bus_id is not None:
+        ranked = ranked.where(Event.bus_id == bus_id)
+    ranked_sq = ranked.subquery()
+    stmt = select(Event).join(ranked_sq, (Event.id == ranked_sq.c.eid) & (ranked_sq.c.rn == 1))
+    result = await db.execute(stmt)
     return {e.bus_id: e for e in result.scalars().all()}
 
 
@@ -93,7 +105,14 @@ async def create_bus(
 ) -> Bus:
     bus = Bus(bus_number=payload.bus_number, route_id=payload.route_id, status=payload.status)
     db.add(bus)
-    await db.commit()
+    try:
+        await db.commit()
+    except IntegrityError as exc:
+        await db.rollback()
+        detail = str(getattr(exc, "orig", exc)).lower()
+        if "unique" in detail or "bus_number" in detail:
+            raise HTTPException(status_code=409, detail=f"Bus '{payload.bus_number}' already exists") from exc
+        raise HTTPException(status_code=422, detail="Invalid route_id or bus constraint violation") from exc
     await db.refresh(bus)
     return bus
 
@@ -143,8 +162,8 @@ async def get_bus_location(bus_id: str, db: AsyncSession = Depends(get_db)) -> d
         bus = result.scalar_one_or_none()
     if not bus:
         raise HTTPException(status_code=404, detail=f"Bus {bus_id} not found")
-    latest_gps = await _latest_gps_locations(db)
-    latest_events = await _latest_event_locations(db)
+    latest_gps = await _latest_gps_locations(db, bus_id=bus.id)
+    latest_events = await _latest_event_locations(db, bus_id=bus.id)
     return _bus_location(bus, latest_events.get(bus.id), latest_gps.get(bus.id))
 
 

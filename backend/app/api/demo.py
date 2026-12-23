@@ -425,7 +425,7 @@ async def sih_mode(db: AsyncSession = Depends(get_db), _admin: User = Depends(re
                    _g: None = demo_guard) -> dict:
     """One-click SIH MODE: clean database, seed demo data, run the 21-step lifecycle."""
     await reset_demo(db=db, _admin=_admin, _g=None)
-    seed_result = await seed_demo_data(db)
+    await seed_demo_data(db)
     ctx = await _load_context(db)
     steps_completed = []
     created_issue_id = None

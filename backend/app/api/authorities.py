@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.database.session import get_db
 from backend.app.models import User
-from sqlalchemy import select
 
 router = APIRouter(prefix="/authorities", tags=["Authorities"])
 

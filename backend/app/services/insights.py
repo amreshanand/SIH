@@ -6,13 +6,19 @@ explicitly labeled as such.
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.app.models import Event, Issue, TrafficRecord, VerificationRecord, Route, Incident, Bus
-
+from backend.app.models import (
+    Bus,
+    Event,
+    Issue,
+    Route,
+    TrafficRecord,
+    VerificationRecord,
+)
 
 SEVERITY_ORDER = {"LOW": 1, "MEDIUM": 2, "HIGH": 3, "CRITICAL": 4}
 ACTIVE_ISSUE_STATUSES = [
@@ -256,7 +262,6 @@ async def route_delays(db: AsyncSession) -> list[dict]:
         else:
             continue
 
-        min_delay = round(base_min - (scheduled_min or base_min), 1)
         congestion_multiplier = 1 + max(0.0, (avg_congestion - 35) / 65) * 0.5
         estimated_duration_min = round(base_min * congestion_multiplier, 1)
 

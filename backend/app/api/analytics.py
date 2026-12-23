@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone, timedelta
-
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession

@@ -3,8 +3,8 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -16,23 +16,23 @@ router = APIRouter(prefix="/sensing", tags=["Sensing"])
 
 
 class SessionStart(BaseModel):
-    session_id: str
-    bus_id: str
-    camera_id: str
-    gps_source: str = "simulated"
-    ai_mode: str = "mock"
-    model_name: Optional[str] = None
+    session_id: str = Field(min_length=1, max_length=64)
+    bus_id: str = Field(min_length=1, max_length=50)
+    camera_id: str = Field(min_length=1, max_length=50)
+    gps_source: str = Field(default="simulated", max_length=32)
+    ai_mode: str = Field(default="mock", max_length=32)
+    model_name: Optional[str] = Field(default=None, max_length=255)
     metadata: Optional[dict] = None
 
 
 class SessionUpdate(BaseModel):
-    frame_count: Optional[int] = None
-    event_count: Optional[int] = None
-    upload_count: Optional[int] = None
-    error_count: Optional[int] = None
-    status: Optional[str] = None
-    gps_source: Optional[str] = None
-    ai_mode: Optional[str] = None
+    frame_count: Optional[int] = Field(default=None, ge=0)
+    event_count: Optional[int] = Field(default=None, ge=0)
+    upload_count: Optional[int] = Field(default=None, ge=0)
+    error_count: Optional[int] = Field(default=None, ge=0)
+    status: Optional[str] = Field(default=None, max_length=20)
+    gps_source: Optional[str] = Field(default=None, max_length=32)
+    ai_mode: Optional[str] = Field(default=None, max_length=32)
     metadata: Optional[dict] = None
 
 
@@ -160,8 +160,8 @@ async def active_sessions(db: AsyncSession = Depends(get_db)) -> dict:
 @router.get("/sessions")
 async def list_sessions(
     bus_id: Optional[str] = None,
-    skip: int = 0,
-    limit: int = 50,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=500),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
     q = select(SensingSession)

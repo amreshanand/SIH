@@ -12,7 +12,6 @@ from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, Field
 
-
 CLASSIFIER_V2_VERSION = "v2.0.0"
 CLASSIFIER_V2_TAXONOMY = "4_class_clean_v2"
 CLASSIFIER_V2_CLASSES = (

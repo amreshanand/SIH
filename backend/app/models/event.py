@@ -2,12 +2,16 @@ from __future__ import annotations
 
 import enum
 import uuid
+from typing import TYPE_CHECKING
 
-from sqlalchemy import DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import BigInteger, Float, ForeignKey, Integer, String
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from backend.app.database.base import BaseModel, TimestampMixin
+
+if TYPE_CHECKING:
+    from backend.app.models.bus import Bus, Camera
 
 
 class EventType(str, enum.Enum):
@@ -66,7 +70,7 @@ class Event(BaseModel, TimestampMixin):
     # Administrative/spatial enrichment for analytics + clustering.
     ward: Mapped[str | None] = mapped_column(String(100), nullable=True, index=True)
     gps_accuracy: Mapped[float | None] = mapped_column(Float, nullable=True)
-    track_id: Mapped[int | None] = mapped_column(nullable=True)
+    track_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     track_age_frames: Mapped[int | None] = mapped_column(Integer, nullable=True)
     consecutive_frames: Mapped[int | None] = mapped_column(Integer, nullable=True)
     fused_score: Mapped[float | None] = mapped_column(Float, nullable=True)

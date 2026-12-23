@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.app.api.deps import require_admin, require_auth
+from backend.app.api.deps import require_admin
 from backend.app.database.session import get_db
 from backend.app.models import AuditLog, User
 from backend.app.services.audit_service import log_action
@@ -32,6 +32,7 @@ class UserCreateRequest(BaseModel):
     username: str = Field(min_length=3, max_length=100)
     password: str = Field(min_length=8, max_length=256)
     role: str = Field(pattern="^(ADMIN|AUTHORITY|VIEWER)$")
+    department: Optional[str] = Field(default=None, max_length=100)
 
 
 class RoleUpdateRequest(BaseModel):
@@ -95,6 +96,7 @@ async def create_user(
         username=payload.username,
         password_hash=bcrypt.hash(payload.password),
         role=payload.role,
+        department=payload.department,
     )
     db.add(user)
     await db.flush()

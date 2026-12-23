@@ -12,12 +12,11 @@ Requirements (Phase 4):
 from __future__ import annotations
 
 import math
-from datetime import datetime, timezone
 from typing import Optional, Tuple
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.app.core.config import settings
 from backend.app.models import Event, Issue
 from backend.app.services.spatial import distance_m_async, postgis_available
 

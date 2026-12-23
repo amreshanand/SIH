@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any, Literal, Optional
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from backend.app.schemas.classification import ClassificationEvidence
 
@@ -41,31 +41,33 @@ def normalize_event_type(raw: str) -> str:
 
 
 class EventCreate(BaseModel):
-    event_id: str
-    event_type: str
+    model_config = ConfigDict(allow_inf_nan=False)
+
+    event_id: str = Field(min_length=1, max_length=50)
+    event_type: str = Field(min_length=1, max_length=50)
     # Accept either a bus UUID or a bus number (e.g. "BUS-001"); the endpoint
     # resolves a bus number to its UUID so edge devices don't need to know ids.
-    bus_id: str
+    bus_id: str = Field(min_length=1, max_length=50)
     # Edge devices send a camera position label (e.g. "FRONT"); the endpoint
     # stores it only when it is a valid camera UUID, else None.
-    camera_id: Optional[str] = None
-    severity: str = "MEDIUM"
+    camera_id: Optional[str] = Field(default=None, max_length=64)
+    severity: Literal["LOW", "MEDIUM", "HIGH", "CRITICAL"] = "MEDIUM"
     confidence: float = Field(ge=0.0, le=1.0)
     latitude: float = Field(ge=-90.0, le=90.0)
     longitude: float = Field(ge=-180.0, le=180.0)
-    evidence_url: Optional[str] = None
+    evidence_url: Optional[str] = Field(default=None, max_length=500)
     metadata_json: Optional[dict[str, Any]] = None
-    source: str = "EDGE_AI"
+    source: str = Field(default="EDGE_AI", max_length=20)
     # Real-inference fields (tracking + model provenance).
     track_id: Optional[int] = None
-    track_age_frames: Optional[int] = None
-    consecutive_frames: Optional[int] = None
-    fused_score: Optional[float] = None
-    road_overlap_ratio: Optional[float] = None
+    track_age_frames: Optional[int] = Field(default=None, ge=0)
+    consecutive_frames: Optional[int] = Field(default=None, ge=0)
+    fused_score: Optional[float] = Field(default=None, ge=0.0, le=100.0)
+    road_overlap_ratio: Optional[float] = Field(default=None, ge=0.0, le=1.0)
     bbox: Optional[list[int]] = None
-    source_model: Optional[str] = None
+    source_model: Optional[str] = Field(default=None, max_length=100)
     # Administrative/clustering enrichment.
-    ward: Optional[str] = None
+    ward: Optional[str] = Field(default=None, max_length=100)
     gps_accuracy: Optional[float] = Field(default=None, ge=0.0)
     # Auxiliary 4-class image classification (versioned separately from YOLO).
     classification: Optional[ClassificationEvidence] = None

@@ -6,7 +6,6 @@ branch deterministically without a running database or web server.
 """
 from __future__ import annotations
 
-
 # All legal operational states.
 OPERATIONAL_STATES = frozenset({
     "REAL",

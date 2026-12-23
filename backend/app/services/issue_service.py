@@ -254,6 +254,7 @@ async def create_or_merge_issue(
 
     from backend.app.services.road_chunking_service import road_chunk_service
     chunk_meta = road_chunk_service.assign_chunk(event.latitude, event.longitude)
+    in_corridor = bool(chunk_meta.get("in_corridor"))
 
     new_issue = Issue(
         issue_id=issue_id,
@@ -271,8 +272,8 @@ async def create_or_merge_issue(
         fused_confidence_score=fused_score,
         road_mask_overlap_ratio=event.road_overlap_ratio,
         track_age_frames=event.track_age_frames,
-        affected_road=chunk_meta.get("chunk_name"),
-        ward=getattr(event, "ward", None) or chunk_meta.get("ward"),
+        affected_road=chunk_meta.get("chunk_name") if in_corridor else None,
+        ward=getattr(event, "ward", None) or (chunk_meta.get("ward") if in_corridor else None),
         classification_json=getattr(event, "classification_json", None),
         classifier_model_version=(
             str(event.classification_json.get("model_version"))
@@ -285,11 +286,12 @@ async def create_or_merge_issue(
             "track_id": track_id,
             "bbox": bbox,
             "source_model": source_model,
-            "ward": getattr(event, "ward", None) or chunk_meta.get("ward"),
-            "chunk_id": chunk_meta.get("chunk_id"),
-            "chunk_name": chunk_meta.get("chunk_name"),
-            "chunk_chainage": chunk_meta.get("chainage"),
-            "corridor_name": chunk_meta.get("corridor_name"),
+            "ward": getattr(event, "ward", None) or (chunk_meta.get("ward") if in_corridor else None),
+            "chunk_id": chunk_meta.get("chunk_id") if in_corridor else None,
+            "chunk_name": chunk_meta.get("chunk_name") if in_corridor else None,
+            "chunk_chainage": chunk_meta.get("chainage") if in_corridor else None,
+            "corridor_name": chunk_meta.get("corridor_name") if in_corridor else None,
+            "in_corridor": in_corridor,
         },
     )
     db.add(new_issue)

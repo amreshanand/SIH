@@ -51,6 +51,9 @@ async def create_verification(
         "longitude": payload.longitude,
     }
 
+    if result.get("status") == "rejected_out_of_range":
+        raise HTTPException(status_code=422, detail=result.get("reason", "Verification coordinates out of range"))
+
     if result.get("status") == "deduplicated":
         return {
             **base,

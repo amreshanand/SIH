@@ -91,7 +91,7 @@ async def road_chunks_summary(db: AsyncSession = Depends(get_db)) -> dict:
 
     return {
         "total_chunks": total,
-        "total_network_km": round(total * 0.5, 1),
+        "total_network_km": round(sum(float(c.get("length_m", 0) or 0) for c in chunks) / 1000.0, 1),
         "average_pci_health": avg_health,
         "total_active_defects": total_issues,
         "distribution": {
@@ -219,7 +219,11 @@ async def get_chunk_manifest(
     issues = chunk.get("issues", [])
     potholes = sum(1 for i in issues if i.get("issue_type") == "POTHOLE")
     cracks = sum(1 for i in issues if "CRACK" in i.get("issue_type", ""))
-    damaged = sum(1 for i in issues if i.get("issue_type") == "DAMAGED_ROAD")
+    damaged = sum(
+        1
+        for i in issues
+        if i.get("issue_type") in {"DAMAGED_ROAD", "SURFACE_WEAR", "PATCH_FAILURE", "EDGE_BREAK", "RUTTING"}
+    )
 
     est_asphalt_cum = round(potholes * 0.12 + damaged * 1.5, 2)
     est_sealant_m = round(cracks * 25.0, 1)

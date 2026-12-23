@@ -75,7 +75,10 @@ async def create_traffic_records_for_event(
         try:
             from backend.app.services.road_chunking_service import road_chunk_service
             chunk = road_chunk_service.assign_chunk(latitude, longitude)
-            segment = chunk.get("corridor_name") or chunk.get("chunk_name") or "FC Road BRT Corridor"
+            if chunk.get("in_corridor"):
+                segment = chunk.get("corridor_name") or chunk.get("chunk_name") or "FC Road BRT Corridor"
+            else:
+                segment = "EXTERNAL_CORRIDOR"
         except Exception:
             segment = "FC Road – Viman Nagar Corridor"
 
