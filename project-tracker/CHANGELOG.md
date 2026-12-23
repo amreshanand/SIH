@@ -4,6 +4,47 @@
 
 ---
 
+## [CHG-2026-12-23-03] — Tracker Reconciliation, Playwright Chromium E2E Suite (`5/5`), ESLint Debt Reduction (`40 -> 16`) & AI/ML Host Audit
+
+- **Date & Time:** `2026-12-23`
+- **Status:** Prepared for review, commit & push on `main` (excluding untouched local presentation PDF rename).
+- **Description:**
+  - **Simulated/Synthetic Boundary Reconciliation:** Documented zero silent production mocks vs explicitly gated demo/simulation/test harnesses across `PROJECT_MASTER_TRACKER.md` & `FEATURE_IMPLEMENTATION_TRACKER.md`.
+  - **Playwright Browser E2E (`frontend/e2e/`, `frontend/playwright.config.ts`, `frontend/package.json`):** Installed `@playwright/test` + Chromium (`v1260`), created isolated `urbansense_test` backend harness (`e2e_backend.py` on `:8002`) + 5 Chromium E2E tests (`app.spec.ts`), verifying `/login`, `/live` (0 synthetic `POST /api/events` + JPEG load), `/map` (inert XSS popup + `Congestion Heatmap` + `500m Chunks`), `/issues`, `/authorities`, `/analytics`, `/traffic`, `/fleet`, `/admin`, `/verification`, `/system`, `/`, and `VIEWER` RBAC enforcement (`5/5 PASSED` in `22.4s`).
+  - **ESLint Config (`frontend/eslint.config.mjs`):** Added `.test-build/**`, `playwright-report/**`, and `test-results/**` to `globalIgnores`, reducing repo-wide `npm run lint` problems from `40` to `16` (`10` err, `6` warn; `0` across all 10 edited modules + `e2e/`).
+  - **AI/ML & Host Audit (`project-tracker/AI_MODEL_INVENTORY.md`):** Updated stale `MOD-09`/`MOD-11` status notes and added verified host hardware (`Apple M4`, `16 GB` RAM, `323.1 GB` free, Python `3.12.16`), `data/rad_dataset` (`2,878` frames), `rad_data.yaml`/`rad_train.py` config bugs, and un-downloaded `torch`/`ultralytics`/`yolov8n.pt` size/training requirements.
+  - **Cleanliness:** Removed transient `backend/benchmarks/` and `e2e_smoke_sample.jpg`; confirmed `ruff check` (`All checks passed!`) & repo AST (`217/217`).
+
+---
+
+## [CHG-2026-12-23-02] — Deep Master Execution Sprint (Phases A–H Hardening, Spatial Heatmap, Chunk Metrics, Auto-`CLEAR` & Camera Stabilization)
+
+- **Date & Time:** `2026-12-23`
+- **Status:** Uncommitted local changes on `main` (on top of pushed `aa616d0`) — held pending explicit user commit/push authorization.
+- **Type:** Multi-Layer Completion Sprint (Backend / GIS / Edge / AI Provenance / Frontend / CI)
+- **Description:**
+  - **Backend & GIS (`insights.py`, `analytics.py`, `buses.py`, `ratelimit.py`, `security_middleware.py`, `schemas/{event,verification}.py`, `api/verification.py`, `road_chunking_service.py`, `issue_service.py`, `app/__init__.py`):**
+    - Unified severity-weighted `road_health` formula across `/api/analytics/road-health` and `/api/analytics/insights`.
+    - Added `bus_number` + UUID lookup on `GET /api/buses/{bus_id}`, `/api/buses/{bus_id}/cameras`, and `POST /api/verification` (`404` on unknown bus).
+    - Deduplicated `SlidingWindowLimiter` into `ratelimit.py` & `AuthRateLimitMiddleware`, wired `config.py` limits, and bounded `_hits` (`max_keys=10_000`) with stale eviction.
+    - Enforced nested `ClassificationEvidence` validation on `EventCreate.metadata_json["classification"]`, added `X-Request-ID` header propagation, and added global unhandled 500 JSON error safety.
+    - Implemented per-chunk `historical_defect_count`, `last_inspection_at`, `traffic_sample_count`, `traffic_density_avg`, `congestion_score_avg`, `maintenance_priority_score`, configurable `chunk_size_m` (`500m` default vs `100m`), and congestion-weighted `repair_priority_score` on `Issue.metadata_json`.
+  - **Edge & AI Provenance (`edge/camera/stabilizer.py`, `edge/inference/result.py`, `edge/config/settings.py`, `edge/main.py`):**
+    - Added `InferenceMode` (`REAL_MODEL_INFERENCE`..`MODEL_UNAVAILABLE`), replaced `ModelMode.MOCK` default with `ModelMode.REAL`, and updated `_build_incident()` to use `_ai_mode_label()`.
+    - Implemented `FrameStabilizer` phase-correlation motion smoothing, road-zone check in `_detect_pedestrian_risk`, `ego_gps_speed_kmh` in `_detect_rash_driving`, calibrated `_traffic_density`, and automated `verify_nearby_issues()` `CLEAR` verification reporter.
+    - Inspected external `programmerrdai/road-issues-detection-dataset` (`~503 MB`, `9,660` JPGs, `CC0-1.0`, classification-only) and local `data/rad_dataset/` (`2,878` YOLO-labeled frames).
+  - **Frontend (`app/map/page.tsx`, `app/authorities/page.tsx`, `app/analytics/page.tsx`, `components/ui/Card.tsx`, `py-0.5` fixes, `tests/sprintUiAndContracts.test.ts`):**
+    - Added toggleable `Congestion Heatmap` (`L.circle` density hotspots from `/api/traffic/heatmap` + `issues`) and eliminated all 6 ESLint errors & 4 warnings in `map/page.tsx`.
+    - Fixed `authorities/page.tsx` `DETECTED`/`CONFIRMED` `consensus_level` filtering + error banner, `analytics/page.tsx` `loadError` banner, `Card.tsx` purged `via-${color}` `topAccent`, and 12 `py-0.2` typos -> `py-0.5`.
+  - **CI & Compose (`.github/workflows/ci.yml`, `docker-compose.yml`):** Commented Linux-specific `/dev/ttyUSB0` hardware mount in `docker-compose.yml` and added `edge` non-ML pytest + `frontend` unit test jobs to `ci.yml`.
+- **Post-Final-Edit Verification:**
+  - Backend `pytest`: **`150 passed, 1 skipped`** (`test_live_postgis_columns_srid_gist_proximity_and_distance` skipped/`BLOCKED`).
+  - Edge non-ML `pytest`: **`58 passed`** (`test_classification_v2/3/4` blocked on `torch`/weights).
+  - Frontend: `npx tsc --noEmit` (`0` err), `eslint` across 10 modified modules (`0` err, `0` warn; `40` repo-wide legacy), `node --test` **`23 passed`**, `npm run build` **`22/22` routes**.
+  - Core Python Ruff (`F401,F821,F841,E712,I001,W291,W293,F541` on `backend/app backend/tests edge/`): **`All checks passed!`**; AST **`216/216`**; Alembic **`a1b2c3d4e5f6 (head)`**.
+
+---
+
 ## [CHG-2026-12-23-01] — Master Execution Sprint (`TASK-A01` .. `TASK-H02`)
 
 - **Date & Time:** `2026-12-23`

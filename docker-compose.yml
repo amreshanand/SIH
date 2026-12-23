@@ -80,9 +80,9 @@ services:
       - GPS_NMEA_DEVICE=${GPS_NMEA_DEVICE:-/dev/ttyUSB0}
       - GPS_NMEA_HOST=${GPS_NMEA_HOST:-}
       - GPS_NMEA_PORT=${GPS_NMEA_PORT:-}
-    volumes:
-      # Expose a serial GPS receiver into the container (NMEA).
-      - /dev/ttyUSB0:/dev/ttyUSB0
+    # Optional Linux serial GPS device mount (disabled by default for macOS/CI compatibility):
+    # devices:
+    #   - /dev/ttyUSB0:/dev/ttyUSB0
     depends_on:
       backend:
         condition: service_started

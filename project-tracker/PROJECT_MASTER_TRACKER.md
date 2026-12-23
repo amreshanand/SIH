@@ -13,11 +13,11 @@
 | **SIH Problem Statement ID** | SIH26124 (Bharat Electronics Limited — Software) |
 | **Official Problem Statement Title** | AI-Powered Mobile Urban Intelligence Platform Using Public Transport Fleet |
 | **Current Branch** | `main` |
-| **Current Commit Hash** | `fdd8246` *(code/test commits `f185677`..`fdd8246` + tracker commit; baseline `4bd22ea`)* |
+| **Current Commit Hash** | `aa616d0` + uncommitted local Sprint 2 changes *(awaiting user commit/push authorization)* |
 | **Last Updated** | `2026-12-23` |
-| **Current Project Phase** | Phase 7 — Master Execution Sprint (`TASK-A01..TASK-H02`) Complete (`4bd22ea` baseline -> Sprint commits) |
-| **Overall Project Status** | **PROTOTYPE / PRE-ALPHA (BACKEND/EDGE-NON-ML/FRONTEND SOFTWARE LAYERS VERIFIED; ML WEIGHTS, POSTGIS, DOCKER & PLAYWRIGHT BLOCKED/PENDING)** |
-| **Current Development Focus** | Completed Master Execution Sprint (`A01..H02`): fixed API/FE contract drifts, `BUG-017`, `BUG-020`, `BUG-024`, `BUG-025`, verification GPS proximity + timeline, honest telemetry/mock removal, memory/GPS/heartbeat hardening, and controlled local MP4 E2E (`F01..F03`); remaining blockers: `BUG-001` (`.pt` weights + `torch`), `BUG-009` (PostGIS binaries), `BUG-007` (Docker CLI), Playwright E2E, `BUG-008` (`HttpOnly` JWT deferred), and legacy repo `eslint`/`scripts` Ruff cleanup |
+| **Current Project Phase** | Phase 8 — Deep Master Execution Sprint Complete locally (held uncommitted for user review/approval) |
+| **Overall Project Status** | **PROTOTYPE / PRE-ALPHA (SOFTWARE LAYERS + PLAYWRIGHT E2E VERIFIED: `150/58/23/5` PASS; ML WEIGHTS, POSTGIS BINARIES & DOCKER CLI REMAIN BLOCKED)** |
+| **Current Development Focus** | Added unified severity-weighted `road_health`, `bus_number` lookup on `/api/buses/{id}` & `/api/verification`, bounded `SlidingWindowLimiter`, `X-Request-ID`, `metadata_json.classification` schema validation, `RoadChunk` historical/inspection/traffic-density metrics, congestion-weighted repair priority, `FrameStabilizer`, `InferenceMode` provenance, Edge auto-`CLEAR` reporter, `/map` Congestion Heatmap (`OR-18`) + `0`-error Map ESLint cleanup, and CI Edge/FE test steps |
 
 ---
 
@@ -26,21 +26,26 @@
 | Metric | Count | % of 113 |
 |---|---:|---:|
 | **Total tracked requirements/features** | **113** | 100.0% |
-| `DONE — TESTED` | **35** | 31.0% |
-| `DONE — TESTED 100%` | **5** | 4.4% |
-| `DONE — NOT TESTED` | **11** | 9.7% |
-| `PARTIALLY IMPLEMENTED` | **45** | 39.8% |
+| `DONE — TESTED` | **58** | 51.3% |
+| `DONE — TESTED 100%` | **6** | 5.3% |
+| `DONE — NOT TESTED` | **3** | 2.7% |
+| `PARTIALLY IMPLEMENTED` | **32** | 28.3% |
 | `MOCKED / SIMULATED` | **0** | 0.0% |
-| `PLANNED / NOT STARTED` | **7** | 6.2% |
+| `PLANNED / NOT STARTED` | **5** | 4.4% |
 | `BLOCKED` | **9** | 8.0% |
-| `FAILED` | **1** | 0.9% |
+| `FAILED` | **0** | 0.0% |
 | `DEPRECATED` | **0** | 0.0% |
 | `NOT APPLICABLE` | **0** | 0.0% |
 
+> **Reconciliation Note — `MOCKED / SIMULATED = 0` vs Explicit Demo / Simulation / Synthetic Harnesses:**
+> `MOCKED / SIMULATED = 0` means **zero silent, unlabeled, or deceptive production mocks** (incomplete features without real `.pt` weights, PostGIS binaries, or live cameras are classified honestly as `PARTIALLY IMPLEMENTED` or `BLOCKED`, never as `DONE`). Deliberately labeled, non-production simulation and synthetic test paths remain separated as follows:
+> - **Gated Demo & Preview Paths:** `/demo` & `ContinuousSensingService` (`/api/demo/continuous/*`, gated by `ADMIN` + `DEMO_MODE=true` + non-production); `/api/stream/{status,fleet}` (`is_demo_allowed` gated); `/command-center` (`SAMPLE RECORDED PREVIEW` playing local MP4s with static overlays removed, awaiting live camera RTSP/MJPEG -> `FE-FRONT-009` / `FE-AUTH-001` stay `PARTIALLY IMPLEMENTED`).
+> - **Explicit GPS Simulation / Fallback:** `SimulatedGPSProvider` (`edge/gps/simulated.py`) supplies development/degraded-fallback telemetry when physical NMEA/phone GPS is unavailable (marked `DEGRADED -> SIMULATED fallback` in `edge_state`, never claiming hardware GPS precision).
+> - **Synthetic Test Harnesses (Not Real AI):** `test_sprint_f01_camera_to_dashboard.py` (`InferenceMode.SYNTHETIC_TEST_DETECTION` over real MP4 frames), `test_real_inference.py` / `test_classification_v2/v4.py`, and mocked `cv2.VideoCapture` unit tests (`edge/tests/test_sprint_edge_phase_cd_reliability.py`). None of these count toward the strict `0/22` ML+HW official SIH completion score.
+
 *Additional Baseline Risk Counters (from `BUG_AND_ISSUE_TRACKER.md`):*
-- **Open Critical Bugs:** `1` fully open (`BUG-001`) + `2` partially open/blocked (`BUG-007` `.dockerignore` static fix verified / `docker build` blocked on missing Docker CLI; `BUG-008` Leaflet XSS fixed / `localStorage` JWT migration deferred); `BUG-002..BUG-006` fixed locally
-- **Total Open / Blocked / Partial Bugs:** `BUG-001` (`OPEN`), `BUG-007` (static fixed / Docker blocked), `BUG-008` (XSS fixed / `HttpOnly` JWT deferred), `BUG-009` (code fixed / PostGIS runtime blocked), `BUG-018` (`docker-entrypoint` verified statically / Docker blocked), `BUG-019` (`backend`+`tests`+`edge` Ruff clean / legacy `scripts/` & repo ESLint open); `BUG-017`, `BUG-020`, `BUG-024`, `BUG-025` now **FIXED & VERIFIED** alongside `BUG-002..016, 021..023`
-- **Test Execution in Current Audit Environment (`2026-12-23`):** `backend` `pytest` **`144/145 passed, 1 skipped`** (`test_live_postgis_columns_srid_gist_proximity_and_distance` skipped/`BLOCKED` on missing local PG@16 PostGIS binaries), non-ML `edge/tests` **`54/54 passed`**, frontend `node --test` **`22/22 passed`**, repo AST **`213/213 passed`**, `ruff check --select F401,F821,F841,E712,I001,W291,W293,F541 backend/app backend/tests edge/` **`All checks passed!` (`0` errors)**, `npx tsc --noEmit` **`passed` (`0` errors)**, `next build` **`passed` (`22/22` routes)**, `alembic` `heads`/`current` **`passed` (`a1b2c3d4e5f6`)**; repo-wide `npm run lint` (`52` pre-existing problems: `41` err, `11` warn) & `scripts/` Ruff (`83` issues) fail, `edge/tests/test_classification_v2/3/4` **`blocked`** (`torch`/weights), and `postgis`/`docker`/`playwright` remain **missing/blocked** locally.
+- **Open Critical Bugs:** `1` fully open (`BUG-001`: missing `.pt` weights & `torch`/`ultralytics`) + `2` partially open/blocked (`BUG-007` static fixed / `docker build` blocked; `BUG-008` Leaflet XSS fixed / `HttpOnly` JWT deferred)
+- **Test Execution in Current Environment (`2026-12-23`):** `backend` `pytest` **`150 passed, 1 skipped`** (`test_live_postgis_columns_srid_gist_proximity_and_distance` skipped/`BLOCKED`), non-ML `edge/tests` **`58 passed`**, frontend `node --test` **`23 passed`**, Playwright Chromium E2E **`5 passed` (`22.4s` on `urbansense_test`)**, repo AST **`217/217`**, `ruff check --select F401,F821,F841,E712,I001,W291,W293,F541 backend/app backend/tests edge/ frontend/e2e/` **`All checks passed!`**, `npx tsc --noEmit` **`0` errors**, `next build` **`22/22` routes**, `alembic heads` **`a1b2c3d4e5f6`**; repo-wide `npm run lint` drops from `40` to **`16` pre-existing problems** (`10` err, `6` warn; `0` across all 10 edited/tested FE modules + `e2e/`), while `edge/tests/test_classification_v2/3/4` and `postgis`/`docker` remain **missing/blocked** locally.
 
 ---
 
@@ -50,17 +55,18 @@ Per Master Instruction Part 17, official requirement completion and weighted eng
 
 ### A. Official SIH26124 Requirement Completion (`22` Official Requirements in `doc/Problem-Statement-...txt`)
 - **Fully verified end-to-end with live ML weights & field hardware:** `0 / 22` (**0.0%**)
-- **Verified in software/test harness (`DONE — TESTED` across Backend + Edge + FE Unit):** `4 / 22` (**18.2%** — `OR-15`, `OR-16`, `OR-19`, `OR-22` software layers verified; see `TASK_H01_H02_SIH_COMPLIANCE_AND_PPT_REPORT.md`)
-- **Partially implemented / blocked on ML weights or PostGIS:** `15 / 22` (**68.2%**)
+- **Verified in software/test harness (`DONE — TESTED` across Backend + Edge + FE Unit):** `5 / 22` (**22.7%** — `OR-15`, `OR-16`, `OR-18` spatial congestion heatmap now implemented & tested in API + `/map`, `OR-19`, `OR-22`)
+- **Partially implemented / blocked on ML weights or PostGIS:** `14 / 22` (**63.6%**)
 - **Not started (`PLANNED / NOT STARTED`):** `3 / 22` (**13.6%** — `OR-05` missing road dividers, `OR-06` zebra crossings, `OR-13` hit-and-run detection)
 
 $$\text{Strict Full-Stack Hardware+ML Official Requirement Completion} = \frac{0}{22} \times 100 = \mathbf{0.0\%}$$
 
 ### B. Engineering Task Completion (Weighted Estimate Across 113 Tracked Features)
 **Weighting Formula (explicitly informational, NOT a verified pass metric):**
-- `DONE — TESTED 100%` = `1.00`, `DONE — TESTED` = `0.90`, `DONE — NOT TESTED` = `0.70`, `PARTIALLY IMPLEMENTED` = `0.40`, `FAILED` = `0.20` (code exists with critical defect), `BLOCKED` = `0.20` (wrapper exists, weights/asset missing), `MOCKED / SIMULATED` = `0.10`, `PLANNED / NOT STARTED` = `0.00`.
+- `DONE — TESTED 100%` = `1.00`, `DONE — TESTED` = `0.90`, `DONE — NOT TESTED` = `0.70`, `PARTIALLY IMPLEMENTED` = `0.40`, `FAILED` = `0.20`, `BLOCKED` = `0.20`, `MOCKED / SIMULATED` = `0.10`, `PLANNED / NOT STARTED` = `0.00`.
 
-$$\text{Weighted Engineering Score} = \frac{(5 \times 1.00) + (35 \times 0.90) + (11 \times 0.70) + (45 \times 0.40) + (0 \times 0.10) + (7 \times 0.00) + (9 \times 0.20) + (1 \times 0.20)}{113} = \frac{64.20}{113} = \mathbf{56.8\%}$$
+$$\text{Weighted Engineering Score} = \frac{(6 \times 1.00) + (58 \times 0.90) + (3 \times 0.70) + (32 \times 0.40) + (0 \times 0.10) + (5 \times 0.00) + (9 \times 0.20) + (0 \times 0.20)}{113} = \frac{74.90}{113} = \mathbf{66.3\%}$$
+*(Tested Feature Count Ratio: `(6 + 58) / 113 = 56.6%`)*
 
 ---
 

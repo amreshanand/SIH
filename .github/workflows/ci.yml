@@ -64,6 +64,35 @@ jobs:
         working-directory: backend
         run: pytest -q --maxfail=1
 
+  edge:
+    name: Edge Pipeline (non-ML tests)
+    runs-on: ubuntu-latest
+    env:
+      ENVIRONMENT: testing
+      SECRET_KEY: ci-test-secret-key-not-for-production-use-only
+      BACKEND_API_KEY: ci-test-edge-key-not-for-production-use-only
+      PYTHONPATH: .
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: edge/requirements.txt
+      - name: Install Edge non-ML dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r edge/requirements.txt pytest pytest-asyncio httpx ruff
+      - name: Ruff lint (edge core rules)
+        run: ruff check --select F401,F821,F841,E712,I001,W291,W293,F541 edge/
+      - name: Run non-ML Edge pytest suite
+        run: |
+          pytest edge/tests \
+            --ignore=edge/tests/test_classification_v2.py \
+            --ignore=edge/tests/test_classification_v3.py \
+            --ignore=edge/tests/test_classification_v4.py \
+            -q
+
   frontend:
     name: Frontend (lint / typecheck / build)
     runs-on: ubuntu-latest
@@ -83,5 +112,9 @@ jobs:
         run: npm run lint
       - name: TypeScript typecheck
         run: npx tsc --noEmit
+      - name: Frontend unit & contract tests
+        run: |
+          npx tsc --module commonjs --moduleResolution node --target es2022 --esModuleInterop --outDir .test-build tests/*.test.ts
+          node --test .test-build/tests/*.test.js
       - name: Production build
         run: npm run build
