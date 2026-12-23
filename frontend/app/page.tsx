@@ -3,7 +3,7 @@
 import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import { useWebSocket } from "@/hooks/useWebSocket";
 import { api } from "@/lib/api";
-import { DashboardStats, Event, Issue, Incident } from "@/types";
+import { DashboardStats, Event, Issue, Incident, BusLocation } from "@/types";
 import { KpiCard, Card, CardHeader, Badge } from "@/components/ui/Card";
 import Link from "next/link";
 
@@ -24,177 +24,55 @@ function formatEventTime(e: LiveEvent): string {
   return "just now";
 }
 
-const DEFAULT_DEMO_STATS: DashboardStats = {
-  active_buses: 6,
-  events_today: 48,
-  open_issues: 12,
-  critical_incidents: 2,
-  resolved_issues: 18,
-  total_events: 184,
-  total_issues: 31,
-  total_incidents: 5,
-  traffic_hotspots: 4,
-};
-
-const DEFAULT_DEMO_ISSUES: Issue[] = [
-  {
-    id: "issue-demo-001",
-    issue_id: "RS-2026-039101",
-    issue_type: "POTHOLE",
-    severity: "HIGH",
-    confidence: 0.94,
-    latitude: 18.5318,
-    longitude: 73.8428,
-    first_seen: new Date(Date.now() - 3600000 * 2).toISOString(),
-    last_seen: new Date(Date.now() - 300000).toISOString(),
-    observation_count: 5,
-    affected_road: "FC Road BRT Corridor, Shivaji Nagar",
-    department: "ROAD_MAINTENANCE",
-    status: "OPEN",
-    consensus_level: "CONFIRMED",
-    metadata_json: {},
-    created_at: new Date(Date.now() - 3600000 * 2).toISOString(),
-    updated_at: new Date(Date.now() - 300000).toISOString(),
-  },
-  {
-    id: "issue-demo-002",
-    issue_id: "RS-2026-039102",
-    issue_type: "ALLIGATOR_CRACK",
-    severity: "HIGH",
-    confidence: 0.88,
-    latitude: 18.5284,
-    longitude: 73.8465,
-    first_seen: new Date(Date.now() - 3600000 * 4).toISOString(),
-    last_seen: new Date(Date.now() - 600000).toISOString(),
-    observation_count: 4,
-    affected_road: "JM Road Near Sambhaji Park",
-    department: "ROAD_MAINTENANCE",
-    status: "ASSIGNED",
-    consensus_level: "CONFIRMED",
-    metadata_json: {},
-    created_at: new Date(Date.now() - 3600000 * 4).toISOString(),
-    updated_at: new Date(Date.now() - 600000).toISOString(),
-  },
-  {
-    id: "issue-demo-003",
-    issue_id: "RS-2026-039103",
-    issue_type: "UTILITY_COVER_DAMAGE",
-    severity: "CRITICAL",
-    confidence: 0.96,
-    latitude: 18.5520,
-    longitude: 73.8820,
-    first_seen: new Date(Date.now() - 3600000 * 1).toISOString(),
-    last_seen: new Date(Date.now() - 150000).toISOString(),
-    observation_count: 6,
-    affected_road: "Yerawada Bridge / Gunjan Chowk",
-    department: "DRAINAGE",
-    status: "IN_PROGRESS",
-    consensus_level: "CONFIRMED",
-    metadata_json: {},
-    created_at: new Date(Date.now() - 3600000 * 1).toISOString(),
-    updated_at: new Date(Date.now() - 150000).toISOString(),
-  },
-];
-
-const DEFAULT_DEMO_INCIDENTS: Incident[] = [
-  {
-    id: "inc-demo-001",
-    incident_id: "INC-2026-0091",
-    incident_type: "RASH_DRIVING",
-    bus_id: "BUS-002",
-    severity: "CRITICAL",
-    confidence: 0.94,
-    latitude: 18.5679,
-    longitude: 73.9143,
-    plate_text: "MH-12-XY-9044",
-    plate_confidence: 0.91,
-    evidence_url: "/evidence/pothole_detected_2.jpg",
-    status: "OPEN",
-    created_at: new Date(Date.now() - 900000).toISOString(),
-  },
-  {
-    id: "inc-demo-002",
-    incident_id: "INC-2026-0092",
-    incident_type: "PEDESTRIAN_RISK",
-    bus_id: "BUS-004",
-    severity: "HIGH",
-    confidence: 0.89,
-    latitude: 18.5360,
-    longitude: 73.8340,
-    plate_text: "MH-14-CD-7890",
-    plate_confidence: 0.88,
-    evidence_url: null,
-    status: "OPEN",
-    created_at: new Date(Date.now() - 2400000).toISOString(),
-  },
-];
-
-const DEFAULT_DEMO_EVENTS: Event[] = [
-  {
-    id: "evt-demo-001",
-    event_id: "EVT-LIVE-39828",
-    event_type: "POTHOLE",
-    bus_id: "BUS-001",
-    camera_id: "CAM-FRONT",
-    severity: "HIGH",
-    confidence: 0.94,
-    latitude: 18.5318,
-    longitude: 73.8428,
-    evidence_url: "/evidence/pothole_detected_2.jpg",
-    metadata_json: { road_name: "FC Road BRT Corridor, Shivaji Nagar" },
-    source: "EDGE_AI",
-    status: "ACTIVE",
-    created_at: new Date(Date.now() - 120000).toISOString(),
-    updated_at: new Date(Date.now() - 120000).toISOString(),
-  },
-];
-
-const FLEET_STATUS = [
-  { id: "BUS-001", corridor: "FC Road - University Corridor", speed: "34 km/h", status: "ONLINE", cam: "FRONT+CABIN" },
-  { id: "BUS-002", corridor: "JM Road - Deccan Gymkhana", speed: "28 km/h", status: "ONLINE", cam: "FRONT+REAR" },
-  { id: "BUS-003", corridor: "Yerawada - Viman Nagar BRT", speed: "42 km/h", status: "ONLINE", cam: "FRONT" },
-  { id: "BUS-004", corridor: "Swargate - Tilak Road Hub", speed: "21 km/h", status: "ONLINE", cam: "FRONT+CABIN" },
-  { id: "BUS-005", corridor: "Karve Road - Kothrud Express", speed: "38 km/h", status: "ONLINE", cam: "FRONT" },
-  { id: "BUS-006", corridor: "Hadapsar - Magarpatta Link", speed: "31 km/h", status: "ONLINE", cam: "FRONT" },
-];
-
 export default function Dashboard() {
-  const [stats, setStats] = useState<DashboardStats>(DEFAULT_DEMO_STATS);
-  const [events, setEvents] = useState<Event[]>(DEFAULT_DEMO_EVENTS);
-  const [issues, setIssues] = useState<Issue[]>(DEFAULT_DEMO_ISSUES);
-  const [incidents, setIncidents] = useState<Incident[]>(DEFAULT_DEMO_INCIDENTS);
+  const [stats, setStats] = useState<DashboardStats | null>(null);
+  const [events, setEvents] = useState<Event[]>([]);
+  const [issues, setIssues] = useState<Issue[]>([]);
+  const [incidents, setIncidents] = useState<Incident[]>([]);
+  const [busLocations, setBusLocations] = useState<BusLocation[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [apiError, setApiError] = useState<string | null>(null);
   const [feedTab, setFeedTab] = useState<"issues" | "live" | "events">("issues");
   const [searchTerm, setSearchTerm] = useState("");
   const { messages, connected, messageSeq } = useWebSocket("events");
   const statsIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   const liveEvents = useMemo<LiveEvent[]>(() => {
-    if (messages.length > 0) return messages.slice(0, 30) as LiveEvent[];
-    return DEFAULT_DEMO_EVENTS.map((e) => ({
-      event_id: e.event_id,
-      event_type: e.event_type,
-      severity: e.severity,
-      created_at: e.created_at,
-      road_name: (e.metadata_json as Record<string, unknown>)?.road_name as string | undefined,
-    }));
+    return messages.slice(0, 30) as LiveEvent[];
   }, [messages]);
 
   const refreshStats = useCallback(() => {
-    api.getDashboardStats().then((res) => {
-      if (res && typeof res.active_buses === "number") setStats(res);
-    }).catch((e) => console.warn("Failed to refresh stats:", e));
-
-    api.getEvents({ limit: "25" }).then((r) => {
-      if (r?.events && r.events.length > 0) setEvents(r.events);
-    }).catch((e) => console.warn("Failed to refresh events:", e));
-
-    api.getIssues({ limit: "150" }).then((r) => {
-      if (r?.issues && r.issues.length > 0) setIssues(r.issues);
-    }).catch((e) => console.warn("Failed to refresh issues:", e));
-
-    api.getIncidents().then((r) => {
-      if (r?.incidents && r.incidents.length > 0) setIncidents(r.incidents);
-    }).catch((e) => console.warn("Failed to refresh incidents:", e));
+    Promise.allSettled([
+      api.getDashboardStats(),
+      api.getEvents({ limit: "25" }),
+      api.getIssues({ limit: "150" }),
+      api.getIncidents(),
+      api.getBusLocations(),
+    ]).then(([statsRes, eventsRes, issuesRes, incidentsRes, busRes]) => {
+      let anySuccess = false;
+      if (statsRes.status === "fulfilled" && statsRes.value && typeof statsRes.value.active_buses === "number") {
+        setStats(statsRes.value);
+        anySuccess = true;
+      }
+      if (eventsRes.status === "fulfilled") {
+        setEvents(eventsRes.value?.events || []);
+        anySuccess = true;
+      }
+      if (issuesRes.status === "fulfilled") {
+        setIssues(issuesRes.value?.issues || []);
+        anySuccess = true;
+      }
+      if (incidentsRes.status === "fulfilled") {
+        setIncidents(incidentsRes.value?.incidents || []);
+        anySuccess = true;
+      }
+      if (busRes.status === "fulfilled") {
+        setBusLocations(busRes.value || []);
+        anySuccess = true;
+      }
+      setApiError(anySuccess ? null : "Backend API unreachable — displaying live state once reconnected.");
+      setLoading(false);
+    });
   }, []);
 
 
@@ -269,12 +147,17 @@ export default function Dashboard() {
       </div>
 
       {/* Primary KPI Grid */}
+      {apiError && (
+        <div className="px-4 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-mono text-rose-700">
+          {apiError}
+        </div>
+      )}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
         <KpiCard
           label="Active Buses"
-          value={stats?.active_buses ?? 6}
+          value={loading ? "—" : (stats?.active_buses ?? 0)}
           color="blue"
-          trend="100% ONLINE"
+          trend={stats && stats.active_buses > 0 ? "REGISTERED" : "NONE"}
           subtitle="Pune transit mobile units"
           icon={
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -525,26 +408,40 @@ export default function Dashboard() {
                   Transit Bus Fleet Radar
                 </span>
               </div>
-              <Badge text="6 BUSES SENSING" variant="online" />
+              <Badge text={`${busLocations.filter((b) => b.status === "ACTIVE").length} BUSES ACTIVE`} variant={busLocations.length > 0 ? "online" : "default"} />
             </CardHeader>
             <div className="p-3.5 space-y-2 max-h-60 overflow-y-auto">
-              {FLEET_STATUS.map((bus) => (
-                <div key={bus.id} className="flex items-center justify-between p-2.5 rounded-lg bg-slate-50 hover:bg-slate-100/80 border border-slate-200/60 transition-all text-xs">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono font-bold text-slate-900">{bus.id}</span>
-                      <span className="text-[10px] font-mono px-1 py-0.2 rounded bg-blue-50 text-blue-700 font-semibold border border-blue-200/50">
-                        {bus.cam}
+              {busLocations.length === 0 ? (
+                <p className="text-xs text-slate-500 text-center py-4 font-mono">
+                  {loading ? "Loading registered fleet telemetry..." : "No buses registered yet."}
+                </p>
+              ) : (
+                busLocations.map((bus) => (
+                  <div key={bus.bus_id} className="flex items-center justify-between p-2.5 rounded-lg bg-slate-50 hover:bg-slate-100/80 border border-slate-200/60 transition-all text-xs">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono font-bold text-slate-900">{bus.bus_number}</span>
+                        <span className="text-[10px] font-mono px-1 py-0.2 rounded bg-blue-50 text-blue-700 font-semibold border border-blue-200/50">
+                          {bus.source || "IDLE"}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-500 truncate max-w-[170px] mt-0.5">
+                        {bus.latitude !== null && bus.longitude !== null
+                          ? `${bus.latitude.toFixed(4)}°N, ${bus.longitude.toFixed(4)}°E`
+                          : "Awaiting GPS fix"}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <span className="font-mono font-bold text-slate-800">
+                        {bus.speed !== null ? `${Math.round(bus.speed)} km/h` : "—"}
+                      </span>
+                      <span className={`block text-[10px] font-semibold font-mono ${bus.status === "ACTIVE" ? "text-emerald-600" : "text-slate-500"}`}>
+                        {bus.status}
                       </span>
                     </div>
-                    <p className="text-[11px] text-slate-500 truncate max-w-[170px] mt-0.5">{bus.corridor}</p>
                   </div>
-                  <div className="text-right">
-                    <span className="font-mono font-bold text-slate-800">{bus.speed}</span>
-                    <span className="block text-[10px] text-emerald-600 font-semibold font-mono">ACTIVE</span>
-                  </div>
-                </div>
-              ))}
+                ))
+              )}
             </div>
             <div className="p-2.5 border-t border-slate-100 text-center bg-slate-50/50 rounded-b-xl">
               <Link href="/fleet" className="text-xs text-blue-600 hover:text-blue-700 font-semibold inline-flex items-center gap-1">

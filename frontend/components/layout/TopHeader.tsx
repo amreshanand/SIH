@@ -7,8 +7,9 @@ import { api } from "@/lib/api";
 export default function TopHeader() {
   const pathname = usePathname();
   const [timeStr, setTimeStr] = useState("");
-  const [continuousRunning, setContinuousRunning] = useState(true);
+  const [continuousRunning, setContinuousRunning] = useState(false);
   const [eventCount, setEventCount] = useState<number | null>(null);
+  const [activeBuses, setActiveBuses] = useState<number | null>(null);
 
   useEffect(() => {
     const updateTime = () => {
@@ -35,6 +36,11 @@ export default function TopHeader() {
             setContinuousRunning(res.is_running);
             setEventCount(res.events_emitted);
           }
+        })
+        .catch(() => setContinuousRunning(false));
+      api.getDashboardStats()
+        .then((s) => {
+          if (s && typeof s.active_buses === "number") setActiveBuses(s.active_buses);
         })
         .catch(() => {});
     };
@@ -95,7 +101,7 @@ export default function TopHeader() {
             }`}
           />
           <span className="font-bold tracking-tight">
-            {continuousRunning ? "LIVE CONTINUOUS SENSING" : "SENSING PAUSED"}
+            {continuousRunning ? "DEMO LOOP ACTIVE" : "DEMO LOOP IDLE"}
           </span>
           {eventCount !== null && (
             <span className="text-[10px] bg-white/80 px-1.5 py-0.2 rounded font-extrabold text-slate-700 border border-slate-200/60">
@@ -106,8 +112,8 @@ export default function TopHeader() {
 
         {/* Fleet Active Badge */}
         <div className="hidden sm:flex items-center gap-1.5 bg-slate-100/80 border border-slate-200/70 px-2.5 py-1 rounded-lg text-xs font-mono text-slate-700 font-medium">
-          <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
-          <span>6 BUSES SENSING</span>
+          <span className={`w-1.5 h-1.5 rounded-full ${activeBuses && activeBuses > 0 ? "bg-blue-500" : "bg-slate-400"}`} />
+          <span>{activeBuses !== null ? `${activeBuses} BUSES REGISTERED` : "FLEET STATUS —"}</span>
         </div>
 
         {/* Live Clock */}

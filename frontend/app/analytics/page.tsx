@@ -501,7 +501,9 @@ export default function AnalyticsPage() {
               href="/map"
               className="text-xs text-blue-600 hover:text-blue-800 font-semibold hover:underline flex items-center gap-1"
             >
-              <span>Explore All 206 Chunks on GIS Map</span>
+              <span>
+                Explore {chunksSummary ? `All ${chunksSummary.total_chunks}` : "Road"} Chunks on GIS Map
+              </span>
               <span>&rarr;</span>
             </Link>
           </div>
@@ -512,21 +514,21 @@ export default function AnalyticsPage() {
             <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg">
               <div className="text-[10px] font-mono text-slate-500 uppercase">Total Road Network</div>
               <div className="text-xl font-bold font-mono text-slate-900 mt-1">
-                {chunksSummary ? `${chunksSummary.total_network_km} km` : "103.0 km"}
+                {chunksSummary ? `${chunksSummary.total_network_km} km` : "—"}
               </div>
-              <div className="text-[9px] text-slate-400 mt-0.5">6 major Pune arterial corridors</div>
+              <div className="text-[9px] text-slate-400 mt-0.5">Monitored arterial corridors</div>
             </div>
             <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg">
               <div className="text-[10px] font-mono text-slate-500 uppercase">Discretized 500m Units</div>
               <div className="text-xl font-bold font-mono text-blue-700 mt-1">
-                {chunks.length > 0 ? chunks.length : 206} <span className="text-xs font-normal text-slate-500">chunks</span>
+                {chunksSummary ? chunksSummary.total_chunks : chunks.length} <span className="text-xs font-normal text-slate-500">chunks</span>
               </div>
               <div className="text-[9px] text-slate-400 mt-0.5">Cadastral highway chainage</div>
             </div>
             <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg">
               <div className="text-[10px] font-mono text-slate-500 uppercase">Average Network PCI</div>
               <div className="text-xl font-bold font-mono text-emerald-700 mt-1">
-                {chunksSummary ? `${chunksSummary.average_pci_health}%` : "92.5%"}
+                {chunksSummary ? `${chunksSummary.average_pci_health}%` : "—"}
               </div>
               <div className="text-[9px] text-slate-400 mt-0.5">ASTM D6433 health rating</div>
             </div>
@@ -609,13 +611,19 @@ export default function AnalyticsPage() {
                         </td>
                       </tr>
                     ))}
-                  {chunks.filter((c) => c.active_issues_count > 0).length === 0 && (
+                  {chunks.length === 0 ? (
                     <tr>
                       <td colSpan={6} className="py-6 text-center text-slate-400 font-mono text-xs">
-                        ✨ All 206 road chunks are at 100% PCI health with 0 active defects.
+                        No road chunk telemetry available.
                       </td>
                     </tr>
-                  )}
+                  ) : chunks.filter((c) => c.active_issues_count > 0).length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="py-6 text-center text-slate-400 font-mono text-xs">
+                        All {chunks.length} monitored road chunks currently report 100% PCI health with 0 active defects.
+                      </td>
+                    </tr>
+                  ) : null}
                 </tbody>
               </table>
             </div>

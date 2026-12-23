@@ -38,8 +38,8 @@ export default function TrafficPage() {
       hour: `${h}:00`,
       events: hourEvents.length,
       avgConfidence: hourEvents.length
-        ? Math.round((hourEvents.reduce((s, e) => s + (e.confidence || 0.85), 0) / hourEvents.length) * 100)
-        : 85,
+        ? Math.round((hourEvents.reduce((s, e) => s + (e.confidence ?? 0), 0) / hourEvents.length) * 100)
+        : 0,
     };
   });
 

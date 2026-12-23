@@ -409,8 +409,8 @@ export const api = {
     return fetchAPI<{ users: import("../types").AdminUser[]; total: number }>(`/api/admin/users${q}`);
   },
 
-  createUser: (data: { username: string; password?: string; role: string; department?: string }) =>
-    fetchAPI<{ id: string; username: string; role: string }>("/api/admin/users", { method: "POST", body: JSON.stringify(data) }),
+  createUser: (data: { username: string; password: string; role: string; department?: string }) =>
+    fetchAPI<{ id: string; username: string; role: string; department?: string | null }>("/api/admin/users", { method: "POST", body: JSON.stringify(data) }),
 
   updateUserRole: (userId: string, role: string) =>
     fetchAPI<{ id: string; role: string }>(`/api/admin/users/${userId}/role`, { method: "PATCH", body: JSON.stringify({ role }) }),

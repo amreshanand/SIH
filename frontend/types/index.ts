@@ -125,6 +125,13 @@ export interface Event {
   classification?: ClassificationEvidence | null;
   source: string;
   status: string;
+  ward?: string | null;
+  gps_accuracy?: number | null;
+  track_id?: number | null;
+  track_age_frames?: number | null;
+  consecutive_frames?: number | null;
+  fused_score?: number | null;
+  road_overlap_ratio?: number | null;
   created_at: string;
   updated_at: string;
 }
@@ -185,7 +192,7 @@ export interface RoadChunk {
     LOW: number;
   };
   issue_types: Record<string, number>;
-  top_severity?: string;
+  top_severity?: string | null;
   issues_preview?: Array<{
     issue_id: string;
     type: string;
@@ -244,7 +251,6 @@ export interface Notification {
   notification_type: string;
   title: string;
   body: string | null;
-  data: string | null;
   metadata_json: Record<string, unknown> | null;
   read: boolean;
   created_at: string;
@@ -350,7 +356,12 @@ export interface SystemHealth {
     road_damage_model: boolean;
     issue_classifier_v2?: boolean;
     issue_classifier_v3_experimental?: boolean;
+    issue_classifier_v4?: boolean;
   };
+  ai_state?: string;
+  vehicle_model_available?: boolean;
+  road_damage_model_available?: boolean;
+  postgis_available?: boolean;
   operational_state?: string;
   ai_mode: string;
   gps_mode: string;
@@ -375,14 +386,17 @@ export interface SpatialStatus {
 
 export interface Insights {
   range_days: number;
-  detections_per_day: Array<{ day: string; count: number }>;
-  issue_trend: Array<{ day: string; count: number }>;
+  detections_per_day: Array<{ date: string; count: number }>;
+  issue_trend: Array<{ date: string; count: number }>;
   severity_distribution: Record<string, number>;
   resolution: Record<string, unknown>;
   verification: Record<string, unknown>;
-  road_health: Record<string, unknown>;
+  road_health: Array<Record<string, unknown>>;
   traffic: Record<string, unknown>;
   hotspots: Array<{ latitude: number; longitude: number; count: number }>;
+  route_delays?: RouteDelay[];
+  od_matrix?: OdMatrixEntry[];
+  infrastructure?: Record<string, unknown>;
   sentences: string[];
 }
 
@@ -451,13 +465,14 @@ export interface FleetBus {
   fps: number;
   ai_mode: string;
   gps_mode: string;
-  latitude: number;
-  longitude: number;
+  latitude: number | null;
+  longitude: number | null;
   vehicle_counts: Record<string, number>;
   events_today: number;
   incidents_today: number;
   cameras: FleetCamera[];
   recent_events: FleetEvent[];
+  simulated?: boolean;
 }
 
 export interface FleetStatus {
@@ -466,6 +481,7 @@ export interface FleetStatus {
   live_buses: number;
   cameras_online: number;
   buses: FleetBus[];
+  simulated?: boolean;
 }
 
 export interface CameraStatusInfo {
@@ -478,6 +494,7 @@ export interface CameraStatusInfo {
 
 export interface StreamStatus {
   running: boolean;
+  simulated?: boolean;
   source: string;
   youtube_live_url?: string;
   youtube_rear_url?: string;

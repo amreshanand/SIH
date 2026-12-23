@@ -42,6 +42,7 @@ export default function IssuesPage() {
   const [error, setError] = useState<string | null>(null);
   const [lastRefresh, setLastRefresh] = useState(new Date());
   const [newCount, setNewCount] = useState(0);
+  const [failedThumbs, setFailedThumbs] = useState<Record<string, boolean>>({});
   const prevIssueCount = useRef(0);
 
   const loadIssues = useCallback(() => {
@@ -111,7 +112,10 @@ export default function IssuesPage() {
 
   const filteredIssues = useMemo(() => {
     return allIssues.filter((issue) => {
-      const matchesFilter = filter === "all" || issue.status === filter;
+      const matchesFilter =
+        filter === "all" ||
+        issue.status === filter ||
+        ((filter === "DETECTED" || filter === "CONFIRMED") && issue.consensus_level === filter);
       if (!matchesFilter) return false;
 
       const matchesChunk = selectedChunk === "all" || (issue.chunk_id || "").toUpperCase() === selectedChunk.toUpperCase();
@@ -236,8 +240,16 @@ export default function IssuesPage() {
             "IN_PROGRESS",
             "PENDING_VERIFICATION",
             "RESOLVED",
+            "REOPENED",
           ].map((f) => {
-            const count = f === "all" ? allIssues.length : allIssues.filter((i) => i.status === f).length;
+            const count =
+              f === "all"
+                ? allIssues.length
+                : allIssues.filter(
+                    (i) =>
+                      i.status === f ||
+                      ((f === "DETECTED" || f === "CONFIRMED") && i.consensus_level === f)
+                  ).length;
             const active = filter === f;
             return (
               <button
@@ -416,14 +428,14 @@ export default function IssuesPage() {
               >
                 {/* Evidence Thumbnail */}
                 <div className="w-20 h-14 rounded-lg overflow-hidden bg-slate-100 border border-slate-200 flex-shrink-0 relative group-hover:border-blue-400 transition-colors">
-                  {thumbUrl ? (
+                  {thumbUrl && !failedThumbs[issue.id] ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={thumbUrl}
                       alt="Defect Snapshot"
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                      onError={(e) => {
-                        (e.target as HTMLImageElement).style.display = "none";
+                      onError={() => {
+                        setFailedThumbs((prev) => ({ ...prev, [issue.id]: true }));
                       }}
                     />
                   ) : (

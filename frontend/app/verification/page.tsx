@@ -375,7 +375,7 @@ export default function VerificationPage() {
                           · <span className="font-mono text-slate-500">{v.bus_id.slice(0, 8)}</span> ·{" "}
                           <span className="text-slate-500">{new Date(v.timestamp).toLocaleTimeString()}</span>
                         </span>
-                        <Badge text={v.result} variant={v.result === "CLEARED" ? "success" : "warning"} />
+                        <Badge text={v.result} variant={v.result === "RESOLVED" || v.result === "CONFIRMED" ? "success" : "warning"} />
                       </div>
                     ))}
                   </div>

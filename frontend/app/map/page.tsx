@@ -73,6 +73,14 @@ function groupBySpot<T extends { latitude: number; longitude: number }>(
   const groups = new Map<string, { lat: number; lon: number; items: T[] }>();
   const snap = (v: number) => Math.round(v * 10 ** snapPrecision) / 10 ** snapPrecision;
   items.forEach((item) => {
+    if (
+      !Number.isFinite(item.latitude) ||
+      !Number.isFinite(item.longitude) ||
+      Math.abs(item.latitude) > 90 ||
+      Math.abs(item.longitude) > 180
+    ) {
+      return;
+    }
     const lat = snap(item.latitude);
     const lon = snap(item.longitude);
     const key = `${lat}|${lon}`;
@@ -443,7 +451,7 @@ export default function MapPage() {
     })();
 
     return () => { cancelled = true; };
-  }, [events, issues, busLocations, roadChunks, activeLayer, selectedRoute, selectedChunkId, mapReady, handleDispatchChunk, handleViewChunkManifest]);
+  }, [events, issues, busLocations, roadChunks, activeLayer, selectedRoute, selectedChunkId, mapReady, snapPrecision, handleDispatchChunk, handleViewChunkManifest]);
 
   // ── Stats ─────────────────────────────────────────────────────────────────
   const busesWithGPS    = busLocations.filter((b) => b.latitude !== null);
@@ -534,7 +542,7 @@ export default function MapPage() {
             >
               {layer === "events" && "Raw Events"}
               {layer === "issues" && "Road Issues"}
-              {layer === "chunks" && `500m Road Chunks (${roadChunks.length > 0 ? roadChunks.length : 206})`}
+              {layer === "chunks" && `500m Road Chunks (${roadChunks.length})`}
               {layer === "buses"  && "Transit Fleet"}
             </button>
           ))}
@@ -559,7 +567,9 @@ export default function MapPage() {
                 <span>LINEAR HIGHWAY CHAINAGE STRIP</span>
               </span>
               <span className="text-[10px] text-slate-500 font-medium">
-                {selectedRoute ? `Corridor: ${ROUTE_LABEL[selectedRoute] || selectedRoute}` : "All Corridors (206 Chunks)"} · Click any 500m segment to fly & inspect
+                {selectedRoute
+                  ? `Corridor: ${ROUTE_LABEL[selectedRoute] || selectedRoute}`
+                  : `All Corridors (${roadChunks.length} Chunks)`} · Click any 500m segment to fly & inspect
               </span>
             </div>
             <div className="flex items-center gap-3 text-[10px] font-medium text-slate-600">
@@ -635,13 +645,13 @@ export default function MapPage() {
                 <div className="flex justify-between">
                   <span className="text-slate-600 font-medium">Total Network</span>
                   <span className="font-mono text-slate-900 font-bold">
-                    {chunksSummary ? `${chunksSummary.total_network_km} km` : "103.0 km"}
+                    {chunksSummary ? `${chunksSummary.total_network_km} km` : "—"}
                   </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-600 font-medium">Average PCI Health</span>
                   <span className="font-mono text-emerald-700 font-bold">
-                    {chunksSummary ? `${chunksSummary.average_pci_health}%` : "92.5%"}
+                    {chunksSummary ? `${chunksSummary.average_pci_health}%` : "—"}
                   </span>
                 </div>
                 <div className="flex justify-between">

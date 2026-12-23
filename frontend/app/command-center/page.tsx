@@ -83,7 +83,10 @@ function fmtTime(iso: string) {
 
 function CameraFrame({ bus, camera }: { bus: FleetBus; camera: string }) {
   const tileInfo = TILE_DESCRIPTIONS[camera] || { title: camera, subtitle: "Auxiliary Feed", isDerived: false };
+  const configuredCam = bus.cameras.find((c) => c.camera === camera);
   const videoSrc = LOCAL_CAMERA_VIDEOS[camera] || "/videos/rad_pothole_dashcam.mp4";
+  const isLive = bus.status === "LIVE" && Boolean(configuredCam?.active);
+  const isSampleFallback = !configuredCam?.active;
 
   if (camera === "FRONT") {
     return (
@@ -97,28 +100,19 @@ function CameraFrame({ bus, camera }: { bus: FleetBus; camera: string }) {
           className="w-full h-full object-cover"
         />
 
-        {/* Real-time Bounding Box Reticle */}
-        <div className="absolute inset-0 pointer-events-none">
-          <div
-            className="absolute border-2 border-amber-400 bg-amber-400/10 rounded-sm shadow-[0_0_12px_rgba(251,191,36,0.4)]"
-            style={{
-              left: "28%",
-              top: "52%",
-              width: "44%",
-              height: "28%",
-            }}
-          >
-            <div className="absolute -top-6 left-0 bg-slate-950/90 border border-amber-400/80 px-2 py-0.5 rounded text-[10px] font-mono font-bold text-amber-300 flex items-center gap-1 shadow-sm">
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
-              <span>POTHOLE 0.88 (76.4cm)</span>
-            </div>
-          </div>
+        {/* Sample / Offline vs Live Feed Banner — never show fabricated AI detection box on static sample */}
+        <div className="absolute bottom-3 left-3 bg-slate-950/90 border border-slate-700 px-2.5 py-1 rounded text-[10px] font-mono text-amber-300 pointer-events-none">
+          {isLive
+            ? "LIVE OPTICAL TELEMETRY"
+            : isSampleFallback
+            ? "SAMPLE RECORDED PREVIEW (NO LIVE EDGE CAMERA CONNECTED)"
+            : "CAMERA STANDBY"}
         </div>
 
         {/* Top-Left Camera HUD */}
         <div className="absolute top-3 left-3 bg-slate-900/90 border border-slate-700 px-3 py-1.5 rounded text-[11px] text-white shadow-md pointer-events-none font-mono backdrop-blur-sm">
           <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            <span className={`w-2 h-2 rounded-full ${isLive ? "bg-emerald-400 animate-pulse" : "bg-amber-400"}`} />
             <span className="font-semibold text-white">{tileInfo.title}</span>
             <span className="text-[10px] text-slate-300">({bus.bus_id})</span>
           </div>
@@ -129,9 +123,13 @@ function CameraFrame({ bus, camera }: { bus: FleetBus; camera: string }) {
 
         {/* Top-Right Telemetry HUD */}
         <div className="absolute top-3 right-3 bg-slate-900/90 border border-slate-700 px-3 py-1.5 rounded text-[11px] text-right text-white shadow-md pointer-events-none font-mono backdrop-blur-sm">
-          <div className="text-emerald-400 font-semibold">{bus.fps.toFixed(1)} FPS</div>
+          <div className={`${isLive ? "text-emerald-400" : "text-slate-300"} font-semibold`}>
+            {bus.fps.toFixed(1)} FPS
+          </div>
           <div className="text-slate-300 text-[10px]">
-            {bus.latitude.toFixed(5)}°N, {bus.longitude.toFixed(5)}°E
+            {bus.latitude !== null && bus.longitude !== null
+              ? `${bus.latitude.toFixed(5)}°N, ${bus.longitude.toFixed(5)}°E`
+              : "No GPS fix"}
           </div>
         </div>
       </div>
@@ -150,14 +148,14 @@ function CameraFrame({ bus, camera }: { bus: FleetBus; camera: string }) {
         className="w-full h-full object-cover"
       />
       <div className="absolute top-2 left-2 bg-slate-900/90 px-2 py-1 rounded text-[10px] text-white font-medium border border-slate-700 flex items-center gap-1.5 pointer-events-none font-mono backdrop-blur-sm">
-        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+        <span className={`w-1.5 h-1.5 rounded-full ${isLive ? "bg-emerald-400 animate-pulse" : "bg-amber-400"}`} />
         <span>{tileInfo.title}</span>
       </div>
       <div className="absolute bottom-2 left-2 bg-slate-900/90 px-2 py-0.5 rounded text-[9px] text-amber-300 font-medium border border-slate-700 pointer-events-none font-mono">
-        {tileInfo.subtitle}
+        {isLive ? tileInfo.subtitle : "Sample Clip (Standby)"}
       </div>
-      <div className="absolute top-2 right-2 bg-slate-900/90 px-1.5 py-0.5 rounded text-[9px] text-cyan-300 font-mono pointer-events-none">
-        LIVE 24 FPS
+      <div className="absolute top-2 right-2 bg-slate-900/90 px-1.5 py-0.5 rounded text-[9px] text-slate-200 font-mono pointer-events-none">
+        {isLive ? `${bus.fps.toFixed(1)} FPS` : "STANDBY · 0 FPS"}
       </div>
     </div>
   );
@@ -229,7 +227,11 @@ export default function CommandCenterPage() {
         </div>
         <div className="flex items-center gap-2 text-xs font-mono">
           <Badge text={fleet ? `ACTIVE UNITS: ${fleet.live_buses}/${fleet.total_buses}` : "CONNECTING..."} variant="info" />
-          <Badge text="5 SENSOR FEEDS ACTIVE" variant="success" />
+          <Badge
+            text={fleet ? `CAMERAS ONLINE: ${fleet.cameras_online}` : "CHECKING..."}
+            variant={fleet && fleet.cameras_online > 0 ? "success" : "default"}
+          />
+          {fleet?.simulated && <Badge text="DEMO SIMULATION" variant="warning" />}
           <Badge text={polling ? "POLLING: 5s" : "STANDBY"} variant={polling ? "default" : "warning"} />
         </div>
       </div>
@@ -278,10 +280,12 @@ export default function CommandCenterPage() {
                   </div>
                   <div className="flex items-center justify-between mt-2 text-[11px] font-mono">
                     <span className="text-slate-600">
-                      5 feeds &bull; <strong className="text-amber-700">{bus.incidents_today}</strong> defects
+                      {bus.cameras.length} cams &bull; <strong className="text-amber-700">{bus.events_today}</strong> events
                     </span>
                     <span className="text-blue-600 text-[10px] font-semibold">
-                      {bus.latitude.toFixed(3)}°N, {bus.longitude.toFixed(3)}°E
+                      {bus.latitude !== null && bus.longitude !== null
+                        ? `${bus.latitude.toFixed(3)}°N, ${bus.longitude.toFixed(3)}°E`
+                        : "No GPS fix"}
                     </span>
                   </div>
                 </button>
@@ -365,7 +369,9 @@ export default function CommandCenterPage() {
                       <div className="flex justify-between py-1 border-b border-slate-100">
                         <span className="text-slate-600">Geographic Coordinates</span>
                         <span className="text-blue-700 font-semibold">
-                          {selected.latitude.toFixed(5)}°N, {selected.longitude.toFixed(5)}°E
+                          {selected.latitude !== null && selected.longitude !== null
+                            ? `${selected.latitude.toFixed(5)}°N, ${selected.longitude.toFixed(5)}°E`
+                            : "No GPS fix"}
                         </span>
                       </div>
                       <div className="flex justify-between py-1 border-b border-slate-100">
@@ -416,11 +422,19 @@ export default function CommandCenterPage() {
                       Auxiliary perspectives (Rear, Flanks, Cabin) are actively streaming synchronized video perspectives.
                     </p>
                   </div>
-                  <Badge text="5/5 CHANNELS ACTIVE" variant="success" />
+                  <Badge
+                    text={
+                      selected.cameras.filter((c) => c.active).length > 0
+                        ? `${selected.cameras.filter((c) => c.active).length} ACTIVE STREAMS`
+                        : "SAMPLE STANDBY PREVIEW"
+                    }
+                    variant={selected.cameras.some((c) => c.active) ? "success" : "warning"}
+                  />
                 </CardHeader>
                 <div className="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                   {["REAR", "LEFT", "RIGHT", "CABIN"].map((cam) => {
                     const info = TILE_DESCRIPTIONS[cam];
+                    const camActive = selected.cameras.some((c) => c.camera === cam && c.active);
                     return (
                       <div key={cam} className="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-xs">
                         <div className="p-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
@@ -428,7 +442,7 @@ export default function CommandCenterPage() {
                             <span className="text-xs font-bold text-slate-800 font-mono">{info.title}</span>
                             <div className="text-[10px] text-blue-700 font-medium">{info.subtitle}</div>
                           </div>
-                          <Badge text="LIVE FEED" variant="default" />
+                          <Badge text={camActive ? "LIVE FEED" : "SAMPLE"} variant={camActive ? "success" : "default"} />
                         </div>
                         <CameraFrame bus={selected} camera={cam} />
                       </div>
@@ -483,6 +497,14 @@ export default function CommandCenterPage() {
             </>
           )}
         </>
+      )}
+
+      {fleet && fleet.buses.length === 0 && (
+        <Card>
+          <div className="p-10 text-center text-slate-500 text-xs font-mono">
+            No buses registered or active in the fleet registry. Register a bus or start an edge sensing session to monitor feeds.
+          </div>
+        </Card>
       )}
 
       {/* Footer disclaimer */}
