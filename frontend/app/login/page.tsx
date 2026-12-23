@@ -166,7 +166,7 @@ export default function LoginPage() {
               >
                 <div className="flex items-center justify-between mb-0.5">
                   <span className="font-semibold text-xs text-slate-900">{persona.label}</span>
-                  <span className="text-[10px] font-mono uppercase px-1.5 py-0.2 rounded bg-slate-100 text-slate-700 border border-slate-200">
+                  <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
                     {persona.role}
                   </span>
                 </div>

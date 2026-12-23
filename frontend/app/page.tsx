@@ -288,7 +288,7 @@ export default function Dashboard() {
                                 {issue.issue_type.replace(/_/g, " ")}
                               </span>
                               {issue.consensus_level && (
-                                <span className="text-[10px] px-1.5 py-0.2 rounded font-mono font-semibold bg-blue-50 text-blue-700 border border-blue-200/60">
+                                <span className="text-[10px] px-1.5 py-0.5 rounded font-mono font-semibold bg-blue-50 text-blue-700 border border-blue-200/60">
                                   {issue.consensus_level}
                                 </span>
                               )}
@@ -302,7 +302,7 @@ export default function Dashboard() {
                               <span>Conf: {(issue.confidence * 100).toFixed(0)}%</span>
                               <span>Obs: {issue.observation_count} bus{issue.observation_count !== 1 ? "es" : ""}</span>
                               {issue.department && (
-                                <span className="text-slate-600 font-sans truncate max-w-[140px] px-1.5 py-0.2 bg-slate-100 rounded text-[10px]">
+                                <span className="text-slate-600 font-sans truncate max-w-[140px] px-1.5 py-0.5 bg-slate-100 rounded text-[10px]">
                                   {issue.department}
                                 </span>
                               )}
@@ -348,7 +348,7 @@ export default function Dashboard() {
                             <div className="flex items-center gap-2">
                               <span className="font-bold text-slate-900">{e.type || e.event_type || "EVENT"}</span>
                               {e.bus_number && (
-                                <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-slate-100 text-slate-700 border border-slate-200">
+                                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
                                   {e.bus_number}
                                 </span>
                               )}
@@ -421,7 +421,7 @@ export default function Dashboard() {
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="font-mono font-bold text-slate-900">{bus.bus_number}</span>
-                        <span className="text-[10px] font-mono px-1 py-0.2 rounded bg-blue-50 text-blue-700 font-semibold border border-blue-200/50">
+                        <span className="text-[10px] font-mono px-1 py-0.5 rounded bg-blue-50 text-blue-700 font-semibold border border-blue-200/50">
                           {bus.source || "IDLE"}
                         </span>
                       </div>
@@ -473,7 +473,7 @@ export default function Dashboard() {
                         <div className="flex items-center gap-1.5">
                           <span className="text-slate-900 font-bold truncate">{inc.incident_type}</span>
                           {inc.plate_text && (
-                            <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-white text-rose-700 font-bold border border-rose-200">
+                            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white text-rose-700 font-bold border border-rose-200">
                               {inc.plate_text}
                             </span>
                           )}

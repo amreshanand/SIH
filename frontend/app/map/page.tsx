@@ -16,9 +16,12 @@ import {
   buildRouteTooltipElement,
   buildStopPopupElement,
 } from "@/lib/mapPopups";
-import { Event, Issue, Bus, BusLocation, RouteResponse, RouteStop, RoadChunk, RoadChunksSummary } from "@/types";
+import { Event, Issue, BusLocation, RouteResponse, RouteStop, RoadChunk, RoadChunksSummary } from "@/types";
 import { Card, CardHeader } from "@/components/ui/Card";
 import Link from "next/link";
+
+type ChunkManifestData = Awaited<ReturnType<typeof api.getChunkManifest>>;
+type HeatmapPoint = { road_segment: string; avg_congestion: number; record_count: number; latitude: number; longitude: number };
 
 const SEVERITY_COLORS: Record<string, string> = {
   CRITICAL: "#ef4444",
@@ -55,8 +58,6 @@ const ROUTE_LABEL: Record<string, string> = {
   AIRPORT_DHANORI_CIRCULAR:    "Airport – Dhanori Circular",
 };
 
-const SNAP = 4;
-const snap = (v: number) => Math.round(v * 10 ** SNAP) / 10 ** SNAP;
 const SEV_ORDER = ["CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO"];
 
 function topSeverity<T extends { severity: string }>(items: T[]): string {
@@ -109,25 +110,33 @@ const ISSUE_ICON: Record<string, string> = {
 export default function MapPage() {
   const mapRef          = useRef<HTMLDivElement>(null);
   const mapInstanceRef  = useRef<Leaflet.Map | null>(null);
-  const markersRef      = useRef<(Leaflet.Marker | Leaflet.Polyline | Leaflet.CircleMarker)[]>([]);
+  const markersRef      = useRef<(Leaflet.Marker | Leaflet.Polyline | Leaflet.CircleMarker | Leaflet.Circle)[]>([]);
   const routeLayersRef  = useRef<Leaflet.Polyline[]>([]);
   const chunkPolylinesRef = useRef<Map<string, Leaflet.Polyline>>(new Map());
 
   const [events,        setEvents]        = useState<Event[]>([]);
   const [issues,        setIssues]        = useState<Issue[]>([]);
-  const [buses,         setBuses]         = useState<Bus[]>([]);
   const [busLocations,  setBusLocations]  = useState<BusLocation[]>([]);
   const [routes,        setRoutes]        = useState<RouteResponse[]>([]);
   const [roadChunks,    setRoadChunks]    = useState<RoadChunk[]>([]);
   const [chunksSummary, setChunksSummary] = useState<RoadChunksSummary | null>(null);
-  const [selectedChunkId, setSelectedChunkId] = useState<string | null>(null);
+  const [heatmapPoints, setHeatmapPoints] = useState<HeatmapPoint[]>([]);
+  const [selectedChunkId, setSelectedChunkId] = useState<string | null>(() => {
+    if (typeof window === "undefined") return null;
+    return new URLSearchParams(window.location.search).get("chunk");
+  });
   const [mapChunkSearch, setMapChunkSearch] = useState<string>("");
   const [selectedManifestChunkId, setSelectedManifestChunkId] = useState<string | null>(null);
-  const [manifestData, setManifestData] = useState<any | null>(null);
+  const [manifestData, setManifestData] = useState<ChunkManifestData | null>(null);
   const [manifestLoading, setManifestLoading] = useState<boolean>(false);
   const [dispatchMessage, setDispatchMessage] = useState<string | null>(null);
 
-  const [activeLayer,   setActiveLayer]   = useState<"events" | "issues" | "chunks" | "buses">("issues");
+  const [activeLayer,   setActiveLayer]   = useState<"events" | "issues" | "chunks" | "buses" | "heatmap">(() => {
+    if (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("chunk")) {
+      return "chunks";
+    }
+    return "issues";
+  });
   const [showRoutes,    setShowRoutes]    = useState(true);
   const [mapReady,      setMapReady]      = useState(false);
   const [selectedRoute, setSelectedRoute] = useState<string | null>(null);
@@ -172,40 +181,26 @@ export default function MapPage() {
   const fetchMapData = useCallback(() => {
     api.getEvents({ limit: "1000" }).then((r) => setEvents(r.events)).catch(() => {});
     api.getIssues({ limit: "1000" }).then((r) => setIssues(r.issues)).catch(() => {});
-    api.getBuses().then(setBuses).catch(() => {});
     api.getBusLocations().then(setBusLocations).catch(() => {});
     api.getRoutes().then(setRoutes).catch(() => {});
     api.getChunks().then((r) => setRoadChunks(r.chunks)).catch(() => {});
     api.getChunksSummary().then(setChunksSummary).catch(() => {});
-  }, []);
-
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const params = new URLSearchParams(window.location.search);
-      const chunkParam = params.get("chunk");
-      if (chunkParam) {
-        setActiveLayer("chunks");
-        setSelectedChunkId(chunkParam);
-      }
-    }
+    api.getTrafficHeatmap().then((r) => setHeatmapPoints(r?.heatmap || [])).catch(() => {});
   }, []);
 
   useEffect(() => {
     fetchMapData();
   }, [fetchMapData]);
 
-  // Load manifest when chunk selected for inspection
-  useEffect(() => {
-    if (!selectedManifestChunkId) {
-      setManifestData(null);
-      return;
-    }
+  const loadChunkManifest = useCallback((chunkId: string) => {
+    setSelectedManifestChunkId(chunkId);
     setManifestLoading(true);
-    api.getChunkManifest(selectedManifestChunkId)
+    setManifestData(null);
+    api.getChunkManifest(chunkId)
       .then(setManifestData)
       .catch(() => setManifestData(null))
       .finally(() => setManifestLoading(false));
-  }, [selectedManifestChunkId]);
+  }, []);
 
   const dispatchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -226,8 +221,9 @@ export default function MapPage() {
         const res = await api.dispatchChunk(chunkId);
         setDispatchMessage(`✅ ${res.message} (Work Order: ${res.work_order_id})`);
         fetchMapData();
-      } catch (e: any) {
-        setDispatchMessage(`⚠️ Dispatch failed: ${e?.message || e}`);
+      } catch (e: unknown) {
+        const msg = e instanceof Error ? e.message : String(e);
+        setDispatchMessage(`⚠️ Dispatch failed: ${msg}`);
       }
       dispatchTimerRef.current = setTimeout(() => setDispatchMessage(null), 6000);
     },
@@ -235,8 +231,8 @@ export default function MapPage() {
   );
 
   const handleViewChunkManifest = useCallback((chunkId: string) => {
-    setSelectedManifestChunkId(chunkId);
-  }, []);
+    loadChunkManifest(chunkId);
+  }, [loadChunkManifest]);
 
   useEffect(() => {
     if (!mapReady) return;
@@ -395,31 +391,30 @@ export default function MapPage() {
           }
 
           // 500m polyline
-          const polyline = L.polyline(chunk.polyline, {
+          const poly = L.polyline(chunk.polyline, {
             color,
             weight: isSelected ? 8 : 5,
             opacity: isSelected ? 1.0 : 0.85,
           }).addTo(map);
-
-          polyline.bindTooltip(
+          poly.bindTooltip(
             buildChunkTooltipElement(document, chunk, color),
             { sticky: true }
           );
 
-          polyline.on("click", () => {
+          poly.on("click", () => {
             setSelectedChunkId(chunk.chunk_id);
           });
-          chunkPolylinesRef.current.set(chunk.chunk_id, polyline);
+          chunkPolylinesRef.current.set(chunk.chunk_id, poly);
 
           const popupHandlers = {
             onDispatchChunk: handleDispatchChunk,
             onViewChunkManifest: handleViewChunkManifest,
           };
 
-          polyline.bindPopup(
+          poly.bindPopup(
             buildChunkPopupElement(document, chunk, color, SEVERITY_COLORS, popupHandlers)
           );
-          markersRef.current.push(polyline);
+          markersRef.current.push(poly);
 
           // If defects exist, put a pill/pin marker at the chunk center
           if (chunk.active_issues_count > 0) {
@@ -448,14 +443,50 @@ export default function MapPage() {
           }
         }
       }
+
+      // ── Traffic & Defect Spatial Heatmap ──
+      if (activeLayer === "heatmap") {
+        heatmapPoints.forEach((hp) => {
+          if (!Number.isFinite(hp.latitude) || !Number.isFinite(hp.longitude) || Math.abs(hp.latitude) > 90 || Math.abs(hp.longitude) > 180) {
+            return;
+          }
+          const score = Math.max(0, Math.min(100, Number(hp.avg_congestion || 0)));
+          const color = score >= 75 ? "#ef4444" : score >= 45 ? "#f97316" : "#eab308";
+          const radiusM = 180 + score * 3.5;
+          const zone = L.circle([hp.latitude, hp.longitude], {
+            radius: radiusM,
+            color,
+            weight: 1,
+            opacity: 0.55,
+            fillColor: color,
+            fillOpacity: Math.min(0.55, 0.18 + (score / 100) * 0.35),
+          }).addTo(map);
+          const tip = document.createElement("div");
+          tip.textContent = `${hp.road_segment}: Congestion ${score.toFixed(1)}% (${hp.record_count} samples)`;
+          zone.bindTooltip(tip);
+          markersRef.current.push(zone);
+        });
+        groupBySpot(issues, 3).forEach((g) => {
+          const sevColor = SEVERITY_COLORS[topSeverity(g.items)] || "#f97316";
+          const radiusM = 120 + Math.min(6, g.items.length) * 55;
+          const zone = L.circle([g.lat, g.lon], {
+            radius: radiusM,
+            color: sevColor,
+            weight: 1,
+            opacity: 0.45,
+            fillColor: sevColor,
+            fillOpacity: 0.22,
+          }).addTo(map);
+          const tip = document.createElement("div");
+          tip.textContent = `Defect Hotspot: ${g.items.length} active issue(s) (${topSeverity(g.items)})`;
+          zone.bindTooltip(tip);
+          markersRef.current.push(zone);
+        });
+      }
     })();
 
     return () => { cancelled = true; };
-  }, [events, issues, busLocations, roadChunks, activeLayer, selectedRoute, selectedChunkId, mapReady, snapPrecision, handleDispatchChunk, handleViewChunkManifest]);
-
-  // ── Stats ─────────────────────────────────────────────────────────────────
-  const busesWithGPS    = busLocations.filter((b) => b.latitude !== null);
-  const busesWithoutGPS = busLocations.filter((b) => b.latitude === null);
+  }, [events, issues, busLocations, roadChunks, heatmapPoints, activeLayer, selectedRoute, selectedChunkId, mapReady, snapPrecision, handleDispatchChunk, handleViewChunkManifest]);
 
   const openIssues     = issues.filter((i) => i.status === "OPEN").length;
   const inProgressIssues = issues.filter((i) => i.status === "IN_PROGRESS" || i.status === "ASSIGNED").length;
@@ -507,7 +538,7 @@ export default function MapPage() {
                     >
                       <div className="flex justify-between items-center">
                         <span className="font-mono font-bold text-blue-700">{c.chunk_id}</span>
-                        <span className={`px-1.5 py-0.2 rounded text-[8px] font-bold ${c.health_score < 50 ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'}`}>
+                        <span className={`px-1.5 py-0.5 rounded text-[8px] font-bold ${c.health_score < 50 ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'}`}>
                           PCI {c.health_score}
                         </span>
                       </div>
@@ -529,7 +560,7 @@ export default function MapPage() {
           >
             Routes: {showRoutes ? "Enabled" : "Disabled"}
           </button>
-          {(["events", "issues", "chunks", "buses"] as const).map((layer) => (
+          {(["events", "issues", "chunks", "heatmap", "buses"] as const).map((layer) => (
             <button
               key={layer}
               id={`layer-btn-${layer}`}
@@ -543,6 +574,7 @@ export default function MapPage() {
               {layer === "events" && "Raw Events"}
               {layer === "issues" && "Road Issues"}
               {layer === "chunks" && `500m Road Chunks (${roadChunks.length})`}
+              {layer === "heatmap" && "Congestion Heatmap"}
               {layer === "buses"  && "Transit Fleet"}
             </button>
           ))}
@@ -1038,7 +1070,7 @@ export default function MapPage() {
                               </td>
                             </tr>
                           ) : (
-                            manifestData.defects.map((def: any) => (
+                            manifestData.defects.map((def: Issue) => (
                               <tr key={def.id} className="hover:bg-slate-50/70 transition-colors">
                                 <td className="py-2.5 px-3 font-mono font-bold text-blue-700">
                                   {def.issue_id || def.id.slice(0, 8)}
@@ -1127,8 +1159,9 @@ export default function MapPage() {
                         // Refresh manifest
                         api.getChunkManifest(selectedManifestChunkId).then(setManifestData).catch(() => {});
                         setTimeout(() => setDispatchMessage(null), 6000);
-                      } catch (e: any) {
-                        alert(`Dispatch failed: ${e?.message || e}`);
+                      } catch (e: unknown) {
+                        const msg = e instanceof Error ? e.message : String(e);
+                        setDispatchMessage(`⚠️ Dispatch failed: ${msg}`);
                       }
                     }}
                     className="px-4 py-2 rounded-lg text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"

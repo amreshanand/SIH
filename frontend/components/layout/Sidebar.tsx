@@ -215,7 +215,7 @@ export default function Sidebar() {
                 <h1 className="text-sm font-black text-white tracking-tight font-sans">
                   UrbanSense
                 </h1>
-                <span className="text-[10px] px-1 py-0.2 rounded font-mono font-bold bg-blue-500/20 text-blue-400 border border-blue-500/30">
+                <span className="text-[10px] px-1 py-0.5 rounded font-mono font-bold bg-blue-500/20 text-blue-400 border border-blue-500/30">
                   AI
                 </span>
               </div>
@@ -257,7 +257,7 @@ export default function Sidebar() {
                   <div className="flex items-center gap-1.5 shrink-0">
                     {item.badge && (
                       <span
-                        className={`text-[9px] font-bold px-1.5 py-0.2 rounded font-mono ${
+                        className={`text-[9px] font-bold px-1.5 py-0.5 rounded font-mono ${
                           item.badge === "LIVE" || item.badge === "STREAM"
                             ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
                             : item.badge === "ALERT"

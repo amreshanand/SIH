@@ -50,18 +50,28 @@ export default function AnalyticsPage() {
   const [chunks, setChunks] = useState<RoadChunk[]>([]);
   const [chunksSummary, setChunksSummary] = useState<RoadChunksSummary | null>(null);
   const [classificationSummary, setClassificationSummary] = useState<ClassificationSummary | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
-    api.getEvents({ limit: "200" }).then((r) => setEvents(r?.events || [])).catch((e) => console.warn("Failed to load events:", e));
-    api.getIssues({ limit: "200" }).then((r) => setIssues(r?.issues || [])).catch((e) => console.warn("Failed to load issues:", e));
-    api.getRoadHealth().then((r) => setRoadHealth(r?.roads || [])).catch((e) => console.warn("Failed to load road health:", e));
-    api.getRoutePerformance().then(setRoutePerf).catch((e) => console.warn("Failed to load route performance:", e));
-    api.getOdMatrix(7).then(setOdMatrix).catch((e) => console.warn("Failed to load OD matrix:", e));
-    api.getRouteDelays().then((r) => setRouteDelays(r?.routes || [])).catch((e) => console.warn("Failed to load route delays:", e));
-    api.getInfrastructure().then(setInfra).catch((e) => console.warn("Failed to load infrastructure:", e));
-    api.getChunks().then((r) => setChunks(r?.chunks || [])).catch((e) => console.warn("Failed to load chunks:", e));
-    api.getChunksSummary().then(setChunksSummary).catch((e) => console.warn("Failed to load chunks summary:", e));
-    api.getClassificationSummary().then(setClassificationSummary).catch((e) => console.warn("Failed to load classification summary:", e));
+    Promise.allSettled([
+      api.getEvents({ limit: "200" }).then((r) => setEvents(r?.events || [])),
+      api.getIssues({ limit: "200" }).then((r) => setIssues(r?.issues || [])),
+      api.getRoadHealth().then((r) => setRoadHealth(r?.roads || [])),
+      api.getRoutePerformance().then(setRoutePerf),
+      api.getOdMatrix(7).then(setOdMatrix),
+      api.getRouteDelays().then((r) => setRouteDelays(r?.routes || [])),
+      api.getInfrastructure().then(setInfra),
+      api.getChunks().then((r) => setChunks(r?.chunks || [])),
+      api.getChunksSummary().then(setChunksSummary),
+      api.getClassificationSummary().then(setClassificationSummary),
+    ]).then((results) => {
+      const rejected = results.find((r) => r.status === "rejected");
+      if (rejected && rejected.status === "rejected") {
+        setLoadError(
+          rejected.reason instanceof Error ? rejected.reason.message : "Failed to load some analytics feeds"
+        );
+      }
+    });
   }, []);
 
 
@@ -144,6 +154,12 @@ export default function AnalyticsPage() {
           Defect severity distribution, corridor travel times, and departmental road health metrics
         </p>
       </div>
+
+      {loadError && (
+        <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+          {loadError}
+        </div>
+      )}
 
       {/* Top 4 Analytical KPIs */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">

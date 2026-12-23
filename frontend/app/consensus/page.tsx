@@ -203,7 +203,7 @@ export default function ConsensusTimelinePage() {
                             {stage.label}
                           </h3>
                           {isCurrent && (
-                            <span className="text-[10px] px-1.5 py-0.2 rounded bg-blue-100 text-blue-800 font-medium uppercase">
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 font-medium uppercase">
                               Current Status
                             </span>
                           )}

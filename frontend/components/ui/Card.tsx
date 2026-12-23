@@ -4,7 +4,7 @@ import { ReactNode } from "react";
 
 const colorThemes: Record<
   string,
-  { bg: string; text: string; iconBg: string; border: string; glow: string }
+  { bg: string; text: string; iconBg: string; border: string; glow: string; topAccent: string }
 > = {
   blue: {
     bg: "bg-blue-500/5",
@@ -12,6 +12,7 @@ const colorThemes: Record<
     iconBg: "bg-gradient-to-br from-blue-50 to-blue-100 text-blue-600 border-blue-200/70",
     border: "border-blue-100",
     glow: "shadow-blue-500/10",
+    topAccent: "via-blue-500/40",
   },
   cyan: {
     bg: "bg-cyan-500/5",
@@ -19,6 +20,7 @@ const colorThemes: Record<
     iconBg: "bg-gradient-to-br from-cyan-50 to-cyan-100 text-cyan-600 border-cyan-200/70",
     border: "border-cyan-100",
     glow: "shadow-cyan-500/10",
+    topAccent: "via-cyan-500/40",
   },
   green: {
     bg: "bg-emerald-500/5",
@@ -26,6 +28,7 @@ const colorThemes: Record<
     iconBg: "bg-gradient-to-br from-emerald-50 to-emerald-100 text-emerald-600 border-emerald-200/70",
     border: "border-emerald-100",
     glow: "shadow-emerald-500/10",
+    topAccent: "via-emerald-500/40",
   },
   emerald: {
     bg: "bg-emerald-500/5",
@@ -33,6 +36,7 @@ const colorThemes: Record<
     iconBg: "bg-gradient-to-br from-emerald-50 to-emerald-100 text-emerald-600 border-emerald-200/70",
     border: "border-emerald-100",
     glow: "shadow-emerald-500/10",
+    topAccent: "via-emerald-500/40",
   },
   amber: {
     bg: "bg-amber-500/5",
@@ -40,6 +44,7 @@ const colorThemes: Record<
     iconBg: "bg-gradient-to-br from-amber-50 to-amber-100 text-amber-700 border-amber-200/70",
     border: "border-amber-100",
     glow: "shadow-amber-500/10",
+    topAccent: "via-amber-500/40",
   },
   orange: {
     bg: "bg-orange-500/5",
@@ -47,6 +52,7 @@ const colorThemes: Record<
     iconBg: "bg-gradient-to-br from-orange-50 to-orange-100 text-orange-700 border-orange-200/70",
     border: "border-orange-100",
     glow: "shadow-orange-500/10",
+    topAccent: "via-orange-500/40",
   },
   red: {
     bg: "bg-rose-500/5",
@@ -54,6 +60,7 @@ const colorThemes: Record<
     iconBg: "bg-gradient-to-br from-rose-50 to-rose-100 text-rose-600 border-rose-200/70",
     border: "border-rose-100",
     glow: "shadow-rose-500/10",
+    topAccent: "via-rose-500/40",
   },
   purple: {
     bg: "bg-purple-500/5",
@@ -61,6 +68,7 @@ const colorThemes: Record<
     iconBg: "bg-gradient-to-br from-purple-50 to-purple-100 text-purple-600 border-purple-200/70",
     border: "border-purple-100",
     glow: "shadow-purple-500/10",
+    topAccent: "via-purple-500/40",
   },
 };
 
@@ -84,7 +92,7 @@ export function KpiCard({
   return (
     <div className="group relative bg-white/95 backdrop-blur-md border border-slate-200/80 hover:border-slate-300 rounded-xl p-4.5 glow-card transition-all duration-300 shadow-xs hover:shadow-md">
       {/* Subtle top ambient accent bar */}
-      <div className={`absolute top-0 left-4 right-4 h-[2px] rounded-full bg-gradient-to-r from-transparent via-${color}-500/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity`} />
+      <div className={`absolute top-0 left-4 right-4 h-[2px] rounded-full bg-gradient-to-r from-transparent ${theme.topAccent} to-transparent opacity-0 group-hover:opacity-100 transition-opacity`} />
       
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">

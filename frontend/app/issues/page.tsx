@@ -263,7 +263,7 @@ export default function IssuesPage() {
               >
                 <span>{f === "all" ? "ALL DEFECTS" : f.replace(/_/g, " ")}</span>
                 <span
-                  className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono font-bold ${
+                  className={`text-[10px] px-1.5 py-0.5 rounded-full font-mono font-bold ${
                     active ? "bg-white/20 text-white" : "bg-slate-100 text-slate-700"
                   }`}
                 >

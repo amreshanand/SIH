@@ -104,7 +104,7 @@ export default function TopHeader() {
             {continuousRunning ? "DEMO LOOP ACTIVE" : "DEMO LOOP IDLE"}
           </span>
           {eventCount !== null && (
-            <span className="text-[10px] bg-white/80 px-1.5 py-0.2 rounded font-extrabold text-slate-700 border border-slate-200/60">
+            <span className="text-[10px] bg-white/80 px-1.5 py-0.5 rounded font-extrabold text-slate-700 border border-slate-200/60">
               {eventCount}
             </span>
           )}

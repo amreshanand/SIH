@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback, useMemo } from "react";
 import { api } from "@/lib/api";
-import { Card, Badge, KpiCard } from "@/components/ui/Card";
+import { Badge, KpiCard } from "@/components/ui/Card";
 import Link from "next/link";
 import type { Issue } from "@/types";
 
@@ -22,20 +22,35 @@ export default function AuthoritiesPage() {
   const [allIssues, setAllIssues] = useState<Issue[]>([]);
   const [filter, setFilter] = useState<string>("ALL");
   const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const fetchIssues = useCallback(() => {
     setLoading(true);
+    setErrorMsg(null);
     api
       .getIssues({ limit: "500" })
       .then((r) => setAllIssues((r?.issues || []) as Issue[]))
-      .catch((e) => console.warn("Failed to fetch issues:", e))
+      .catch((e) => setErrorMsg(e instanceof Error ? e.message : "Failed to load authority issues"))
       .finally(() => setLoading(false));
-
   }, []);
 
   useEffect(() => {
-    fetchIssues();
-  }, [fetchIssues]);
+    let active = true;
+    api
+      .getIssues({ limit: "500" })
+      .then((r) => {
+        if (active) setAllIssues((r?.issues || []) as Issue[]);
+      })
+      .catch((e) => {
+        if (active) setErrorMsg(e instanceof Error ? e.message : "Failed to load authority issues");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // City-wide KPIs computed strictly from allIssues (unfiltered)
   const stats = useMemo(() => ({
@@ -48,11 +63,19 @@ export default function AuthoritiesPage() {
   // Tabular issue list filtered by active tab
   const filteredIssues = useMemo(() => {
     if (filter === "ALL") return allIssues;
+    if (filter === "DETECTED" || filter === "CONFIRMED") {
+      return allIssues.filter((i) => (i.consensus_level || "DETECTED") === filter);
+    }
     return allIssues.filter((i) => i.status === filter);
   }, [allIssues, filter]);
 
   return (
     <div className="p-6 space-y-6 max-w-7xl">
+      {errorMsg && (
+        <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+          {errorMsg}
+        </div>
+      )}
       {/* Header */}
       <div className="flex items-center justify-between border-b border-slate-200 pb-4">
         <div>
