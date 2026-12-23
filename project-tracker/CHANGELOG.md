@@ -4,6 +4,28 @@
 
 ---
 
+## [CHG-2026-12-23-01] — Master Execution Sprint (`TASK-A01` .. `TASK-H02`)
+
+- **Date & Time:** `2026-12-23`
+- **Commit Hashes:** `f185677`, `3176f8a`, `b0dd9a0`, `fdd8246` + tracker commit (`main`; baseline `4bd22ea`)
+- **Type:** Multi-Phase Hardening / Contracts / Edge AI / UI Honesty / End-to-End QA / Compliance Audit
+- **Description:**
+  - **Phase A (`A01–A03` — Quality, Contracts, Security):** Resolved `69+` Ruff issues (`F401`/`F821`/`E712`/`I001`/`W291`/`W293`) across `backend/app`, `backend/tests`, and `edge/` (added `TYPE_CHECKING` forward refs in `models/bus.py` & `models/event.py`); added `bus_speed` to `GET /api/traffic`, `department` to `POST /api/admin/users` & `frontend/lib/api.ts`, and `consensus_level` filtering + batched `evidence_urls` hydration to `GET /api/issues`; formally documented & deferred `BUG-008` `HttpOnly` JWT cookie migration pending CSRF/CORS redesign.
+  - **Phase B (`B01–B04` — PostGIS Readiness, Chunking & Backend Hardening):** Confirmed PG `16.16` lacks PostGIS (`BLOCKED`), kept `a1b2c3d4e5f6` single Alembic head, added `500m` `in_corridor` guard (`BUG-025`) in `road_chunking_service.py` + `issue_service.py`, fixed `chunks/summary` real `length_m` sum, chunk details confidence/timestamps & `manifest` damaged-surface taxonomy, synced `Event.track_id` to `BigInteger` (`BUG-024`), hardened GPS/NaN/Inf/UTC validation across `schemas/{bus,incident,verification,event}.py`, added duplicate `bus_number` `409` handling, and replaced `.distinct(col)` queries with window functions in `buses.py`.
+  - **Phase C (`C01–C04` — AI/CV Audit, Availability & Missing SIH Classes):** Verified 0 `.pt`/`.onnx` weights and missing `torch`/`ultralytics`/`byte_tracker` in `.venv`; audited V2/V3/V4 classification evaluation reports (`V4` failed `49.09% < 65%` `DAMAGED_ROAD` recall gate); added `FrameInferenceEngine.availability()` & honest `_ai_mode_label()` (backward-compatible with test stubs via `_inference_availability()`); fixed `BUG-017` in both `edge/detection/classes.py` and `edge/inference/yoloframe.py` so `"waterlogging"`/`"flooding"` survive normalization; authored `TASK_C01_AI_MODEL_AND_INFERENCE_AUDIT.md`.
+  - **Phase D (`D01–D03` — Edge Runtime, GPS & Queue):** Bounded `_unique_vehicles` (`2000`) & `_track_motion` (`30s`), emitted `edge_state.snapshot()` + latency + `models` in `_heartbeat_loop` (`FE-EDGE-021`), wired runtime primary↔simulated GPS fallback & recovery provenance (`_gps_source_label`).
+  - **Phase E (`E01–E04` — UI Honesty, `BUG-020`, Regression Tests):** Removed `DEFAULT_DEMO_*` / `FLEET_STATUS` mocks (`/`), static `POTHOLE 0.88` / `24 FPS` overlays (`/command-center`), fake `85%` / `103.0 km` / `92.5%` / `206` defaults (`/traffic`, `/analytics`), and gated `/api/stream/{status,fleet}` mocks behind `is_demo_allowed`; fixed `BUG-020` (`/map` `snapPrecision` clustering + `/issues` `REOPENED` + `consensus_level` + `failedThumbs` thumbnails) and `CLEARED` -> `CLEAR` in `verification/page.tsx`; added `sprintUiAndContracts.test.ts`.
+  - **Phase F (`F01–F03` — Local MP4 E2E, Proximity Guard & Timeline):** Added GPS proximity check (`_haversine_m`, `422` out-of-range) & append-only `IssueResolution` creation in `verification_service.py`; added `test_conflicting_bus_observations_require_clear_threshold_and_write_timeline` in `test_verification.py`; built `test_sprint_f01_camera_to_dashboard.py` (real `FileVideoSource` decoding MP4 + synthetic pothole injection -> `ByteTrack` -> `TemporalValidator` -> `EvidenceCapture` -> `EventUploadQueue` outage & retry -> `/api/evidence` + `/api/events` -> WS -> Authority assign -> 3-bus `CLEAR` -> `RESOLVED` + timeline).
+  - **Phase G–H (`G01–H02` — Deployment, Compliance & Reports):** Documented Docker/Compose, CI, and Render readiness caveats (`TASK_G01_G03_DEPLOYMENT_READINESS_REPORT.md`), mapped all 22 official SIH26124 requirements (`0/22` strict ML+hardware verified, `4/22` software-verified) and 28 PPT claims (`TASK_H01_H02_SIH_COMPLIANCE_AND_PPT_REPORT.md`), updated all trackers, and authored `MASTER_EXECUTION_SPRINT.md` + `SINGULARITY_MASTER_EXECUTION_FINAL_REPORT.md`.
+- **Tests Executed (Post-Final-Edit):**
+  - Backend `pytest` (`urbansense_test`): **`144 passed, 1 skipped`** (`45.63s`; `test_live_postgis_columns_srid_gist_proximity_and_distance` skipped/`BLOCKED`).
+  - Non-ML Edge `pytest`: **`54 passed`** (`0.99s`; `test_classification_v2/3/4` blocked on `torch`).
+  - Frontend: `npx tsc --noEmit` (`0` err), `node --test` **`22/22 passed`**, `npm run build` (`22/22` routes), repo `npm run lint` (`52` pre-existing problems; `0` err/`0` warn on 9 non-map modified FE files).
+  - Ruff (`F401,F821,F841,E712,I001,W291,W293,F541` on `backend/app backend/tests edge/`): **`All checks passed!`** (`0` err; `scripts/` has `83` legacy findings).
+  - Python AST: **`213/213` valid**; Alembic: **`a1b2c3d4e5f6 (head)`**.
+
+---
+
 ## [CHG-2026-12-22-04] — Repository Cleanup, Git Hygiene, Multi-Commit Organization & Pre-Push Validation
 
 - **Date & Time:** `2026-12-22 21:55 IST`
