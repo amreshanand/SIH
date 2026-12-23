@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any
 
 import numpy as np
 
@@ -51,7 +50,7 @@ class TrackState:
             return 0.0
         dx = self.trajectory[-1][0] - self.trajectory[-2][0]
         import math
-        return math.degrees(math.atan2(dy := self.trajectory[-1][1] - self.trajectory[-2][1], dx))
+        return math.degrees(math.atan2(self.trajectory[-1][1] - self.trajectory[-2][1], dx))
 
 
 class MockTracker:

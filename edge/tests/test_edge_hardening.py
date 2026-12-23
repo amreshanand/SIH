@@ -22,7 +22,7 @@ import pytest
 
 # ---------------------------------------------------------------- Phase 1
 def test_road_damage_taxonomy_canonical_classes():
-    from edge.detection.classes import ROAD_DAMAGE_CLASSES, normalize_road_damage_class
+    from edge.detection.classes import ROAD_DAMAGE_CLASSES
 
     expected = {
         "pothole",

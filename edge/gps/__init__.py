@@ -1,13 +1,12 @@
 from __future__ import annotations
 
 from enum import Enum
-from typing import Any, Callable
 
 from edge.gps.base import GPSData, GPSProvider
-from edge.gps.phone_gps import PhoneGPSProvider
-from edge.gps.simulated import SimulatedGPSProvider
 from edge.gps.nmea_gps import NMEAGPSProvider
+from edge.gps.phone_gps import PhoneGPSProvider
 from edge.gps.route_history import RouteHistory
+from edge.gps.simulated import SimulatedGPSProvider
 
 
 class GPSMode(str, Enum):

@@ -16,15 +16,14 @@ from __future__ import annotations
 
 import threading
 import time
-from typing import Callable
 
 import numpy as np
 
-from edge.inference.result import InferenceResult
 from edge.detection.classes import (
-    ROAD_DAMAGE_CLASSES,
+    ALL_ROAD_HAZARD_CLASSES,
     normalize_road_damage_class,
 )
+from edge.inference.result import InferenceResult
 
 # COCO class ids we care about for vehicle/pedestrian monitoring.
 # See https://github.com/ultralytics/ultralytics/blob/main/ultralytics/cfg/datasets/coco.yaml
@@ -262,7 +261,7 @@ class RoadDamageDetector:
                 continue
             d.class_name = canonical
             normalized.append(d)
-        return [d for d in normalized if d.class_name in ROAD_DAMAGE_CLASSES]
+        return [d for d in normalized if d.class_name in ALL_ROAD_HAZARD_CLASSES]
 
 
 class FrameInferenceEngine:
@@ -287,6 +286,21 @@ class FrameInferenceEngine:
         self.road = RoadDamageDetector(
             road_damage_model_path, road_damage_confidence, state_tracker
         )
+
+    def availability(self) -> dict[str, object]:
+        """Report weight file presence, load status, and any last errors cleanly."""
+        from pathlib import Path
+
+        v_path = Path(self.vehicle._model.model_path)
+        r_path = Path(self.road._model.model_path)
+        return {
+            "vehicle_weights_present": v_path.is_file(),
+            "vehicle_loaded": self.vehicle._model._model is not None,
+            "vehicle_error": self.vehicle._model.load_error,
+            "road_damage_weights_present": r_path.is_file(),
+            "road_damage_loaded": self.road._model._model is not None,
+            "road_damage_error": self.road._model.load_error,
+        }
 
     def infer(
         self, frame: np.ndarray

@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+import time
+
 import cv2
 import numpy as np
-import time
 
 from edge.camera.base import VideoSource
 from edge.utils.logger import log

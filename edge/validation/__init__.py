@@ -1,6 +1,6 @@
 from edge.validation.area_validator import AreaValidator
-from edge.validation.temporal_validator import TemporalValidator, TemporalCandidate
 from edge.validation.confidence_fusion import ConfidenceFusionEngine, FusionFactors
+from edge.validation.temporal_validator import TemporalCandidate, TemporalValidator
 
 __all__ = [
     "AreaValidator",

@@ -12,15 +12,15 @@ Strictly preserves:
 
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
-import time
 from typing import Any
 
 import cv2
 import numpy as np
-from PIL import Image
 import torch
+from PIL import Image
 from torchvision import transforms
 
 from edge.inference.roi_extractor import ExtractedROI, extract_road_roi

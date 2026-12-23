@@ -296,18 +296,59 @@ class EdgePipeline:
         )
         log.error("[GPS] No GPS available")
 
+    def _gps_source_label(self) -> str:
+        gps = getattr(self, "_gps", None)
+        fb = getattr(self, "_gps_fallback", None)
+        if gps is not None and fb is not None and gps is fb:
+            return "simulated"
+        return settings.gps_mode.value
+
+    def _inference_availability(self) -> dict[str, object]:
+        inference = getattr(self, "inference", None)
+        avail_fn = getattr(inference, "availability", None)
+        if callable(avail_fn):
+            return avail_fn()
+        return {
+            "vehicle_weights_present": False,
+            "vehicle_loaded": False,
+            "vehicle_error": None,
+            "road_damage_weights_present": False,
+            "road_damage_loaded": False,
+            "road_damage_error": None,
+            "_is_mock_or_stub": True,
+        }
+
+    def _ai_mode_label(self) -> str:
+        avail = self._inference_availability()
+        if avail.get("vehicle_loaded") and avail.get("road_damage_loaded"):
+            return "LIVE"
+        if avail.get("vehicle_loaded") or avail.get("road_damage_loaded"):
+            return "DEGRADED"
+        return "OFFLINE"
+
     def _current_gps(self) -> GPSData | None:
-        gps = self._gps.get_location()
-        # If the primary recovers, switch back.
+        # Recover primary GPS if fallback is currently active.
         if self._gps is self._gps_fallback and self._gps_primary.is_available:
             self._gps = self._gps_primary
             edge_state.component("GPS").mark_online("recovered to primary")
+        elif (
+            self._gps is self._gps_primary
+            and not self._gps_primary.is_available
+            and settings.gps_allow_simulated_fallback
+        ):
+            self._gps_fallback.initialize()
+            if self._gps_fallback.is_available:
+                self._gps = self._gps_fallback
+                edge_state.component("GPS").mark_degraded(
+                    f"primary {settings.gps_mode.value} dropped -> SIMULATED fallback"
+                )
+
+        gps = self._gps.get_location()
         if gps is not None:
             self._route_history.record(gps)
-            if gps.fixed and gps.source in ("NMEA",):
+            if gps.fixed and gps.source in ("NMEA", "PHONE_GPS"):
                 edge_state.component("GPS").mark_online(
-                    f"mode={settings.gps_mode.value} utm={gps.signal_quality} "
-                    f"sats={gps.satellites}"
+                    f"mode={gps.source} quality={getattr(gps, 'signal_quality', 'OK')}"
                 )
         return gps
 
@@ -372,10 +413,11 @@ class EdgePipeline:
                     "session_id": self._session_id,
                     "bus_id": settings.bus_id,
                     "camera_id": settings.camera_position.value,
-                    "gps_source": settings.gps_mode.value,
-                    "ai_mode": "LIVE",
+                    "gps_source": self._gps_source_label(),
+                    "ai_mode": self._ai_mode_label(),
                     "model_name": settings.yolo_model_path,
                     "road_damage_model": settings.road_damage_model_path,
+                    "metadata": {"models": self._inference_availability()},
                 },
                 headers=self._auth_headers,
             )
@@ -429,12 +471,22 @@ class EdgePipeline:
 
         gps = self._current_gps()
 
-        # ---- Real inference ----
+        # ---- Real inference (honest component status & latency) ----
         t_inf = time.time()
         try:
             vehicles, defects = self.inference.infer(frame)
             self._inference_latency_ms = (time.time() - t_inf) * 1000
-            edge_state.component("AI").mark_online(f"inference={self._inference_latency_ms:.0f}ms")
+            avail = self._inference_availability()
+            if avail.get("vehicle_loaded") and avail.get("road_damage_loaded"):
+                edge_state.component("AI").mark_online(f"inference={self._inference_latency_ms:.0f}ms")
+            elif avail.get("vehicle_loaded") or avail.get("road_damage_loaded"):
+                edge_state.component("AI").mark_degraded(
+                    f"partial models loaded (vehicle={avail['vehicle_loaded']}, road={avail['road_damage_loaded']})"
+                )
+            elif not avail.get("_is_mock_or_stub"):
+                edge_state.component("AI").mark_failure(
+                    f"no YOLO models loaded ({avail.get('vehicle_error') or avail.get('road_damage_error') or 'weights unavailable'})"
+                )
         except Exception as e:
             log.error("[AI] Inference failed: %s", e)
             edge_state.component("AI").mark_failure(str(e))
@@ -455,6 +507,11 @@ class EdgePipeline:
             self._vehicle_counts[d.class_name] = self._vehicle_counts.get(d.class_name, 0) + 1
             if d.track_id is not None:
                 self._unique_vehicles[d.track_id] = d.class_name
+        # Prune oldest track entries to keep long-running edge memory bounded.
+        if len(self._unique_vehicles) > 2000:
+            excess = len(self._unique_vehicles) - 2000
+            for old_tid in list(self._unique_vehicles)[:excess]:
+                self._unique_vehicles.pop(old_tid, None)
 
         annotated = self._annotate_frame(frame, vehicle_detections, person_detections, defect_detections, gps)
 
@@ -583,6 +640,10 @@ class EdgePipeline:
         frame_w = frame.shape[1]
         threshold_px = 0.15 * frame_w
         cooldown_ok = now - self._last_rash_driving > settings.event_temporal_window * 5
+
+        stale_motion_ids = [k for k, v in self._track_motion.items() if now - v.get("t", 0.0) > 30.0]
+        for old_tid in stale_motion_ids:
+            self._track_motion.pop(old_tid, None)
 
         for det in detections:
             if det.track_id is None:
@@ -755,7 +816,7 @@ class EdgePipeline:
         event_dict = event.to_dict()
         event_dict["evidence_url"] = None
         event_dict["_local_evidence_path"] = evidence_path
-        event_dict["ai_mode"] = "LIVE"
+        event_dict["ai_mode"] = self._ai_mode_label()
         if bbox:
             event_dict["bbox"] = list(bbox)
         if model_name:
@@ -909,7 +970,15 @@ class EdgePipeline:
                         "event_count": self._session_event_count,
                         "upload_count": self._session_upload_count,
                         "error_count": self._session_error_count,
+                        "gps_source": self._gps_source_label(),
+                        "ai_mode": self._ai_mode_label(),
                         "metadata": {
+                            "fps": round(self._fps, 2),
+                            "frame_latency_ms": round(self._frame_latency_ms, 1),
+                            "inference_latency_ms": round(self._inference_latency_ms, 1),
+                            "tracking_latency_ms": round(self._tracking_latency_ms, 1),
+                            "models": self._inference_availability(),
+                            "edge_state": edge_state.snapshot(),
                             "vehicle_counts": dict(self._vehicle_counts),
                             "cumulative_track_counts": cumulative,
                             "vehicle_count": cumulative.get("car", 0)

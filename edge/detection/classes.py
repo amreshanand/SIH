@@ -109,13 +109,15 @@ ROAD_DAMAGE_ALIASES = {
 
 
 def normalize_road_damage_class(raw: str) -> str | None:
-    """Map a raw model class name onto the canonical 9-class taxonomy.
+    """Map a raw model class name onto the canonical road hazard taxonomy.
 
-    Returns the canonical class name, or ``None`` if the raw class is not a
-    recognized road-damage class (e.g. it belongs to the vehicle vocabulary).
+    Includes both the 9 structural pavement defect classes and
+    ``EXTENDED_HAZARD_CLASSES`` (e.g. ``waterlogging``), returning ``None``
+    if the raw label does not belong to road hazards (e.g. vehicle/person
+    or negative suppression classes).
     """
     key = (raw or "").strip().lower()
     canonical = ROAD_DAMAGE_ALIASES.get(key)
     if canonical is None:
         return None
-    return canonical if canonical in ROAD_DAMAGE_CLASSES else None
+    return canonical if canonical in ALL_ROAD_HAZARD_CLASSES else None

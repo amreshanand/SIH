@@ -10,19 +10,16 @@ Does NOT modify the primary 9-class YOLOv8 road-defect detector or ByteTrack.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 
 from edge.inference.issue_classifier import (
-    CLASSIFIER_TO_URBANSENSE_LABEL,
     AuxiliaryClassificationResult,
     EdgeIssueClassifierAdapter,
-    resolve_compatible_yolo_classes,
 )
-from models.classification.src.inference import RoadIssueClassifier
 
 DEFAULT_V3_EXP_ARTIFACT_PATH = Path("models/classification/v3/artifacts/road_issue_classifier_v3_exp.pt")
 CLASSIFIER_V3_VERSION = "v3.0.0-experimental"

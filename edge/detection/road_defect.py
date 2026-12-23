@@ -14,12 +14,12 @@ from __future__ import annotations
 
 import numpy as np
 
-from edge.inference.yoloframe import RoadDamageDetector
 from edge.detection.classes import (
     ROAD_DAMAGE_CLASSES,
     ROAD_DAMAGE_LABELS,
     normalize_road_damage_class,
 )
+from edge.inference.yoloframe import RoadDamageDetector
 
 __all__ = [
     "RoadDamageDetector",

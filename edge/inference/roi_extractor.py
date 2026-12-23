@@ -18,7 +18,6 @@ import numpy as np
 
 from edge.detection.classes import ALL_ROAD_HAZARD_CLASSES, NEGATIVE_EXCLUSION_CLASSES
 
-
 DEFAULT_PADDING_RATIO = 0.25
 MIN_ROI_DIM_PX = 24
 TRAFFIC_CONTEXT_CLASSES = frozenset({"car", "motorcycle", "bus", "truck", "bicycle", "stop sign", "traffic light"})

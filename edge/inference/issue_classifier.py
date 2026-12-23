@@ -22,8 +22,10 @@ from typing import Any
 
 import numpy as np
 
-from models.classification.src.inference import DEFAULT_ARTIFACT_PATH, RoadIssueClassifier
-
+from models.classification.src.inference import (
+    DEFAULT_ARTIFACT_PATH,
+    RoadIssueClassifier,
+)
 
 CLASSIFIER_V2_VERSION = "v2.0.0"
 CLASSIFIER_V2_TAXONOMY = "4_class_clean_v2"

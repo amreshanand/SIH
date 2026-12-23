@@ -11,7 +11,10 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from edge.inference.issue_classifier import CLASSIFIER_V2_VERSION, EdgeIssueClassifierAdapter  # noqa: E402
+from edge.inference.issue_classifier import (  # noqa: E402
+    CLASSIFIER_V2_VERSION,
+    EdgeIssueClassifierAdapter,
+)
 from edge.inference.issue_classifier_v3 import (  # noqa: E402
     CLASSIFIER_V3_VERSION,
     ExperimentalV3IssueClassifierAdapter,

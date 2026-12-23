@@ -15,11 +15,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 import numpy as np
 import pytest
 
-from edge.inference.result import InferenceResult
-from edge.tracking.bytetrack_engine import ByteTrackEngine, _iou
 from edge.events.engine import EventEngine
 from edge.gps.base import GPSData
 from edge.gps.nmea_gps import NMEAGPSProvider, _parse_ndeg
+from edge.inference.result import InferenceResult
+from edge.tracking.bytetrack_engine import ByteTrackEngine, _iou
 
 
 def _det(name, bbox, conf=0.9):

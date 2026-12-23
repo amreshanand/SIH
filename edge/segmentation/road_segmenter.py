@@ -15,6 +15,7 @@ from __future__ import annotations
 import os
 import time
 from typing import Optional, Tuple
+
 import cv2
 import numpy as np
 
@@ -100,7 +101,7 @@ class RoadSegmenter:
         hsv = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)
         sat = hsv[:, :, 1]
         val = hsv[:, :, 2]
-        
+
         # Overcast/dry asphalt is low saturation (grayscale) and medium value
         # Sky and green vegetation have high saturation or very high brightness
         asphalt_like = (sat < 90) & (val > 30) & (val < 235)
