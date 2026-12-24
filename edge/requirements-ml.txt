@@ -15,7 +15,7 @@ torchvision>=0.16.0
 # tracking IDs persist regardless.
 # bytetrack  # (optional but recommended for production)
 
-# Real license-plate OCR. Install ONE of the following (OCR_ENABLED=true +
-# OCR_PROVIDER=paddle|easyocr) to enable plate reading on incidents.
-paddleocr>=2.7.0
+# Real license-plate OCR. Uncomment ONE of the following (and set
+# OCR_ENABLED=true + OCR_PROVIDER=paddle|easyocr) to enable plate reading.
+# paddleocr>=2.7.0
 # easyocr>=1.7.0   # alternative real OCR backend

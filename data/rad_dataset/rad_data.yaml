@@ -1,5 +1,5 @@
 # RAD (Road Anomaly Detection) Verified Dataset Configuration
-path: /Users/amreshanand/Desktop/SIH/data/rad_dataset
+path: .
 train: train/images
 val: valid/images
 test: test/images

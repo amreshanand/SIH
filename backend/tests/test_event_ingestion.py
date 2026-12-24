@@ -99,6 +99,7 @@ async def test_event_duplicate_id_rejected(client: AsyncClient, admin_token, db_
     from backend.app.models import AuditLog, Event, Issue, TrafficRecord
 
     payload = _event("EVT-DUP-001", "POTHOLE", 18.53, 73.88)
+    payload["metadata_json"] = {"vehicle_distribution": {"car": 3, "bus": 1}}
     first = await client.post("/api/events", json=payload, headers=auth_header(admin_token))
     assert first.status_code == 201, first.text
     first_body = first.json()

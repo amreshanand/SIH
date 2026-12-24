@@ -65,9 +65,23 @@ async def create_traffic_records_for_event(
     """
     meta = metadata_json or {}
     distribution = _clean_distribution(meta.get("vehicle_distribution"))
+    explicit_count = meta.get("vehicle_count")
+    vehicle_count: int | None = None
+    if explicit_count is not None and not isinstance(explicit_count, bool):
+        try:
+            parsed = int(explicit_count)
+            if parsed >= 0:
+                vehicle_count = parsed
+        except (TypeError, ValueError):
+            vehicle_count = None
+
+    if distribution is None and vehicle_count is None:
+        # Never fabricate synthetic vehicle counts when an event carries no traffic telemetry.
+        return None
+    if vehicle_count is None and distribution is not None:
+        vehicle_count = sum(distribution.values())
     if distribution is None:
-        distribution = dict(DEFAULT_DISTRIBUTION)
-    vehicle_count = sum(distribution.values())
+        distribution = {}
 
     # Resolve road segment: argument > metadata > spatial chunking service
     segment = road_segment or meta.get("road_segment") or meta.get("route_name") or meta.get("road_name")

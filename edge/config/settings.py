@@ -3,6 +3,7 @@ from __future__ import annotations
 from enum import Enum
 from pathlib import Path
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings
 
 
@@ -136,6 +137,71 @@ class Settings(BaseSettings):
     event_temporal_window: float = 3.0
     event_min_observations: int = 2
     cluster_distance_meters: float = 50.0
+
+    # Temporal validation (defaults preserve exact production legacy behavior;
+    # set temporal_validator_mode="time_aware" for experimental FPS-aware validation).
+    temporal_validator_mode: str = "legacy_frames"
+    temporal_min_consecutive_frames: int = 5
+    temporal_min_track_age_frames: int = 15
+    temporal_min_track_age_seconds: float = 0.40
+    temporal_window_seconds: float = 3.0
+    temporal_max_frame_gap_seconds: float = 0.35
+    temporal_purge_timeout_seconds: float = 4.0
+
+    # Nested-box / duplicate containment suppression (opt-in experimental — OFF in prod).
+    nested_suppression_enabled: bool = False
+    nested_suppression_ios_threshold: float = 0.70
+    nested_suppression_iou_dup_threshold: float = 0.65
+
+    # Confidence fusion (defaults preserve exact legacy production behavior;
+    # set confidence_fusion_mode="time_aware" for experimental FPS-aware scoring).
+    confidence_fusion_mode: str = "legacy_frames"
+    confidence_fusion_track_age_saturation_seconds: float = 1.0
+    confidence_fusion_consecutive_saturation_seconds: float = 1.0 / 3.0
+    confidence_fusion_reject_threshold: float = 60.0
+    confidence_fusion_review_threshold: float = 80.0
+
+    @model_validator(mode="after")
+    def _validate_experimental_edge_settings(self) -> "Settings":
+        if self.temporal_validator_mode not in ("legacy_frames", "time_aware"):
+            raise ValueError(
+                f"Invalid temporal_validator_mode={self.temporal_validator_mode!r}; "
+                "expected 'legacy_frames' or 'time_aware'"
+            )
+        if self.temporal_min_consecutive_frames < 1:
+            raise ValueError("temporal_min_consecutive_frames must be >= 1")
+        if self.temporal_min_track_age_frames < 1:
+            raise ValueError("temporal_min_track_age_frames must be >= 1")
+        if self.temporal_window_seconds <= 0:
+            raise ValueError("temporal_window_seconds must be > 0")
+        if self.temporal_min_track_age_seconds < 0:
+            raise ValueError("temporal_min_track_age_seconds must be >= 0")
+        if self.temporal_min_track_age_seconds > self.temporal_window_seconds:
+            raise ValueError(
+                "temporal_min_track_age_seconds must be <= temporal_window_seconds"
+            )
+        if self.temporal_max_frame_gap_seconds <= 0:
+            raise ValueError("temporal_max_frame_gap_seconds must be > 0")
+        if self.temporal_purge_timeout_seconds <= 0:
+            raise ValueError("temporal_purge_timeout_seconds must be > 0")
+        if not (0.0 < self.nested_suppression_ios_threshold <= 1.0):
+            raise ValueError("nested_suppression_ios_threshold must be in (0.0, 1.0]")
+        if not (0.0 < self.nested_suppression_iou_dup_threshold <= 1.0):
+            raise ValueError("nested_suppression_iou_dup_threshold must be in (0.0, 1.0]")
+        if self.confidence_fusion_mode not in ("legacy_frames", "time_aware"):
+            raise ValueError(
+                f"Invalid confidence_fusion_mode={self.confidence_fusion_mode!r}; "
+                "expected 'legacy_frames' or 'time_aware'"
+            )
+        if self.confidence_fusion_track_age_saturation_seconds <= 0.0:
+            raise ValueError("confidence_fusion_track_age_saturation_seconds must be > 0")
+        if self.confidence_fusion_consecutive_saturation_seconds <= 0.0:
+            raise ValueError("confidence_fusion_consecutive_saturation_seconds must be > 0")
+        if not (0.0 <= self.confidence_fusion_reject_threshold <= self.confidence_fusion_review_threshold <= 100.0):
+            raise ValueError(
+                "Fusion thresholds must satisfy 0.0 <= reject <= review <= 100.0"
+            )
+        return self
 
     # Rash-driving detection (real, rule-based on tracked motion).
     rash_driving_enabled: bool = True

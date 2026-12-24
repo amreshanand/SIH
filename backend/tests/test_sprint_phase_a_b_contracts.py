@@ -43,7 +43,11 @@ async def test_api_contracts_traffic_admin_and_issues_evidence(
             "source_model": "contract-test",
             "track_id": 101,
             "evidence_url": "/data/evidence/sample_ctr.jpg",
-            "metadata_json": {"average_speed": 26.5, "bus_speed": 24.0},
+            "metadata_json": {
+                "average_speed": 26.5,
+                "bus_speed": 24.0,
+                "vehicle_distribution": {"car": 4, "bus": 1},
+            },
         },
         headers=auth_header(admin_token),
     )

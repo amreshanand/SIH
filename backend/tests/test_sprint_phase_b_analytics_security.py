@@ -90,7 +90,8 @@ async def test_analytics_all_endpoints_and_unified_road_health(
     chk = chk_res.json()["chunks"][0]
     assert chk["historical_defect_count"] >= 1
     assert chk["last_inspection_at"] is not None
-    assert chk["traffic_sample_count"] == 2
+    # Only the 1 real seeded TrafficRecord exists (no fabricated defaults on POTHOLE event).
+    assert chk["traffic_sample_count"] == 1
     assert chk["congestion_score_avg"] > 50.0
     assert chk["maintenance_priority_score"] > 45.0
 

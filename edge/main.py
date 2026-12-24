@@ -55,6 +55,7 @@ from edge.utils.logger import log
 from edge.validation import (
     AreaValidator,
     ConfidenceFusionEngine,
+    ContainmentSuppressor,
     FusionFactors,
     TemporalValidator,
 )
@@ -146,12 +147,33 @@ class EdgePipeline:
             enable_seg_model=False,
         )
         self.area_validator = AreaValidator()
-        self.temporal_validator = TemporalValidator(
-            min_consecutive_frames=5,
-            min_track_age_frames=15,
-            window_seconds=3.0,
+        self.containment_suppressor: ContainmentSuppressor | None = (
+            ContainmentSuppressor(
+                ios_threshold=settings.nested_suppression_ios_threshold,
+                iou_dup_threshold=settings.nested_suppression_iou_dup_threshold,
+            )
+            if settings.nested_suppression_enabled
+            else None
         )
-        self.confidence_fusion = ConfidenceFusionEngine()
+        self.temporal_validator = TemporalValidator(
+            min_consecutive_frames=settings.temporal_min_consecutive_frames,
+            min_track_age_frames=settings.temporal_min_track_age_frames,
+            window_seconds=settings.temporal_window_seconds,
+            purge_timeout_seconds=settings.temporal_purge_timeout_seconds,
+            mode=settings.temporal_validator_mode,
+            min_track_age_seconds=settings.temporal_min_track_age_seconds,
+            max_frame_gap_seconds=settings.temporal_max_frame_gap_seconds,
+        )
+        self.confidence_fusion = ConfidenceFusionEngine(
+            reject_threshold=settings.confidence_fusion_reject_threshold,
+            review_threshold=settings.confidence_fusion_review_threshold,
+            mode=settings.confidence_fusion_mode,
+            track_age_saturation_seconds=settings.confidence_fusion_track_age_saturation_seconds,
+            consecutive_saturation_seconds=settings.confidence_fusion_consecutive_saturation_seconds,
+        )
+        self._suppressed_nested_total = 0
+        self._suppressed_dup_total = 0
+        self._suppressed_invalid_total = 0
 
         self._vehicle_counts: dict[str, int] = {}
         self._traffic_density: float = 0.0
@@ -462,7 +484,13 @@ class EdgePipeline:
             self._frame_latency_ms = (time.time() - t0) * 1000
             await asyncio.sleep(max(0, 1.0 / settings.inference_fps - (time.time() - t0)))
 
-    def _process_frame(self, source: VideoSource, camera_pos: str) -> None:
+    def _process_frame(
+        self,
+        source: VideoSource,
+        camera_pos: str,
+        *,
+        frame_timestamp: float | None = None,
+    ) -> None:
         ret, frame = source.read()
         if not ret or frame is None:
             return
@@ -471,11 +499,12 @@ class EdgePipeline:
             frame, _ = stabilizer.stabilize(frame)
         self._frame_count += 1
         self._total_frames += 1
-        now = time.time()
-        if now - self._fps_time >= 1.0:
-            self._fps = self._frame_count / (now - self._fps_time)
+        wall_now = time.time()
+        if wall_now - self._fps_time >= 1.0:
+            self._fps = self._frame_count / (wall_now - self._fps_time)
             self._frame_count = 0
-            self._fps_time = now
+            self._fps_time = wall_now
+        now = wall_now if frame_timestamp is None else float(frame_timestamp)
 
         gps = self._current_gps()
 
@@ -499,6 +528,14 @@ class EdgePipeline:
             log.error("[AI] Inference failed: %s", e)
             edge_state.component("AI").mark_failure(str(e))
             vehicles, defects = [], []
+
+        # ---- Opt-in IoS containment / duplicate suppression (defects only, pre-tracking) ----
+        suppressor = getattr(self, "containment_suppressor", None)
+        if suppressor is not None and defects:
+            defects, sup_stats = suppressor.suppress_with_stats(defects)
+            self._suppressed_nested_total = getattr(self, "_suppressed_nested_total", 0) + sup_stats.nested_ios_suppressed
+            self._suppressed_dup_total = getattr(self, "_suppressed_dup_total", 0) + sup_stats.duplicate_iou_suppressed
+            self._suppressed_invalid_total = getattr(self, "_suppressed_invalid_total", 0) + sup_stats.invalid_dropped
 
         # ---- Tracking (persistent IDs) ----
         t_trk = time.time()
@@ -578,6 +615,8 @@ class EdgePipeline:
                 gps_speed_kmh=gps.speed if gps else None,
                 gps_accuracy_m=getattr(gps, "accuracy", None) if gps else None,
                 historical_observations=1,
+                track_age_seconds=cand.track_age_seconds,
+                consecutive_duration_seconds=getattr(cand, "consecutive_duration_seconds", None),
             )
             action, fused_score = self.confidence_fusion.evaluate(factors)
 
@@ -599,7 +638,11 @@ class EdgePipeline:
             if event:
                 event.metadata["track_id"] = cand.track_id
                 event.metadata["track_age_frames"] = cand.track_age_frames
+                event.metadata["track_age_seconds"] = round(cand.track_age_seconds, 4)
                 event.metadata["consecutive_frames"] = cand.consecutive_frames
+                event.metadata["temporal_mode"] = getattr(cand, "mode", "legacy_frames")
+                event.metadata["fusion_mode"] = getattr(self.confidence_fusion, "mode", "legacy_frames")
+                event.metadata["disappearance_gaps"] = getattr(cand, "disappearance_gaps", 0)
                 event.metadata["fused_score"] = fused_score
                 event.metadata["road_overlap_ratio"] = cand.average_road_overlap
                 event.metadata["source_model"] = matching_det.source_model or "models/road_damage.pt"

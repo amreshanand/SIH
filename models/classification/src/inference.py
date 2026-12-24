@@ -11,9 +11,11 @@ import torch
 from PIL import Image, ImageOps
 from torchvision import transforms
 
-from .dataset import IMAGENET_MEAN, IMAGENET_STD
 from .model import build_model
 from .utils import resolve_repo_path, select_device
+
+IMAGENET_MEAN = [0.485, 0.456, 0.406]
+IMAGENET_STD = [0.229, 0.224, 0.225]
 
 
 DEFAULT_V1_ARTIFACT_PATH = Path("models/classification/artifacts/road_issue_classifier.pt")

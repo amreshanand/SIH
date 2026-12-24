@@ -104,6 +104,7 @@ async def test_concurrent_duplicate_event_submissions_no_500_no_duplicate_rows(
     db_session,
 ):
     payload = _event_payload("EVT-CONC-001", bus="BUS-CONC-NEW")
+    payload["metadata_json"] = {"vehicle_distribution": {"car": 2, "motorcycle": 1}}
     responses = await asyncio.gather(
         *(
             client.post("/api/events", json=payload, headers=auth_header(admin_token))
