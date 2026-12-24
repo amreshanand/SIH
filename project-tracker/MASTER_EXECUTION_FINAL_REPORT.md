@@ -21,8 +21,8 @@ All metrics are strictly separated per Sections 4 and 16:
 
 | Metric Dimension | Prior Sprint (`aa616d0`) | Current Verified State (`2026-12-23`) | Measurement Basis |
 |---|---:|---:|---|
-| **Weighted Engineering Completion** | `56.8%` | **`66.3%`** (`74.90 / 113`) | Weight formula across 113 items (`6×1.00 + 58×0.90 + 3×0.70 + 32×0.40 + 5×0.00 + 9×0.20`) |
-| **Tested Engineering Feature Ratio** | `35.4%` (`40/113`) | **`56.6%`** (`64/113`) | Pure count of `DONE — TESTED 100%` + `DONE — TESTED` |
+| **Weighted Engineering Completion** | `56.8%` | **`68.1%`** (`77.00 / 113`) | Weight formula across 113 items (`6×1.00 + 61×0.90 + 3×0.70 + 32×0.40 + 5×0.00 + 6×0.20`) |
+| **Tested Engineering Feature Ratio** | `35.4%` (`40/113`) | **`59.3%`** (`67/113`) | Pure count of `DONE — TESTED 100%` + `DONE — TESTED` |
 | **Official SIH26124 (Strict ML+HW)** | `0 / 22` (`0.0%`) | **`0 / 22` (`0.0%`)** | Zero `.pt` model weights & zero physical bus camera/GPS tests |
 | **Official SIH26124 (Software Layers)** | `4 / 22` (`18.2%`) | **`5 / 22` (`22.7%`)** | `OR-15`, `OR-16`, **`OR-18` (spatial congestion heatmap added)**, `OR-19`, `OR-22` verified in software/DB/UI tests |
 | **AI/ML Weights & Training Readiness** | `0` weights (`BLOCKED`) | **`0` weights (`BLOCKED`)** | `data/rad_dataset` ready (`2,878` frames); external Kaggle metadata inspected; `torch`/weights absent |
@@ -72,20 +72,53 @@ All metrics are strictly separated per Sections 4 and 16:
 
 ## 5. Exact Final Post-Edit Verification Results
 
-- **Backend `pytest`:** `cd backend && PYTHONPATH=.. ../.venv/bin/pytest tests/ -v --tb=short` → **`150 passed, 1 skipped`** (`47.17s`; skipped test = `test_live_postgis_columns_srid_gist_proximity_and_distance` on PG `16.16` lacking PostGIS).
-- **Edge non-ML `pytest`:** `.venv/bin/pytest edge/tests --ignore=edge/tests/test_classification_v2.py --ignore=edge/tests/test_classification_v3.py --ignore=edge/tests/test_classification_v4.py -v` → **`58 passed`** (`1.03s`). ML classifier tests **`BLOCKED`** (`torch` missing, 0 `.pt` weights).
+- **Backend `pytest`:** `cd backend && PYTHONPATH=.. ../.venv/bin/pytest tests/ -v --tb=short` → **`151 passed, 1 skipped`** (`60.27s`; includes `test_milestone2_real_ai_e2e.py` real COCO `yolov8n.pt` E2E; skipped = `test_live_postgis_columns_srid_gist_proximity_and_distance` on PG `16.16` lacking PostGIS).
+- **Edge `pytest` (all 11 files, `inference.py` decoupled from `dataset.py`):** **`61 passed, 2 failed`** (`15.15s`; `imagehash`/`matplotlib`/`pandas`/`tqdm` crash eliminated — the 2 failures honestly assert `is_available=True` while V2/V3 `.pt` weights remain absent).
+- **PostGIS CI & Compose YAML:** Added isolated [`.github/workflows/postgis.yml`](../.github/workflows/postgis.yml) (`postgis/postgis:16-3.4`, roundtrip migrations, SRID/GiST/`ST_Distance`/`ST_DWithin`, non-skip check), fixed `ci.yml:62` `postgresql+psycopg2://`, and commented `paddleocr>=2.7.0` in `edge/requirements-ml.txt` (`ALL YAML VALID`; remote GitHub Actions execution & live Docker build remain pending/blocked).
+- **Real Video Inference (`models/yolov8n.pt` + experimental `exp02`):** `yolov8n.pt` (COCO pretrained) detected `260` vehicles/people on `rad_pothole_dashcam.mp4` (`avg conf 0.613`, `174` tracks) & `162` on `highway_corridor.mp4` (`avg conf 0.581`, `77` tracks); **`exp02` `RoadDamages`** (`mAP@50` Val `0.0863` / Test `0.0687`) had **`0` hits `>=0.50`** across all 3 MP4s and was **NOT promoted** to `models/road_damage.pt` (`EdgePipeline._ai_mode_label()` honestly reports `DEGRADED`).
 - **Frontend `tsc --noEmit`:** **`PASSED` (`0` errors)**.
 - **Frontend unit/contract tests (`node --test`):** **`23 passed, 0 failed`**.
 - **Frontend Playwright E2E (`npm run test:e2e`):** **`5 passed` (`22.4s`)** against isolated `127.0.0.1:8002` (`urbansense_test`) + Chromium (`v1260`).
 - **Frontend `npm run build`:** **`PASSED` (`22/22` routes)**.
 - **Frontend `eslint`:** **`0` errors, `0` warnings** across all 10 edited modules + `e2e/*.ts` + `playwright.config.ts` (`npm run lint` repo-wide: **`16` pre-existing problems** = `10` err, `6` warn, down from `40`).
-- **Python Ruff core rules (`F401,F821,F841,E712,I001,W291,W293,F541` on `backend/app`, `backend/tests`, `edge/`, `frontend/e2e/`):** **`All checks passed!` (`0` errors)**.
-- **Python AST & Alembic:** **`217/217` `.py` files valid**; **`a1b2c3d4e5f6 (head)`**.
+- **Python Ruff core rules (`F401,F821,F841,E712,I001,W291,W293,F541` on `backend/app`, `backend/tests`, `edge/`, `frontend/e2e/`, `models/training/rad_train.py`):** **`All checks passed!` (`0` errors)**.
+- **Python AST, Alembic & Compose YAML:** **`218/218` `.py` files valid**; **`a1b2c3d4e5f6 (head)`**; **`docker-compose.yml YAML OK`**.
 
 ---
 
-## 6. Remaining Blockers & Explicit User Approvals Required
+## 7. Master Official SIH26124 Requirement Matrix (`OR-01` – `OR-22`)
+
+| ID | Official SIH26124 Requirement | Implementation & Source | API / DB Integration | Evidence / Status | Remaining Work |
+|---|---|---|---|---|---|
+| **OR-01** | Multiple bus cameras (front, rear, sides, cabin) | `edge/camera/{factory,rtsp,phone_stream,webcam,youtube,file_video}.py` | `Camera` model, `/api/buses/{id}/cameras`, `:8001` MJPEG | `PARTIALLY IMPLEMENTED` (mock caps + local MP4 + MJPEG auth `1/1`) | Multi-thread/GPU concurrent cam workers + physical bus cameras |
+| **OR-02** | Edge-AI onboard processing minimizing bandwidth | `edge/main.py`, `EvidenceCapture`, `EventUploadQueue` | `POST /api/evidence`, `POST /api/events` | `PARTIALLY IMPLEMENTED` (`yolov8n.pt` live; `road_damage.pt` absent) | Deployable `road_damage.pt` + hardware edge SoC test |
+| **OR-03** | Pothole detection | `edge/detection/classes.py`, `models/training/rad_train.py` | `EventType.POTHOLE`, `Issue` | `BLOCKED` (`exp02` Test `mAP@50=0.0687`; unpromoted) | Acquire larger bbox dataset (`RDD2022` India) & retrain |
+| **OR-04** | Damaged road detection | `classes.py`, `v4` classifier code | `DAMAGED_ROAD`, `Issue` | `BLOCKED` (`road_damage.pt` unpromoted; V4 recall `49.09% < 65%`) | Retrain detector & V4 classifier (`>=0.65` recall) |
+| **OR-05** | Missing road dividers | Enum/routing constant only | `MISSING_DIVIDER` | `PLANNED / NOT STARTED` | Dataset + segmentation/YOLO class + Edge rule |
+| **OR-06** | Missing / damaged zebra crossings | Negative exclusion + enum only | `MISSING_CROSSING` | `PLANNED / NOT STARTED` | Dataset + condition detector + Edge rule |
+| **OR-07** | Damaged / missing traffic signboards | Unwired V2–V4 `BROKEN_ROAD_SIGN` | `DAMAGED_SIGN`, `MISSING_SIGN` | `PARTIALLY IMPLEMENTED` (no weights / no missing-sign diff) | Train signboard model + GIS sign baseline |
+| **OR-08** | Waterlogging & other road hazards | `classes.py` preserves `waterlogging` (`BUG-017` fixed) | `WATERLOGGING`, `DRAINAGE` routing | `PARTIALLY IMPLEMENTED` (taxonomy tested; 0 weights) | Waterlogging dataset & trained weights |
+| **OR-09** | Vehicle detection, classification, counting | `models/yolov8n.pt` (COCO) + `ByteTrackEngine` + `traffic_service.py` | `TrafficRecord`, `GET /api/traffic` | **`IMPLEMENTED AND TESTED` (COCO pretrained)** (`test_milestone2_real_ai_e2e.py` `1/1`, `260`+`162` MP4 dets) | Field camera validation & Indian-traffic accuracy benchmark |
+| **OR-10** | Vehicle density & bottleneck/congestion | `edge/main.py` `_traffic_density`, `traffic_service.py` | `TrafficRecord.congestion_score`, `GET /api/traffic` | `PARTIALLY IMPLEMENTED` (zero fake `DEFAULT_DISTRIBUTION`!) | Calibrate density score on real road ROI area + field counts |
+| **OR-11** | Vulnerable pedestrians (incl. school children) | `yolov8n.pt` `person` + road-zone `_detect_pedestrian_risk` | `PEDESTRIAN_RISK` | `PARTIALLY IMPLEMENTED` (`person` verified live on MP4; 0 school-child class) | Add school-zone geofencing, child class, & TTC calibration |
+| **OR-12** | Rash driving detection | `_detect_rash_driving` (`ego_gps_speed_kmh` metadata) | `INCIDENT` | `PARTIALLY IMPLEMENTED` (uncalibrated 2D pixel velocity) | Homography/perspective scaling & real bus test |
+| **OR-13** | Hit-and-run investigation support | Enum/routing constants only | `HIT_AND_RUN` | `PLANNED / NOT STARTED` | Trajectory/collision trigger + clip preservation + plate OCR |
+| **OR-14** | Offending vehicle tracking + plate OCR + confidence | `ByteTrackEngine` (IoU fallback fixed) + `edge/ocr/provider.py` | `Incident`, `ocr_*` metadata | `PARTIALLY IMPLEMENTED` (IoU fixed; `ocr_enabled=False`, no plate detector) | Dedicated plate bbox detector + OCR benchmark |
+| **OR-15** | Timestamp, GPS & secure central alerts | `edge/gps/*`, `api/{events,evidence}.py`, `deps.py` | `Event`, `Evidence`, `Notification` | **`IMPLEMENTED AND TESTED` (software/local MP4; `SIMULATED` GPS caveat)** | Real physical NMEA/phone bus GPS + LTE network test |
+| **OR-16** | Multi-bus fleet aggregation | `buses.py`, `verification_service.py`, `edge/main.py` auto-`CLEAR` | `Bus`, `GPSPoint`, `VerificationRecord` | **`IMPLEMENTED AND TESTED` (backend/UI/Playwright)** | Multi-bus physical edge deployment |
+| **OR-17** | GIS map & road condition mapping | `road_chunking_service.py` (500m, 206 chunks), `map/page.tsx` | `RoadChunk`, `GET /api/chunks`, `spatial.py` | `PARTIALLY IMPLEMENTED` / **`BLOCKED` (PostGIS runtime)** | PostGIS binaries on PG host / Docker (`ST_DWithin`, GiST) |
+| **OR-18** | Congestion heatmaps | `GET /api/traffic/heatmap`, `/traffic`, `/map` `L.circle` layer | `TrafficRecord`, `Issue` | **`IMPLEMENTED AND TESTED` (API + Playwright `/map` heatmap)** | Live multi-bus congestion calibration |
+| **OR-19** | Infrastructure deficiency identification | `Issue`, `road_chunking_service.py` (`PCI`, history, manifest) | `GET /api/chunks/{id}/manifest`, `/analytics` | **`IMPLEMENTED AND TESTED` (backend/UI)** | Depends on real `OR-03..OR-08` detector weights |
+| **OR-20** | Origin–destination traffic patterns | `GET /api/analytics/od-matrix`, `/analytics` | `TrafficRecord` aggregation | `PARTIALLY IMPLEMENTED` | True multi-stop trip / passenger OD modeling |
+| **OR-21** | Route delay estimation | `GET /api/analytics/route-delays`, `/analytics` | `Route`, `TrafficRecord` | `PARTIALLY IMPLEMENTED` | GTFS schedule integration & real delay validation |
+| **OR-22** | Actionable insights, alerts & reports | `insights.py`, `issues.py`, `authorities`, `notifications`, CSV | `AuditLog`, `IssueResolution`, `Notification` | **`IMPLEMENTED AND TESTED` (backend + Playwright E2E)** | Optional SMTP/FCM push alerts + production deploy |
+
+*Strict Score Separation:* **Full ML+Hardware E2E:** `0 / 22` (`0.0%`) | **Software/Pretrained-COCO Tested:** `6 / 22` (`OR-09`, `OR-15`, `OR-16`, `OR-18`, `OR-19`, `OR-22` = `27.3%`) | **Weighted Engineering (113 items):** `68.1%` (`77.00 / 113`) | **Tested Engineering Ratio:** `59.3%` (`67 / 113`).
+
+---
+
+## 8. Remaining Blockers & Explicit User Approvals Required
 
 1. **Docker / PostGIS Testing (`BUG-009`, `BUG-007`):** Local PostgreSQL `16.16` has no PostGIS binaries and container CLI tools (`docker`, `orbctl`, `colima`, `podman`, `lima`) are absent. **Approval Needed:** Whether to install Docker / `postgis` on a supported PostgreSQL instance or verify strictly inside Linux Docker/CI.
-2. **ML Runtime, Dataset Download & Training (`BUG-001`):** `.venv` (`3.12.16`) lacks `torch`/`torchvision`/`ultralytics`/`scipy`/`lap`/`byte_tracker` (~350–600 MB arm64 wheels) and `models/` has `0` `.pt` weights (`yolov8n.pt` ~6.3 MB / `yolov8s.pt` ~22 MB needed). Prioritized local dataset `data/rad_dataset/` (`2,878` frames, 6 YOLO classes) is on disk (note `rad_data.yaml:2` stale path & `rad_train.py` `epochs=2`/`device="cpu"` bugs), while external `programmerrdai/road-issues-detection-dataset` (~503 MB, 9,660 JPGs, `CC0-1.0`, classification-only) is not downloaded. **Approval Needed:** Approval to install ML packages, fetch `yolov8n.pt`, fix `rad_data.yaml`/`rad_train.py` args, and run M4 MPS/CPU training on `data/rad_dataset`.
+2. **Road-Damage Detector Dataset & `models/road_damage.pt` (`BUG-001` partial):** `.venv` ML stack (`torch==2.16.0`, `torchvision==0.29.2`, `ultralytics==8.4.254`, Apple M4 MPS) and `models/yolov8n.pt` (`6.3 MB` COCO pretrained) are now **installed & verified**. However, `data/rad_dataset/` (`330` positive `RoadDamages` train images) plateaued at `mAP@50=0.0863` Val / `0.0687` Test (`exp02`), so `models/road_damage.pt` was intentionally left unpromoted. **Approval Needed:** Whether to acquire a larger annotated bbox road-damage dataset (e.g., `RDD2022` India subset) to train a production-grade `road_damage.pt`.
 3. **Production Deployment / Secrets (`render.yaml`):** Manual entry of `EDGE_API_KEY`, `BOOTSTRAP_ADMIN_USERNAME`, `BOOTSTRAP_ADMIN_PASSWORD` in Render Dashboard + persistent storage check for `/data/evidence` remain manual at deploy time.

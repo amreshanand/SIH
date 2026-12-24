@@ -7,8 +7,8 @@
 - **Local Uncommitted Changes:** Prepared across Backend, Edge, Frontend, CI/Compose, and Trackers — **held uncommitted/unpushed awaiting explicit user authorization per Section 3.1/3.5**.
 - **Verified Environment Baseline:**
   - PostgreSQL `16.16` running on `127.0.0.1:5432` (`urbansense` at Alembic `a1b2c3d4e5f6`, `urbansense_test` managed by pytest `create_all`; **PostGIS extension absent** in local PG@16)
-  - Python `.venv` (`3.12.16`): `fastapi`, `sqlalchemy`, `alembic`, `cv2 4.11.0`, `numpy 1.26.4`, `PIL 10.4.0`, `ruff` (**`torch`, `torchvision`, `ultralytics`, `paddleocr`, `easyocr`, `byte_tracker` absent**; **0 `.pt`/`.onnx` weight files on disk**)
-  - Local datasets: `data/rad_dataset/` on disk (`1,965` train / `533` val / `380` test frames across 162 videos with YOLO `.txt` labels); external `programmerrdai/road-issues-detection-dataset` metadata inspected (~503 MB, 9,660 JPGs, `CC0-1.0`, classification-only folder structure — **not downloaded**, awaiting approval)
+  - Python `.venv` (`3.12.16`): `fastapi`, `sqlalchemy`, `alembic`, `cv2 4.11.0`, `numpy 1.26.4`, `PIL 10.4.0`, `ruff`, **`torch==2.16.0`, `torchvision==0.29.2`, `ultralytics==8.4.254` (MPS verified!)**; **`models/yolov8n.pt` (`6.3 MB` COCO pretrained verified)**; `models/road_damage.pt` intentionally **unpromoted** pending larger bbox dataset (`imagehash`, `paddleocr`, `byte_tracker` optional/absent)
+  - Local datasets: `data/rad_dataset/` (`1,965` train / `533` val / `380` test, `0` cross-split leakage, portable `path: .`); external `programmerrdai/road-issues-detection-dataset` (~503 MB, classification-only) **not downloaded**
   - Node / Next.js `16.3.3` (`frontend/node_modules` + `@playwright/test` + Chromium installed; `5/5` E2E tests PASS on `urbansense_test`)
   - Container / PostGIS CLI: **Docker / OrbStack / Colima / Podman / Lima all absent locally; PG `16.16` lacks PostGIS binaries**
 
@@ -36,12 +36,12 @@
 
 | Check | Exact Result | Scope / Caveat |
 |---|---|---|
-| **Backend `pytest`** (`cd backend && PYTHONPATH=.. ../.venv/bin/pytest tests/ -v --tb=short`) | **`150 passed, 1 skipped`** (`47.17s`) | Skip: `test_live_postgis_columns_srid_gist_proximity_and_distance` (PG `16.16` lacks PostGIS) |
-| **Edge non-ML `pytest`** (`.venv/bin/pytest edge/tests --ignore=...v2/v3/v4 -v`) | **`58 passed`** (`1.03s`) | `test_classification_v2/3/4` blocked (`torch` & weights absent) |
+| **Backend `pytest`** (`cd backend && PYTHONPATH=.. ../.venv/bin/pytest tests/ -v --tb=short`) | **`151 passed, 1 skipped`** (`60.27s`) | Includes `test_milestone2_real_ai_e2e.py` (real COCO `yolov8n.pt`); skip: PostGIS on PG `16.16` |
+| **Edge `pytest` (all 11 files, `inference.py` decoupled)** | **`61 passed, 2 failed`** (`15.15s`) | 2 failures honestly assert `is_available` on missing V2/V3 `.pt` weights (zero `imagehash` crash!) |
 | **Frontend `npx tsc --noEmit`** | **`PASSED` (`0` errors)** | Full strict TypeScript check |
 | **Frontend unit/contract tests** (`node --test .test-build/tests/*.test.js`) | **`23 passed, 0 failed`** | Covers `liveFeed`, `mapSecurity`, `evidenceUrl`, `wsSync`, `sprintUiAndContracts` |
 | **Frontend Playwright E2E** (`cd frontend && npm run test:e2e`) | **`5 passed` (`22.4s`)** | Chromium `1260` on `:3002` + isolated `urbansense_test` (`:8002`); `/login`, `/live`, `/map` XSS+heatmap+chunks, `/issues`..`/system`, `VIEWER` RBAC |
 | **Frontend `npm run build`** | **`PASSED` (`22/22` routes)** | Next.js `16.3.3` standalone build |
 | **Frontend `eslint`** | `0` err / `0` warn on 10 edited modules + `e2e/` | Repo-wide `npm run lint`: **`16` pre-existing problems** (`10` err, `6` warn, down from `40` after ignoring `.test-build/**`) |
-| **Python Ruff core rules** | **`All checks passed!` (`0` errors)** on `backend/app`, `backend/tests`, `edge/`, `frontend/e2e/` | Full strict Ruff (`B008`/`UP`/`BLE`) & legacy `scripts/` remain separate |
-| **Python AST & Alembic** | **`217/217` `.py` valid; `a1b2c3d4e5f6 (head)`** | Verified locally |
+| **Python Ruff core rules** | **`All checks passed!` (`0` errors)** on `backend/app`, `backend/tests`, `edge/`, `frontend/e2e/`, `models/training/rad_train.py` | Full strict Ruff (`B008`/`UP`/`BLE`) & legacy `scripts/` remain separate |
+| **Python AST & Alembic** | **`218/218` `.py` valid; `a1b2c3d4e5f6 (head)`** | Verified locally (`docker-compose.yml YAML OK`) |

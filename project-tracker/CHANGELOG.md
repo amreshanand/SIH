@@ -4,6 +4,44 @@
 
 ---
 
+## [CHG-2026-12-23-06] — Next Execution Sprint: RDD2022 Research, RAD ROI Analysis, PostGIS CI Workflow, Docker/Optional-Dep Fixes
+
+- **Date & Time:** `2026-12-23`
+- **Status:** Uncommitted local changes on `main` above `986b053` (not committed/pushed).
+- **Description:**
+  - **Dataset Research & RAD Error Analysis (no downloads / no new training):** Verified `exp01` (`csv_best=0.21137` ep 8) and `exp02` (`csv_best=0.08624` ep 20) match saved JSON reports & `.pt` weights. Discovered **`90%+` of RAD `RoadDamages` boxes sit in the bottom 30% of frames** (`yc p10=0.73–0.75, med=0.84–0.87`) and `85.2%` co-occur with vehicles/people; documented RDD2022 (`10.6084/m9.figshare.21431547`, `CC BY 4.0`, `~12.36 GB` zip, India `~7,706` imgs, `D00`/`D10`/`D20`/`D40`) + Figshare 2,000+ FHD pothole (`CC BY 4.0`) & Chitholian 665-img pothole options in `AI_MODEL_INVENTORY.md` without downloading.
+  - **Isolated PostGIS CI Workflow (`.github/workflows/postgis.yml`, `.github/workflows/ci.yml`):** Added dedicated `postgis/postgis:16-3.4` workflow checking extension availability, `alembic upgrade/downgrade/upgrade`, `geography` columns, GiST indexes, `ST_Distance`/`ST_DWithin`, and enforcing non-skip on `test_live_postgis_columns_srid_gist_proximity_and_distance`. Fixed `ci.yml:62` `DATABASE_URL` to `postgresql+psycopg2://`. YAML validated locally (`ALL YAML VALID`); remote execution pending push.
+  - **Optional Dependencies & Docker Readiness (`edge/requirements-ml.txt`, `models/classification/src/inference.py`):** Commented out `paddleocr>=2.7.0` in `edge/requirements-ml.txt` to match `Dockerfile.edge:15` and `ocr_enabled=False`. Decoupled `IMAGENET_MEAN`/`IMAGENET_STD` from training-only `dataset.py` inside `models/classification/src/inference.py`, eliminating `imagehash`/`matplotlib`/`pandas`/`tqdm` import crashes in V2/V3 tests (`pytest edge/tests`: **`61 passed, 2 failed`** — the 2 failures honestly assert `is_available=True` while V2/V3 `.pt` weights remain absent).
+
+---
+
+## [CHG-2026-12-23-05] — Milestone 2 Real-AI E2E Verification, Eliminated Silent `DEFAULT_DISTRIBUTION` Traffic Fabrication & Compose Hardening
+
+- **Date & Time:** `2026-12-23`
+- **Status:** Uncommitted working tree changes on `main` above `986b053` (not committed/pushed; awaiting explicit authorization).
+- **Description:**
+  - **Real-AI Milestone 2 E2E (`backend/tests/test_milestone2_real_ai_e2e.py`):** Verified genuine `models/yolov8n.pt` (COCO pretrained, Apple M4 MPS) over `rad_pothole_dashcam.mp4` → `ByteTrackEngine` → `RoadSegmenter` → `EvidenceCapture` → authenticated `POST /api/evidence` + `POST /api/events` → PostgreSQL `TrafficRecord` (exact tracked count) → 500m `road_chunks` (`206`) → `GET /api/traffic/heatmap` → post-commit WebSocket broadcast (`1/1 PASSED` in `2.72s`). Explicitly labels GPS as `SIMULATED` and `inference_mode` as `PRETRAINED_MODEL_INFERENCE`.
+  - **Traffic Fabrication Bug Fix (`backend/app/services/traffic_service.py`):** Stopped silently inventing `DEFAULT_DISTRIBUTION` (`21` fake vehicles) when events carry no traffic telemetry (`return None`), and honored explicit `metadata_json["vehicle_count"]` instead of blindly summing raw frame counts. Updated 4 tests (`test_event_ingestion.py`, `test_p1_03_ingestion_atomicity.py`, `test_sprint_phase_a_b_contracts.py`, `test_sprint_phase_b_analytics_security.py`) to supply or assert real traffic counts.
+  - **Docker Compose Reliability (`docker-compose.yml`):** Fixed `DATABASE_URL_SYNC` to `postgresql+psycopg2://`, added persistent `evidence_data:/app/data/evidence` volume, and switched `edge.depends_on.backend` to `condition: service_healthy`. Validated YAML syntax (`docker-compose.yml YAML OK`); live `docker build` remains blocked (no container runtime installed).
+  - **Full Verification:** Backend `pytest` **`151 passed, 1 skipped`** (`60.27s`), Edge `pytest` (incl. V4) **`60 passed`**, core Ruff **`All checks passed!`**, repo AST **`218/218`**, Alembic `heads`/`current` **`a1b2c3d4e5f6`**.
+
+---
+
+## [CHG-2026-12-23-04] — AI/ML Phase: Apple M4 MPS Stack, RAD Leakage Audit, Controlled Experiments (`exp01`/`exp02`) & Real COCO Video Inference
+
+- **Date & Time:** `2026-12-23`
+- **Type:** AI/ML Environment / Training Pipeline / Model Evaluation / Real Inference Verification
+- **Description:**
+  - **Dataset Audit & Portable Config (`data/rad_dataset/rad_data.yaml`, `models/training/rad_train.py`):** Verified `2,878` `1920x1080` frames (`1,965` train / `533` val / `380` test across `162` videos) with `0` cross-split video/MD5 overlap, `0` corrupt images, `0` bad boxes, `55.7%` empty train background frames, and `2` internal train duplicates. Replaced hardcoded path with `path: .`; upgraded `rad_train.py` with portable YAML resolution, `_probe_mps_available()`, F1/per-class/test metrics, `psutil` snapshots, and non-destructive `--no-export-weights` / `--export-report`.
+  - **Isolated ML Stack & Pretrained Base (`.venv`, `models/yolov8n.pt`):** Installed `torch==2.16.0`, `torchvision==0.29.2`, `ultralytics==8.4.254` (`numpy==1.26.4`). Confirmed Apple M4 MPS forward/backward + TAL training works cleanly. Downloaded official `yolov8n.pt` (`6.3 MB`, SHA-256 `f59b3d833e2ff32e194b5bb8e08d211dc7c5bdf144b90d2c8412c47ccfc83b36`). Did NOT download the Kaggle classification-only dataset.
+  - **Controlled Experiments (Evaluated on unmodified `533` val / `380` test splits):**
+    - `smoke_yolov8n_mps` (`1e`, `640px`, `batch=8`, MPS): `mAP@50=0.065`, `RoadDamages=0.0121` (`87.6s`, `2.12 GB`).
+    - `exp01_yolov8n_rad_640_15e` (`15e`, `640px`, 6-cls): Val `P=0.568, R=0.326, F1=0.414, mAP@50=0.2112, mAP@50-95=0.1008` (Test `0.1892`); `RoadDamages` Val `0.0813` / Test `0.0494` (`12.14ms` / `82.4 FPS` MPS).
+    - `exp02_rad_roaddamages_1cls` (`25e`, `640px`, balanced 1-cls `495` train): peaked ep 20 at Val `mAP@50=0.0863` (`P=0.227, R=0.120, F1=0.157`), Test `mAP@50=0.0687` (`P=0.100, R=0.174, F1=0.127`, `15.84ms` / `63.1 FPS` MPS). **Intentionally NOT promoted to `models/road_damage.pt`**.
+  - **Real Inference & Tests:** Verified real `FrameInferenceEngine` + `EdgePipeline` inference on 3 local MP4s: `models/yolov8n.pt` (COCO) detected `260` vehicles/people (`rad_pothole_dashcam.mp4`, avg conf `0.613`) & `162` (`highway_corridor.mp4`, avg conf `0.581`), while `exp02` emitted `0` detections `>=0.50` across all 3 videos and `EdgePipeline._ai_mode_label()` honestly returned `DEGRADED`. `edge/tests` incl. `test_classification_v4.py`: **`60 passed` (`4.67s`)**; `v2/v3` now blocked only on optional `imagehash`. Core Ruff: **`All checks passed!`**.
+
+---
+
 ## [CHG-2026-12-23-03] — Tracker Reconciliation, Playwright Chromium E2E Suite (`5/5`), ESLint Debt Reduction (`40 -> 16`) & AI/ML Host Audit
 
 - **Date & Time:** `2026-12-23`

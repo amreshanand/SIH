@@ -1,6 +1,6 @@
 # AI MODEL INVENTORY — SINGULARITY (SIH 2026)
 
-> **Evidence Rule:** Model classes and config JSONs are NOT working models. A recursive scan of `/Users/arpit/Desktop/SIH/SIH` found **0 actual weight files** (`*.pt`, `*.pth`, `*.onnx`, `*.engine`, `*.weights`, `*.h5`, `*.tflite`, `*.bin`). All evaluation numbers below come directly from checked-in evaluation artifacts.
+> **Evidence Rule:** Model classes and config JSONs are NOT working models. Local weight files verified on disk (`2026-12-23`): **`models/yolov8n.pt`** (`6,549,796 B`, official Ultralytics `v8.2.0` COCO pretrained, SHA-256 `f59b3d833e2ff32e194b5bb8e08d211dc7c5bdf144b90d2c8412c47ccfc83b36`) + **3 non-promoted experimental checkpoints** in `models/runs/` (`smoke_yolov8n_mps`, `exp01_yolov8n_rad_640_15e`, `exp02_rad_roaddamages_1cls`). Production **`models/road_damage.pt` remains intentionally ABSENT/UNPROMOTED** because `exp02` held-out test `mAP@50 = 0.0687` does not meet deployment quality.
 
 ---
 
@@ -8,8 +8,8 @@
 
 | Model ID | Model Name | Model Type | Version / Variant | Expected File Path | Framework | Task | Classes | Status | Evaluation Summary |
 |---|---|---|---|---|---|---|---|---|---|
-| **MOD-01** | COCO Vehicle & Pedestrian Detector | Object Detection | `YOLOv8n` (`yolov8n.pt`) | `models/yolov8n.pt` | Ultralytics / PyTorch | Vehicle & person detection | `car`, `motorcycle`, `bus`, `truck`, `bicycle`, `person` | `CODE EXISTS — WEIGHTS MISSING` | Speed ref in `selection_report.json`: `26.0 FPS` (`38.4ms` CPU) on 40 frames; no local weights; PPT Slide 3 claims `YOLOv11` |
-| **MOD-02** | Road Damage Detector (9-Class) | Object Detection | `YOLOv8n` (`road_damage.pt`) | `models/road_damage.pt` | Ultralytics / PyTorch | Pavement defect detection | `pothole`, `longitudinal_crack`, `transverse_crack`, `alligator_crack`, `edge_break`, `rutting`, `surface_wear`, `patch_failure`, `utility_cover_damage` | `CODE EXISTS — WEIGHTS MISSING` | `selection_report.json:20-33`: RAD val `overall mAP_50=0.112`, **`RoadDamages` `precision=0.0, recall=0.0, mAP_50=0.00301`**; unsuitable as-is |
+| **MOD-01** | COCO Vehicle & Pedestrian Detector | Object Detection | `YOLOv8n` (`yolov8n.pt`) | `models/yolov8n.pt` | Ultralytics `8.4.254` / PyTorch `2.16.0` (MPS) | Vehicle & person detection | `car`, `motorcycle`, `bus`, `truck`, `bicycle`, `person` | **`PRESENT — VERIFIED (PRETRAINED COCO)`** | `6.3 MB`, SHA-256 `f59b3d83...`; verified on real local MP4 frames (`rad_pothole_dashcam.mp4`: `260` dets, avg conf `0.613`; `highway_corridor.mp4`: `162` dets, avg conf `0.581`; dual-model `22.9–90.0 ms` MPS); PPT Slide 3 claims `YOLOv11` |
+| **MOD-02** | Road Damage Detector (RAD / 9-Class) | Object Detection | `YOLOv8n` (`rad_yolov8n` / `exp01` / `exp02`) | `models/road_damage.pt` *(intentionally unpromoted)* | Ultralytics `8.4.254` / PyTorch `2.16.0` (MPS) | Pavement defect detection | `RoadDamages` (`exp02` 1-cls) / 6-cls (`exp01`) | **`EXPERIMENTAL — NOT PROMOTED`** | Prior `2e`/`480px`: `RoadDamages mAP@50=0.00301`; **`exp01` (`15e`/`640px` 6-cls): Val `0.0813` / Test `0.0494`**; **`exp02` (`25e`/`640px` 1-cls balanced): Val `0.0863` / Test `0.0687` (`P=0.10, R=0.174, F1=0.127`)** — fails real video check (`0` hits @ `conf>=0.50` on all 3 MP4s) |
 | **MOD-03** | Road Damage Candidate (`yolov8s`) | Object Detection | `YOLOv8s` | `yolov8s.pt` (rejected) | Ultralytics / PyTorch | Pavement defect detection | Same as RAD | `DEPRECATED` | `selection_report.json:42-53`: `6.7 FPS` (`149.75ms` CPU, fails real-time gate); validation metrics `null` |
 | **MOD-04** | Auxiliary Classifier V1 | Image Classification | `v1` (`mobilenet_v3_large`, 5-class) | `models/classification/artifacts/road_issue_classifier.pt` | PyTorch / torchvision | Full-frame road issue classification | `Broken Road Sign Issues`, `Damaged Road Issues`, `Illegal Parking Issues`, `Mixed Issues`, `Pothole Issues` | `DEPRECATED` | Superseded by V2 due to noisy `Mixed Issues` class (`models/classification/TAXONOMY_PROPOSAL.md`) |
 | **MOD-05** | Auxiliary Classifier V2 | Image Classification | `v2.0.0` (`mobilenet_v3_large`, 4-class) | `models/classification/artifacts/v2/road_issue_classifier_v2.pt` | PyTorch / torchvision | Auxiliary full-frame triage | `Broken Road Sign Issues`, `Damaged Road Issues`, `Illegal Parking Issues`, `Pothole Issues` (+ `OUT_OF_SCOPE` gate) | `CODE EXISTS — WEIGHTS MISSING` *(unwired from `edge/main.py`)* | Clean Kaggle test acc `95.98%`, Macro-F1 `0.8638` (`Damaged Road` recall `33.33%`), **collapsed on Indian RAD dashcam (`16.44%` recall, `81.51%` misclassified as Illegal Parking)** and **`84.33%` clean-road FP on V4 test** |
@@ -24,10 +24,10 @@
 
 ## 2. Detailed Notes on Runtime Behavior & Evaluation Integrity
 
-1. **Weights on Disk:** Verified via `find . -type f \( -name "*.pt" -o -name "*.pth" -o -name "*.onnx" -o -name "*.engine" -o -name "*.weights" -o -name "*.h5" -o -name "*.tflite" -o -name "*.bin" \)` -> **0 files**.
+1. **Weights on Disk (`2026-12-23`):** `models/yolov8n.pt` (`6.3 MB`, COCO pretrained) + experimental `models/runs/{smoke_yolov8n_mps,exp01_yolov8n_rad_640_15e,exp02_rad_roaddamages_1cls}/weights/best.pt`. `models/road_damage.pt` intentionally **NOT created/promoted** pending stronger dataset (`RDD2022` / verified multi-thousand-box pothole dataset).
 2. **Edge Runtime Consequence:**
-   - `edge/inference/yoloframe.py:148-169` catches missing weights, sets `AI` component degraded, backs off 30s, and returns `[]`.
-   - `edge/docker-entrypoint.sh:10-20` aborts container startup (`exit 1`).
+   - Verified with `EdgePipeline` + `models/yolov8n.pt` (`vehicle_loaded=True`, Frame 1 `7` real detections) while `road_damage.pt` stays absent -> `pipe._ai_mode_label()` honestly reports **`DEGRADED`**.
+   - `edge/docker-entrypoint.sh:10-20` still requires both weights for strict container boot.
 3. **Disconnected Classifiers:** `edge/inference/issue_classifier.py` (V2), `issue_classifier_v3.py` (V3), `issue_classifier_v4.py` (V4), and `roi_extractor.py` have **0 imports** in `edge/main.py`.
 4. **Benchmark Artifact Caveat:** `benchmarks/reports/evaluation_report.json` (`100%` precision/recall, `n=120`) is generated by `backend/tests/test_real_world_benchmark.py` using **hardcoded synthetic `InferenceResult` objects**, NOT real video inference. `benchmarks/rad_video_benchmark.py` reports 205 frames (`9.05 FPS`) using `damage_conf=0.01` and hardcoded `overlap_ratios=0.95` without ground-truth precision/recall.
 5. **PPT Alignment Gap:** PPT Slide 3 specifies **YOLOv11** and Slide 6 cites **LSTM & Random Forest** / **YOLOv8s**; none of those are used in active inference code (`YOLOv8n` + `MobileNetV3` are configured instead).
@@ -38,12 +38,26 @@
 
 ---
 
-## 3. Verified Host ML Environment & Pre-Download Requirements Audit
+## 3. Verified Host ML Environment & RAD Training Experiments (`2026-12-23`)
 
-| Resource / Component | Verified Finding | Action Required / Blocker |
+| Resource / Component | Verified Finding | Status |
 |---|---|---|
-| **Hardware & OS** | `macOS 27.2.1` (`Build 26B131`), **Apple M4** (`10` GPU cores, `Metal 4`), **`16.0 GB` unified RAM**, **`323.1 GB` free SSD** (`460.4 GB` total) | Sufficient for local `YOLOv8n`/`YOLOv8s` fine-tuning once ML deps & weights are approved |
-| **Python Runtime** | `.venv` Python `3.12.16` (supports `torch>=2.1.0`, `torchvision>=0.16.0`, `ultralytics>=8.1.0`) | Currently absent from `.venv`: `torch`, `torchvision`, `ultralytics`, `scipy`, `lap`/`byte_tracker`, `paddleocr` |
-| **Estimated ML Deps Download** | `torch` + `torchvision` + `ultralytics` + `lap`/`scipy` (~350–600 MB macOS `arm64` wheels; excl. optional `paddleocr`) | Awaiting user approval before `pip install` |
-| **Pretrained Checkpoints** | Base weights required: `yolov8n.pt` (`~6.3 MB` COCO vehicle/person pretrained & YOLO base) or `yolov8s.pt` (`~22 MB`) to train `models/road_damage.pt` on `data/rad_dataset` | Zero `.pt` files currently cached locally; awaiting user approval to fetch |
-| **Training Config Bugs Found** | 1. `data/rad_dataset/rad_data.yaml:2` hardcodes stale developer path `path: /Users/amreshanand/Desktop/SIH/data/rad_dataset` (wrong on this host `/Users/arpit/Desktop/SIH/SIH`)<br>2. `models/training/rad_train.py` forces `device="cpu"` (historical PyTorch 2.6 Metal TAL note) and defaults to `epochs=2` (caused `mAP_50=0.00301`) | Before launching training: override YAML path dynamically/relatively (`Path` relative to repo root), train `>=50` epochs (est. ~15–40 min on M4), and test MPS vs CPU on current PyTorch `>=2.1` |
+| **Hardware & OS** | `macOS 27.2.1` (`Build 26B131`), **Apple M4** (`10` GPU cores, `Metal 4`), **`16.0 GB` unified RAM**, **`320 GB` free SSD** | `VERIFIED` |
+| **Isolated `.venv` ML Stack** | Python `3.12.16`, **`torch==2.16.0`**, **`torchvision==0.29.2`**, **`ultralytics==8.4.254`**, `numpy==1.26.4`, `opencv-python==4.11.0.86`, `psutil==7.2.2` (`MPS` forward+backward & YOLO TAL training verified!) | `INSTALLED & TESTED` (`imagehash`/`paddleocr`/`byte_tracker` optional/absent) |
+| **Dataset Integrity & Leakage** | `data/rad_dataset/`: `1,965` train (`113` videos, `1,095` empty bg) / `533` val (`24` videos, `306` empty) / `380` test (`25` videos, `227` empty); `1920x1080`, `0` corrupt, `0` bad boxes, **`0` cross-split video/MD5 overlap**; `2` internal train dupes | `VERIFIED` |
+| **Portable Config Fixes** | `data/rad_dataset/rad_data.yaml` changed to `path: .`; `models/training/rad_train.py` upgraded with portable YAML resolution, `_probe_mps_available()`, F1/per-class/test metrics, `psutil` snapshots, and non-destructive export flags | `FIXED & RUFF CLEAN` |
+
+### Controlled Experiment Comparison (Evaluated on Unmodified `533` Val / `380` Test Splits)
+
+| Run / Model | Epochs | `imgsz` | Train Set | Device / Latency | Overall Val `P / R / F1 / mAP@50 / mAP@50-95` | `RoadDamages` Val `mAP@50` (`P/R/F1`) | `RoadDamages` Held-Out Test `mAP@50` (`P/R/F1`) | Decision |
+|---|---:|---:|---|---|---|---|---|---|
+| Prior `rad_yolov8n` | 2 | 480 | 1,965 (6-cls) | CPU `38.4ms` (`26.0 FPS`) | `0.476 / 0.136 / 0.212 / 0.112 / 0.0522` | `0.00301` (`0.0 / 0.0 / 0.0`) | — | Superseded baseline |
+| `smoke_yolov8n_mps` | 1 | 640 | 1,965 (6-cls) | MPS `10.39ms` (`96.2 FPS`) | `0.269 / 0.102 / 0.147 / 0.065 / 0.0259` | `0.0121` (`1.0 / 0.0 / 0.0`) | — | Smoke test passed (`87.6s`) |
+| `exp01_yolov8n_rad_640_15e` *(best ep 8)* | 15 | 640 | 1,965 (6-cls) | MPS `12.14ms` (`82.4 FPS`) | **`0.568 / 0.326 / 0.414 / 0.2112 / 0.1008`** | `0.0813` (`0.461 / 0.082 / 0.140`) | `0.0494` (`0.162 / 0.106 / 0.128`) | Not promoted (weak `RoadDamages`) |
+| `exp02_rad_roaddamages_1cls` *(best ep 20)* | 25 | 640 | 495 (1-cls, 2:1) | MPS `15.84ms` (`63.1 FPS`) | `0.227 / 0.120 / 0.157 / 0.0863 / 0.0285` | **`0.0863`** (`0.227 / 0.120 / 0.157`) | **`0.0687`** (`0.100 / 0.174 / 0.127`) | **Not promoted** (0 hits @ `conf>=0.50` on video) |
+
+| **Dataset & Config Note** | **RDD2022 India 30e + Phase 3 Time-Aware Pipeline (`2026-12-24`)** | `data/rdd2022_exp_{full,roi50}_3cls/` (`1,009` test GT) + `3` exterior MP4s (`1,295` frames) | **Evaluated — NOT promoted** | `full` (`e87a50fb...`): Test `mAP@50=0.3830` (TP med conf `0.461`, FP `0.331`); `roi50` (`8f9792eb...`): Test `mAP@50=0.3953` (`197.4 FPS`, TP med `0.490`, FP `0.368`). Opt-in `time_aware` TV + IoS + `time_aware` `ConfidenceFusionEngine` (**`100/102` Edge pass**, 2 missing V2/V3 `.pt`): genuine `12 FPS` potholes pass unchanged `60.0` gate (`69.10`/`62.67 HUMAN_REVIEW`), `0` corridor FPs. Prod defaults & `models/road_damage.pt` untouched. See [EDGE_CONFIDENCE_FUSION_PHASE3.md](./reports/EDGE_CONFIDENCE_FUSION_PHASE3.md). |
+
+**Deep RAD Analysis (`2026-12-23`):** Verified `exp01` (`csv_best=0.21137` ep 8) and `exp02` (`csv_best=0.08624` ep 20) match saved JSON reports and `.pt` checkpoints (`6.18 MB` each). **`90%+` of `RoadDamages` boxes sit in the bottom 30% of the `1920x1080` frame** (`yc p10=0.73–0.75, med=0.84–0.87, p90=0.93–0.95`), `85.2%` co-occur with vehicles/pedestrians, and val/test concentrate in top-5 videos (`59.3%`/`62.1%`). Full-frame `640x360` wastes ~70% pixels on sky/upper scene; lower-road ROI cropping is recommended before further training.
+
+**Root Cause Conclusion:** `exp02` removed multi-class competition and background dominance, yet plateaued at ep 20 (`val/box_loss` climbed after ep 22) with only `0.0863` Val / `0.0687` Test `mAP@50`. With only `330` positive `RoadDamages` training images (`680` boxes) and subtle wide-angle dashcam textures (`10.3%` boxes `<16px` at `640px`), **more epochs on `data/rad_dataset` alone will overfit**. Acquiring a larger bounding-box road-damage dataset (e.g., `RDD2022` India subset) is required before promoting `models/road_damage.pt`.

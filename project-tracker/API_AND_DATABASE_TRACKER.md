@@ -1,3 +1,5 @@
+> **PostGIS Verification Workflow (`2026-12-23`):** Added isolated [`.github/workflows/postgis.yml`](../.github/workflows/postgis.yml) using `postgis/postgis:16-3.4` to run `alembic upgrade head -> downgrade 9b0c1d2e3f4a -> upgrade head`, check `geography` columns + GiST indexes + `ST_Distance`/`ST_DWithin`, and fail if `test_live_postgis_columns_srid_gist_proximity_and_distance` skips. Validated YAML locally only (**NOT executed yet**); local PG `16.16` remains untouched.
+
 # API AND DATABASE TRACKER — SINGULARITY (SIH 2026)
 
 ---
