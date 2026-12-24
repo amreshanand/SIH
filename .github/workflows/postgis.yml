@@ -1,0 +1,141 @@
+name: PostGIS Runtime Verification
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/alembic/**"
+      - "backend/app/models/**"
+      - "backend/app/services/spatial.py"
+      - "backend/app/services/road_chunking_service.py"
+      - "backend/tests/test_p1_04_postgis_and_chunks.py"
+      - ".github/workflows/postgis.yml"
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: postgis-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  postgis:
+    name: PostGIS Migrations, SRID, GiST & Spatial Queries
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: urbansense
+          POSTGRES_PASSWORD: urbansense
+          POSTGRES_DB: urbansense_test
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd "pg_isready -U urbansense -d urbansense_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      ENVIRONMENT: testing
+      PRODUCTION: "false"
+      DEMO_MODE: "false"
+      DATABASE_URL: postgresql+asyncpg://urbansense:urbansense@127.0.0.1:5432/urbansense_test
+      DATABASE_URL_SYNC: postgresql+psycopg2://urbansense:urbansense@127.0.0.1:5432/urbansense_test
+      SECRET_KEY: ci-postgis-test-secret-key-not-for-production
+      EDGE_API_KEY: ci-postgis-edge-key-not-for-production
+      PYTHONPATH: ..
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install backend and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt pytest pytest-asyncio httpx
+
+      - name: Verify PostGIS extension available
+        working-directory: backend
+        run: |
+          python - <<'EOF'
+          import os, sqlalchemy as sa
+          eng = sa.create_engine(os.environ["DATABASE_URL_SYNC"])
+          with eng.begin() as conn:
+              conn.execute(sa.text("CREATE EXTENSION IF NOT EXISTS postgis"))
+              ver = conn.execute(sa.text("SELECT PostGIS_Full_Version()")).scalar_one()
+              print("PostGIS:", ver)
+          eng.dispose()
+          EOF
+
+      - name: Run Alembic upgrade -> downgrade -> upgrade roundtrip
+        working-directory: backend
+        run: |
+          alembic upgrade head
+          alembic current
+          alembic downgrade 9b0c1d2e3f4a
+          alembic upgrade head
+          alembic heads
+
+      - name: Verify live geography columns, SRID 4326, GiST indexes, ST_DWithin & ST_Distance
+        working-directory: backend
+        run: |
+          python - <<'EOF'
+          import os, sqlalchemy as sa
+          eng = sa.create_engine(os.environ["DATABASE_URL_SYNC"])
+          with eng.begin() as conn:
+              cols = conn.execute(sa.text("""
+                  SELECT table_name, column_name, udt_name
+                  FROM information_schema.columns
+                  WHERE table_schema = 'public' AND udt_name = 'geography'
+                  ORDER BY table_name, column_name
+              """)).all()
+              print("Geography columns:", cols)
+              assert len(cols) >= 1, "Expected at least one geography column"
+
+              gist = conn.execute(sa.text("""
+                  SELECT tablename, indexname
+                  FROM pg_indexes
+                  WHERE schemaname = 'public' AND indexdef ILIKE '%USING gist%'
+                  ORDER BY tablename, indexname
+              """)).all()
+              print("GiST indexes:", gist)
+              assert len(gist) >= 1, "Expected at least one GiST spatial index"
+
+              dist_m = conn.execute(sa.text("""
+                  SELECT ST_Distance(
+                      ST_SetSRID(ST_MakePoint(73.8567, 18.5204), 4326)::geography,
+                      ST_SetSRID(ST_MakePoint(73.8567, 18.5214), 4326)::geography
+                  )
+              """)).scalar_one()
+              print(f"ST_Distance(0.001 deg lat) = {dist_m:.2f} m")
+              assert 100.0 < dist_m < 120.0
+
+              within = conn.execute(sa.text("""
+                  SELECT ST_DWithin(
+                      ST_SetSRID(ST_MakePoint(73.8567, 18.5204), 4326)::geography,
+                      ST_SetSRID(ST_MakePoint(73.8567, 18.5206), 4326)::geography,
+                      50.0
+                  )
+              """)).scalar_one()
+              assert within is True
+          eng.dispose()
+          EOF
+
+      - name: Run PostGIS & 500m RoadChunk pytest suite (must NOT skip PostGIS test)
+        working-directory: backend
+        run: |
+          pytest tests/test_p1_04_postgis_and_chunks.py -v --tb=short -rs
+          python - <<'EOF'
+          import subprocess, sys
+          out = subprocess.check_output(
+              [sys.executable, "-m", "pytest", "tests/test_p1_04_postgis_and_chunks.py", "-k", "live_postgis", "-v", "-rs"],
+              text=True,
+          )
+          print(out)
+          if "SKIPPED" in out or "1 skipped" in out:
+              raise SystemExit("ERROR: live PostGIS test was unexpectedly skipped!")
+          EOF

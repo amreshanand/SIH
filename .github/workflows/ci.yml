@@ -59,7 +59,7 @@ jobs:
         working-directory: backend
         run: alembic upgrade head
         env:
-          DATABASE_URL: postgresql://urbansense:urbansense@127.0.0.1:5432/urbansense_test
+          DATABASE_URL: postgresql+psycopg2://urbansense:urbansense@127.0.0.1:5432/urbansense_test
       - name: Run pytest suite
         working-directory: backend
         run: pytest -q --maxfail=1

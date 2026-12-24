@@ -47,6 +47,9 @@ data/evidence/*.tmp
 !data/evidence/.gitkeep
 !data/gps/.gitkeep
 !data/demo/.gitkeep
+data/rdd2022_raw/
+data/rdd2022_processed/
+data/rdd2022_exp_*/
 
 # Models (large files)
 *.pt

@@ -32,9 +32,11 @@ services:
     container_name: urbansense-backend
     environment:
       - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-urbansense}:${POSTGRES_PASSWORD:-urbansense}@postgres:5432/${POSTGRES_DB:-urbansense}
-      - DATABASE_URL_SYNC=postgresql://${POSTGRES_USER:-urbansense}:${POSTGRES_PASSWORD:-urbansense}@postgres:5432/${POSTGRES_DB:-urbansense}
+      - DATABASE_URL_SYNC=postgresql+psycopg2://${POSTGRES_USER:-urbansense}:${POSTGRES_PASSWORD:-urbansense}@postgres:5432/${POSTGRES_DB:-urbansense}
     ports:
       - "8000:8000"
+    volumes:
+      - evidence_data:/app/data/evidence
     depends_on:
       postgres:
         condition: service_healthy
@@ -85,7 +87,7 @@ services:
     #   - /dev/ttyUSB0:/dev/ttyUSB0
     depends_on:
       backend:
-        condition: service_started
+        condition: service_healthy
     env_file:
       - .env
     restart: unless-stopped
@@ -99,6 +101,7 @@ services:
 
 volumes:
   postgres_data:
+  evidence_data:
 
 networks:
   backend-net:
